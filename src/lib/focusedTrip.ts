@@ -36,7 +36,7 @@ export interface FocusedTripReminder {
   firedAt?: number;
 }
 
-/** The optional alarm that wakes the rider one stop before theirs. */
+/** The exit train alarm, a minute before the train reaches the rider's stop. */
 export interface FocusedTripGetOffAlarm {
   /** Epoch ms the alarm fires (rescheduled when the live arrival drifts). */
   reminderAt: number;

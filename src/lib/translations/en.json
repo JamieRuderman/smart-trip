@@ -250,8 +250,8 @@
     "alarmViewTrip": "View trip"
   },
   "getOffAlarm": {
-    "label": "Alarm before my stop",
-    "notificationTitle": "Next stop: {{station}} · Remember to tap off",
+    "label": "Exit train alarm",
+    "notificationTitle": "Arriving at {{station}} · Remember to tap off",
     "notificationBody": "Train {{trip}} arrives at {{station}} around {{time}}. Get ready to leave the train, and tap your card on the way out."
   },
   "shareTrip": {

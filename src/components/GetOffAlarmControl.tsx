@@ -23,7 +23,7 @@ interface GetOffAlarmControlProps {
   timeFormat: "12h" | "24h";
 }
 
-/** The alarm one stop before the rider's, a row of the My Trip alerts card.
+/** The exit train alarm, a minute before arrival, a row of the My Trip alerts card.
  *  Renders nothing once it has rung or can't be set. */
 export function GetOffAlarmControl({
   focusedTrip,

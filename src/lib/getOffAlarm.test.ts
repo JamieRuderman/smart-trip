@@ -40,13 +40,11 @@ vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
 import {
   autoArmGetOffAlarm,
   clearGetOffAlarm,
-  GET_OFF_MAX_LEAD_MINUTES,
   getOffAlarmTiming,
   loadStopAlarmDefault,
   rescheduleGetOffAlarm,
   saveStopAlarmDefault,
   setGetOffAlarm,
-  stopBefore,
 } from "./getOffAlarm";
 import {
   focusedArrivalInstant,
@@ -56,7 +54,7 @@ import {
   type FocusedTrip,
 } from "./focusedTrip";
 import { getOffAlarmIdFor, reminderIdFor } from "./notificationId";
-import { getFilteredTrips, type ProcessedTrip } from "./scheduleUtils";
+import { getFilteredTrips } from "./scheduleUtils";
 import stations from "@/data/stations";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 
@@ -77,18 +75,6 @@ function makeFocused(overrides: Partial<FocusedTrip> = {}): FocusedTrip {
   };
 }
 
-function syntheticTrip(times: Record<number, string>): ProcessedTrip {
-  return {
-    trip: 1,
-    times: Array.from(stations.keys(), (i) => times[i] ?? "~~"),
-    departureTime: "",
-    arrivalTime: "",
-    fromStation: FIRST,
-    toStation: LAST,
-    isValid: true,
-  };
-}
-
 const TEXT = { title: "Next stop", body: "Get ready" };
 
 beforeEach(() => localStorage.clear());
@@ -97,45 +83,12 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("stopBefore", () => {
-  it("finds the last served stop before the destination, southbound", () => {
-    const trip = syntheticTrip({ 0: "8:00", 1: "8:05", 2: "8:10", 4: "8:20" });
-    expect(stopBefore(trip, stations[0], stations[4])).toEqual({
-      station: stations[2],
-      minutes: 8 * 60 + 10,
-    });
-  });
-
-  it("walks the other way northbound", () => {
-    const trip = syntheticTrip({ 4: "8:00", 3: "8:05", 1: "8:15" });
-    expect(stopBefore(trip, stations[4], stations[1])?.station).toBe(
-      stations[3]
-    );
-  });
-
-  it("passes over a stop the live feed says the train skips", () => {
-    const trip = syntheticTrip({ 0: "8:00", 1: "8:05", 2: "8:10", 3: "8:15" });
-    expect(
-      stopBefore(trip, stations[0], stations[3], [stations[2]])?.station
-    ).toBe(stations[1]);
-  });
-
-  it("falls back to the boarding station on a one-stop ride", () => {
-    const trip = syntheticTrip({ 0: "8:00", 1: "8:05" });
-    expect(stopBefore(trip, stations[0], stations[1])?.station).toBe(
-      stations[0]
-    );
-  });
-});
-
 describe("getOffAlarmTiming", () => {
-  it("rings before the scheduled arrival, by at most the lead cap", () => {
+  it("rings a minute before the scheduled arrival", () => {
     const focused = makeFocused();
     const timing = getOffAlarmTiming(focused, null)!;
     expect(timing.arrivalAt).toBe(focusedArrivalInstant(focused));
-    const lead = timing.arrivalAt - timing.fireAt;
-    expect(lead).toBeGreaterThanOrEqual(60_000);
-    expect(lead).toBeLessThanOrEqual(GET_OFF_MAX_LEAD_MINUTES * 60_000);
+    expect(timing.arrivalAt - timing.fireAt).toBe(60_000);
   });
 
   it("follows the live arrival", () => {

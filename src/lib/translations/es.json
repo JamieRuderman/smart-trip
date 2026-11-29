@@ -250,8 +250,8 @@
     "alarmViewTrip": "Ver viaje"
   },
   "getOffAlarm": {
-    "label": "Alarma antes de mi parada",
-    "notificationTitle": "Próxima parada: {{station}} · No olvides marcar la salida",
+    "label": "Alarma para bajar del tren",
+    "notificationTitle": "Llegando a {{station}} · No olvides marcar la salida",
     "notificationBody": "El tren {{trip}} llega a {{station}} alrededor de las {{time}}. Prepárate para bajar y marca tu tarjeta al salir."
   },
   "shareTrip": {

@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next";
 import type { Station } from "@/types/smartSchedule";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
-import stations from "@/data/stations";
 import {
   armReplacingAlert,
   canAlertWithoutPrompt,
@@ -12,7 +11,6 @@ import {
   focusedArrivalInstant,
   focusedTripKey,
   loadFocusedTrip,
-  reconstructFocusedTrip,
   REMINDER_FIRE_BUFFER_MS,
   sameFocusIdentity,
   saveFocusedTrip,
@@ -22,64 +20,23 @@ import {
 import { notifyChange } from "@/lib/liveActivityController";
 import { logger } from "@/lib/logger";
 import { getOffAlarmIdFor } from "@/lib/notificationId";
-import type { ProcessedTrip } from "@/lib/scheduleUtils";
-import { stationIndexMap } from "@/lib/stationUtils";
-import { formatClockTime, parseTimeToMinutes } from "@/lib/timeUtils";
+import { formatClockTime } from "@/lib/timeUtils";
 
-/** A long run between stops would wake the rider far too early, so the alarm
- *  rings at most this long before arrival. */
-export const GET_OFF_MAX_LEAD_MINUTES = 5;
+/** How long before the train reaches the rider's station the alarm rings. */
+export const STOP_ALARM_LEAD_MS = 60_000;
 
-function servedMinutes(time: string | undefined): number | null {
-  if (!time || time.includes("~~")) return null;
-  const minutes = parseTimeToMinutes(time);
-  return Number.isFinite(minutes) ? minutes : null;
-}
-
-/** The stop this run calls at just before `to`, passing over stations it
- *  doesn't serve or that the live feed says it skips. May be `from` itself. */
-export function stopBefore(
-  trip: ProcessedTrip,
-  from: Station,
-  to: Station,
-  skipped: readonly string[] = [],
-): { station: Station; minutes: number } | null {
-  const fromIndex = stationIndexMap[from];
-  const toIndex = stationIndexMap[to];
-  if (fromIndex == null || toIndex == null || fromIndex === toIndex) return null;
-  const step = fromIndex < toIndex ? 1 : -1;
-  for (let i = toIndex - step; i !== fromIndex - step; i -= step) {
-    const station = stations[i];
-    const minutes = servedMinutes(trip.times[i]);
-    if (minutes != null && !skipped.includes(station)) return { station, minutes };
-  }
-  return null;
-}
-
-/** When the get-off alarm rings: as the train leaves the stop before the
- *  rider's (capped at {@link GET_OFF_MAX_LEAD_MINUTES}), measured back from the
- *  live arrival when the feed has one. Null when the trip can't be rebuilt. */
+/** When the stop alarm rings: a minute before the arrival, the live one when
+ *  the feed has it. Null when the trip can't be rebuilt. */
 export function getOffAlarmTiming(
   focused: FocusedTrip,
   live: TripRealtimeStatus | null,
 ): { fireAt: number; arrivalAt: number } | null {
-  const trip = reconstructFocusedTrip(focused);
   const scheduledArrival = focusedArrivalInstant(focused);
-  if (!trip || scheduledArrival == null) return null;
-  const arrivalMinutes = servedMinutes(trip.arrivalTime);
-  const before = stopBefore(
-    trip,
-    focused.fromStation,
-    focused.toStation,
-    live?.skippedStations,
-  );
-  if (arrivalMinutes == null || !before) return null;
-  const gap = (arrivalMinutes - before.minutes + 1440) % 1440;
-  const leadMinutes = Math.max(1, Math.min(gap, GET_OFF_MAX_LEAD_MINUTES));
+  if (scheduledArrival == null) return null;
   const arrivalAt = live?.liveArrivalTime
     ? anchorLiveTime(scheduledArrival, live.liveArrivalTime)
     : scheduledArrival;
-  return { fireAt: arrivalAt - leadMinutes * 60_000, arrivalAt };
+  return { fireAt: arrivalAt - STOP_ALARM_LEAD_MS, arrivalAt };
 }
 
 /** Whether an alarm at `fireAt` can still be scheduled — AlarmKit rejects a

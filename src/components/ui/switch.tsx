@@ -26,7 +26,7 @@ export function BandSwitch({
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-70",
-        checked ? "bg-white" : "bg-white/25",
+        checked ? "bg-white" : "bg-white/70",
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function BandSwitch({
         aria-hidden="true"
         className={cn(
           "absolute left-0.5 size-6 rounded-full transition-transform",
-          checked ? "translate-x-5 bg-my-trip-background" : "translate-x-0 bg-white",
+          checked ? "translate-x-5 bg-smart-train-green" : "translate-x-0 bg-gray-400",
         )}
       />
     </button>

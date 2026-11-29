@@ -50,6 +50,23 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   }
 }
 
+/** Whether notifications are already allowed, without prompting. */
+export async function hasNotificationPermission(): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      return (await LocalNotifications.checkPermissions()).display === "granted";
+    } catch (error) {
+      logger.warn("Failed to check native notification permission", error);
+      return false;
+    }
+  }
+  return (
+    typeof window !== "undefined" &&
+    "Notification" in window &&
+    Notification.permission === "granted"
+  );
+}
+
 const WEB_NOTIFICATION_ICON = "/apple-touch-icon.png";
 
 /** In-flight web setTimeout handles, keyed by notification id. */

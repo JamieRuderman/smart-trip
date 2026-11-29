@@ -211,7 +211,7 @@ export function TripPageView({
                 />
               )
             ) : (
-              <>
+              <div className="overflow-hidden rounded-lg bg-white/15 text-white empty:hidden [&>*+*]:border-t [&>*+*]:border-white/20">
                 <ReminderControl
                   focusedTrip={focusedTrip}
                   trip={trip}
@@ -231,7 +231,7 @@ export function TripPageView({
                     timeFormat={TIME_FORMAT}
                   />
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>

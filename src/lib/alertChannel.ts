@@ -1,9 +1,15 @@
 import i18n from "@/lib/i18n";
 import { logger } from "@/lib/logger";
-import { cancelLeaveAlarm, scheduleLeaveAlarm } from "@/lib/native/leaveAlarm";
+import {
+  cancelLeaveAlarm,
+  checkAlarmAuth,
+  isAlarmAvailable,
+  scheduleLeaveAlarm,
+} from "@/lib/native/leaveAlarm";
 import {
   cancelNotification,
   ensureNotificationPermission,
+  hasNotificationPermission,
   scheduleNotification,
 } from "@/lib/notificationScheduler";
 
@@ -96,4 +102,12 @@ export async function cancelAlertChannels(
     cancelNotification(alert.notificationId),
     alert.alarmId ? cancelLeaveAlarm(alert.alarmId) : undefined,
   ]);
+}
+
+/** Whether an alert can be scheduled without a permission prompt. Where alarms
+ *  exist, scheduling asks for alarm access first, so that is what must be
+ *  granted. */
+export async function canAlertWithoutPrompt(): Promise<boolean> {
+  if (await isAlarmAvailable()) return (await checkAlarmAuth()) === "authorized";
+  return hasNotificationPermission();
 }

@@ -2,10 +2,15 @@ import type { TFunction } from "i18next";
 import type { Station } from "@/types/smartSchedule";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import stations from "@/data/stations";
-import { armReplacingAlert, cancelAlertChannels } from "@/lib/alertChannel";
+import {
+  armReplacingAlert,
+  canAlertWithoutPrompt,
+  cancelAlertChannels,
+} from "@/lib/alertChannel";
 import {
   anchorLiveTime,
   focusedArrivalInstant,
+  focusedTripKey,
   loadFocusedTrip,
   reconstructFocusedTrip,
   REMINDER_FIRE_BUFFER_MS,
@@ -15,6 +20,7 @@ import {
   type FocusedTrip,
 } from "@/lib/focusedTrip";
 import { notifyChange } from "@/lib/liveActivityController";
+import { logger } from "@/lib/logger";
 import { getOffAlarmIdFor } from "@/lib/notificationId";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
 import { stationIndexMap } from "@/lib/stationUtils";
@@ -105,6 +111,27 @@ export function buildGetOffAlarmText(
       time: formatClockTime(arrivalAt, "12h", language),
     }),
   };
+}
+
+const STOP_ALARM_DEFAULT_KEY = "smart-train-stop-alarm-default";
+
+/** Whether a newly focused trip gets the alarm on its own: on until the rider
+ *  turns one off, then whatever they last chose. */
+export function loadStopAlarmDefault(): boolean {
+  try {
+    return localStorage.getItem(STOP_ALARM_DEFAULT_KEY) !== "off";
+  } catch (error) {
+    logger.warn("Failed to read stop alarm default", error);
+    return true;
+  }
+}
+
+export function saveStopAlarmDefault(on: boolean): void {
+  try {
+    localStorage.setItem(STOP_ALARM_DEFAULT_KEY, on ? "on" : "off");
+  } catch (error) {
+    logger.warn("Failed to save stop alarm default", error);
+  }
 }
 
 export type GetOffAlarmResult =
@@ -200,6 +227,28 @@ export function rescheduleGetOffAlarm(
       return;
     }
     if (!canScheduleGetOffAlarm(fireAt, now)) return;
+    await armGetOffAlarm(current, fireAt, text);
+  });
+}
+
+const autoArmTried = new Set<string>();
+
+/** Arm `target`'s alarm unasked when the rider's default is on and alerts are
+ *  already allowed — never prompting, and trying once per trip per launch so a
+ *  failure or a rider turning it off isn't fought. */
+export function autoArmGetOffAlarm(
+  target: FocusedRun,
+  fireAt: number,
+  text: { title: string; body: string },
+): Promise<void> {
+  return serialized(async () => {
+    const current = stillTargeted(target);
+    if (!current || current.getOffAlarm) return;
+    const key = focusedTripKey(current);
+    if (autoArmTried.has(key) || !loadStopAlarmDefault()) return;
+    if (!canScheduleGetOffAlarm(fireAt, Date.now())) return;
+    if (!(await canAlertWithoutPrompt())) return;
+    autoArmTried.add(key);
     await armGetOffAlarm(current, fireAt, text);
   });
 }

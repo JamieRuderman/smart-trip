@@ -18,7 +18,11 @@ const scheduleLeaveAlarm = vi.fn(
 const cancelLeaveAlarm = vi.fn(async (id: string) => {
   void id;
 });
+const isAlarmAvailable = vi.fn(async () => true);
+const checkAlarmAuth = vi.fn(async () => "authorized");
 vi.mock("@/lib/native/leaveAlarm", () => ({
+  isAlarmAvailable: () => isAlarmAvailable(),
+  checkAlarmAuth: () => checkAlarmAuth(),
   scheduleLeaveAlarm: () => scheduleLeaveAlarm(),
   cancelLeaveAlarm: (id: string) => cancelLeaveAlarm(id),
 }));
@@ -34,10 +38,13 @@ vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
 }));
 
 import {
+  autoArmGetOffAlarm,
   clearGetOffAlarm,
   GET_OFF_MAX_LEAD_MINUTES,
   getOffAlarmTiming,
+  loadStopAlarmDefault,
   rescheduleGetOffAlarm,
+  saveStopAlarmDefault,
   setGetOffAlarm,
   stopBefore,
 } from "./getOffAlarm";
@@ -311,5 +318,53 @@ describe("rescheduleGetOffAlarm", () => {
       reminderAt: FIRE_AT + 4 * 60_000,
       alarmId: "a2",
     });
+  });
+});
+
+describe("autoArmGetOffAlarm", () => {
+  const FIRE_AT = new Date(2099, 0, 1, 9, 0).getTime();
+  let day = 0;
+  const freshTrip = () => makeFocused({ serviceDate: `2098-12-${String(++day).padStart(2, "0")}` });
+
+  it("defaults on until the rider turns it off", () => {
+    expect(loadStopAlarmDefault()).toBe(true);
+    saveStopAlarmDefault(false);
+    expect(loadStopAlarmDefault()).toBe(false);
+    saveStopAlarmDefault(true);
+    expect(loadStopAlarmDefault()).toBe(true);
+  });
+
+  it("arms the alarm unasked when alarms are already allowed", async () => {
+    const trip = freshTrip();
+    saveFocusedTrip(trip);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    expect(loadFocusedTrip()?.getOffAlarm?.alarmId).toBe("alarm-new");
+  });
+
+  it("never prompts: skips when alarm access isn't granted yet", async () => {
+    const trip = freshTrip();
+    saveFocusedTrip(trip);
+    checkAlarmAuth.mockResolvedValueOnce("denied");
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
+  });
+
+  it("stays off once the rider has turned it off", async () => {
+    const trip = freshTrip();
+    saveFocusedTrip(trip);
+    saveStopAlarmDefault(false);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
+  });
+
+  it("arms a trip only once, so turning it off sticks", async () => {
+    const trip = freshTrip();
+    saveFocusedTrip(trip);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    await clearGetOffAlarm(trip);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    expect(scheduleLeaveAlarm).toHaveBeenCalledTimes(1);
+    expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
   });
 });

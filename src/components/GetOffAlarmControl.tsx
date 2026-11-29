@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPinCheck, X } from "lucide-react";
+import { MapPinCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FocusedTrip } from "@/lib/focusedTrip";
 import {
@@ -7,11 +7,13 @@ import {
   canScheduleGetOffAlarm,
   clearGetOffAlarm,
   getOffAlarmTiming,
+  saveStopAlarmDefault,
   setGetOffAlarm,
 } from "@/lib/getOffAlarm";
 import { isReminderSupported } from "@/lib/notificationScheduler";
 import { formatClockTime } from "@/lib/timeUtils";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
+import { BandSwitch } from "./ui/switch";
 
 interface GetOffAlarmControlProps {
   focusedTrip: FocusedTrip;
@@ -21,8 +23,8 @@ interface GetOffAlarmControlProps {
   timeFormat: "12h" | "24h";
 }
 
-/** The optional alarm one stop before the rider's, inline on the My Trip band
- *  under the leave reminder. Renders nothing once it has rung or can't be set. */
+/** The alarm one stop before the rider's, a row of the My Trip alerts card.
+ *  Renders nothing once it has rung or can't be set. */
 export function GetOffAlarmControl({
   focusedTrip,
   live,
@@ -32,7 +34,7 @@ export function GetOffAlarmControl({
 }: GetOffAlarmControlProps) {
   const { t, i18n } = useTranslation();
   const [error, setError] = useState<null | "permission" | "schedule-failed">(null);
-  const [busy, setBusy] = useState(false);
+  const [pendingOn, setPendingOn] = useState<boolean | null>(null);
 
   const timing = getOffAlarmTiming(focusedTrip, live);
   const armed = focusedTrip.getOffAlarm;
@@ -46,66 +48,48 @@ export function GetOffAlarmControl({
   if (armed ? armed.reminderAt <= now : !canSet) return null;
   const ringsAt = armed?.reminderAt ?? timing!.fireAt;
 
-  const arm = async () => {
-    if (!timing || !canScheduleGetOffAlarm(timing.fireAt, Date.now())) return;
-    setBusy(true);
-    const result = await setGetOffAlarm(
-      focusedTrip,
-      timing.fireAt,
-      buildGetOffAlarmText(t, i18n.language, {
-        toStation: focusedTrip.toStation,
-        tripNumber: focusedTrip.tripNumber,
-        arrivalAt: timing.arrivalAt,
-      }),
-    );
-    setBusy(false);
-    setError(result.ok || result.reason === "no-focus" ? null : result.reason);
-  };
-
-  const disarm = async () => {
-    setBusy(true);
-    await clearGetOffAlarm(focusedTrip);
-    setBusy(false);
-    setError(null);
+  const toggle = async (on: boolean) => {
+    saveStopAlarmDefault(on);
+    setPendingOn(on);
+    if (on) {
+      if (timing && canScheduleGetOffAlarm(timing.fireAt, Date.now())) {
+        const result = await setGetOffAlarm(
+          focusedTrip,
+          timing.fireAt,
+          buildGetOffAlarmText(t, i18n.language, {
+            toStation: focusedTrip.toStation,
+            tripNumber: focusedTrip.tripNumber,
+            arrivalAt: timing.arrivalAt,
+          }),
+        );
+        setError(result.ok || result.reason === "no-focus" ? null : result.reason);
+      }
+    } else {
+      await clearGetOffAlarm(focusedTrip);
+      setError(null);
+    }
+    setPendingOn(null);
   };
 
   return (
-    <div className="space-y-2 [&:not(:first-child)]:mt-2">
-      <div className="flex h-[52px] items-center gap-3 overflow-hidden rounded-lg bg-white/15 pl-3 pr-1.5 text-white">
+    <div>
+      <div className="flex min-h-11 items-center gap-3 pl-3 pr-2">
         <MapPinCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-sm font-semibold">
-            {t(armed ? "getOffAlarm.on" : "getOffAlarm.label")}
-          </p>
-          <p className="truncate text-xs text-white/80 tabular-nums">
-            {t("getOffAlarm.ringsAt", {
-              time: formatClockTime(ringsAt, timeFormat, i18n.language),
-            })}
-          </p>
-        </div>
-        {armed ? (
-          <button
-            type="button"
-            className="flex size-9 shrink-0 items-center justify-center rounded-md text-white transition-colors hover:bg-white/15"
-            onClick={() => void disarm()}
-            disabled={busy}
-            aria-label={t("getOffAlarm.cancel")}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="h-9 shrink-0 rounded-md bg-white px-3 text-sm font-semibold text-my-trip-background transition-colors hover:bg-white/90"
-            onClick={() => void arm()}
-            disabled={busy}
-          >
-            {t("departureReminder.set")}
-          </button>
-        )}
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {t("getOffAlarm.label")}
+        </p>
+        <span className="text-xs text-white/80 tabular-nums">
+          {formatClockTime(ringsAt, timeFormat, i18n.language)}
+        </span>
+        <BandSwitch
+          checked={pendingOn ?? armed != null}
+          onCheckedChange={(on) => void toggle(on)}
+          disabled={pendingOn != null}
+          ariaLabel={t("getOffAlarm.label")}
+        />
       </div>
       {error && (
-        <p className="text-xs text-white/90" role="alert">
+        <p className="px-3 pb-2.5 text-xs text-white/90" role="alert">
           {t(
             error === "permission"
               ? "departureReminder.permissionDenied"

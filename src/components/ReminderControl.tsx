@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
@@ -117,16 +117,25 @@ export function ReminderControl({
   );
 
   const leadChange = useDeferredCommit(700);
+  // A wheel change still scheduling would re-save the reminder after a switch-off
+  // cleared it, leaving its new alarm armed; run commits one at a time.
+  const commitQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueueCommit = (pickedLead: number | null) => {
+    const task = () => commit(pickedLead);
+    const run = commitQueue.current.then(task, task);
+    commitQueue.current = run.catch(() => undefined);
+    return run;
+  };
 
   const onWheelChange = (value: number) => {
     setDraftLead(value);
-    if (isSet) leadChange.schedule(() => void commit(value));
+    if (isSet) leadChange.schedule(() => void enqueueCommit(value));
   };
 
   const toggle = async (on: boolean) => {
     leadChange.cancel();
     setPendingOn(on);
-    await commit(on ? draftLead : null);
+    await enqueueCommit(on ? draftLead : null);
     setPendingOn(null);
   };
 

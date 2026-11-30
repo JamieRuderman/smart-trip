@@ -256,6 +256,10 @@
     "notificationTitle": "Arriving at {{station}} · Remember to tap off",
     "notificationBody": "Train {{trip}} arrives at {{station}} around {{time}}. Get ready to leave the train, and tap your card on the way out."
   },
+  "exactAlarms": {
+    "mayRingLate": "Alarms may ring late.",
+    "allow": "Allow exact alarms"
+  },
   "shareTrip": {
     "share": "Share trip",
     "title": "SMART trip itinerary",

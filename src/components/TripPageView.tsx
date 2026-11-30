@@ -12,6 +12,7 @@ import { FerryLeg } from "@/components/FerryLeg";
 import { DepartureReminder } from "@/components/DepartureReminder";
 import { ReminderControl } from "@/components/ReminderControl";
 import { GetOffAlarmControl } from "@/components/GetOffAlarmControl";
+import { ExactAlarmHint } from "@/components/ExactAlarmHint";
 import { LiveTimePair } from "@/components/LiveTimePair";
 import { QuickConnectionWarning } from "@/components/QuickConnectionWarning";
 import { ShareTripButton } from "@/components/ShareTripButton";
@@ -236,6 +237,7 @@ export function TripPageView({
                     timeFormat={TIME_FORMAT}
                   />
                 )}
+                <ExactAlarmHint focusedTrip={focusedTrip} />
               </div>
             )}
           </div>

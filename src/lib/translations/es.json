@@ -256,6 +256,10 @@
     "notificationTitle": "Llegando a {{station}} · No olvides marcar la salida",
     "notificationBody": "El tren {{trip}} llega a {{station}} alrededor de las {{time}}. Prepárate para bajar y marca tu tarjeta al salir."
   },
+  "exactAlarms": {
+    "mayRingLate": "Las alarmas pueden sonar tarde.",
+    "allow": "Permitir alarmas exactas"
+  },
   "shareTrip": {
     "share": "Compartir viaje",
     "title": "Itinerario de SMART trip",

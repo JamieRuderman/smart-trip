@@ -1,7 +1,10 @@
 package smart.trip;
 
 import android.Manifest;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -18,15 +21,15 @@ import java.util.UUID;
 
 /**
  * Android side of the local {@code LeaveAlarm} Capacitor plugin — the
- * counterpart to ios/App/App/LeaveAlarm/. iOS uses AlarmKit; here we schedule a
- * Doze-piercing {@link android.app.AlarmManager#setAndAllowWhileIdle} that fires
- * a full-screen, alarm-audio alert ({@link LeaveAlarmActivity}) which rings
- * through silent mode / Do Not Disturb — the promise the notification path
- * can't make.
+ * counterpart to ios/App/App/LeaveAlarm/. iOS uses AlarmKit; here we schedule an
+ * {@link android.app.AlarmManager} wake-up that fires a full-screen, alarm-audio
+ * alert ({@link LeaveAlarmActivity}) which rings through silent mode / Do Not
+ * Disturb — the promise the notification path can't make.
  *
- * <p>setAndAllowWhileIdle wakes through Doze with NO exact-alarm permission, so
- * the app needs no USE_EXACT_ALARM / SCHEDULE_EXACT_ALARM and no alarm-clock Play
- * declaration; the trade-off is it can fire a few minutes late under Doze.
+ * <p>With the rider's Alarms & reminders access (SCHEDULE_EXACT_ALARM, off by
+ * default on Android 14+) it is an exact setAlarmClock; without it,
+ * setAndAllowWhileIdle, which can ring late. {@link #checkExactTiming} and
+ * {@link #openExactTimingSettings} let the app ask for that access.
  * POST_NOTIFICATIONS matters, since the alert is a full-screen-intent notification.
  *
  * <p>JS binds to this via {@code registerPlugin("LeaveAlarm")} in
@@ -39,6 +42,11 @@ import java.util.UUID;
 public class LeaveAlarmPlugin extends Plugin {
 
     static final String NOTIFICATIONS = "notifications";
+
+    @Override
+    public void load() {
+        AlarmScheduler.restoreAll(getContext());
+    }
 
     @PluginMethod
     public void isAvailable(PluginCall call) {
@@ -114,6 +122,29 @@ public class LeaveAlarmPlugin extends Plugin {
         }
         AlarmScheduler.cancel(getContext(), id);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void checkExactTiming(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("value", AlarmScheduler.canScheduleExact(getContext()));
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openExactTimingSettings(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            call.resolve();
+            return;
+        }
+        Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+            .setData(Uri.parse("package:" + getContext().getPackageName()));
+        try {
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Couldn't open alarm settings", e);
+        }
     }
 
     private void resolveStatus(PluginCall call) {

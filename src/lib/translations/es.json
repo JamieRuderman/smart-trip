@@ -226,17 +226,14 @@
     "arrivesLarkspur": "llega a Larkspur {{time}}"
   },
   "departureReminder": {
-    "remindMe": "Recordarme",
-    "reminderOn": "Recordatorio activado",
-    "atTime": "a las {{time}}",
-    "set": "Activar",
+    "remindMeToLeave": "Avisarme para salir",
+    "leaveAt": "Salir a las {{time}}",
     "minutesBeforeDeparture": "Minutos antes de la salida",
     "lessLead": "1 minuto menos",
     "moreLead": "1 minuto más",
     "appCta": "Descarga la app para recordatorios",
     "minutesValue_one": "{{count}} min",
     "minutesValue_other": "{{count}} min",
-    "cancel": "Cancelar recordatorio",
     "closePicker": "Cerrar",
     "timeToLeave": "Hora de salir",
     "remindAt": "Aviso a las {{time}}",
@@ -253,6 +250,17 @@
     "ferryNotificationBody": "El ferry para el tren {{trip}} sale a las {{time}}: sal ya para alcanzarlo ({{leadMinutes}} min antes).",
     "alarmStop": "Detener",
     "alarmViewTrip": "Ver viaje"
+  },
+  "getOffAlarm": {
+    "label": "Alarma para bajar del tren",
+    "exitAt": "Bajar a las {{time}}",
+    "minutesBeforeArrival": "Minutos antes de la llegada",
+    "notificationTitle": "Llegando a {{station}} · No olvides marcar la salida",
+    "notificationBody": "El tren {{trip}} llega a {{station}} alrededor de las {{time}}. Prepárate para bajar y marca tu tarjeta al salir."
+  },
+  "exactAlarms": {
+    "mayRingLate": "Las alarmas pueden sonar tarde.",
+    "allow": "Permitir alarmas exactas"
   },
   "shareTrip": {
     "share": "Compartir viaje",

@@ -11,6 +11,8 @@ import { AlarmStatusIcon, AlarmStatusLabel } from "@/components/AlarmStatusLabel
 import { FerryLeg } from "@/components/FerryLeg";
 import { DepartureReminder } from "@/components/DepartureReminder";
 import { ReminderControl } from "@/components/ReminderControl";
+import { GetOffAlarmControl } from "@/components/GetOffAlarmControl";
+import { ExactAlarmHint } from "@/components/ExactAlarmHint";
 import { LiveTimePair } from "@/components/LiveTimePair";
 import { QuickConnectionWarning } from "@/components/QuickConnectionWarning";
 import { ShareTripButton } from "@/components/ShareTripButton";
@@ -182,7 +184,12 @@ export function TripPageView({
             )}
           </div>
 
-          <div className="mt-3 empty:hidden">
+          <div
+            className={cn(
+              "empty:hidden",
+              (actions !== undefined || isPreview) && "mt-3",
+            )}
+          >
             {actions !== undefined ? (
               actions
             ) : isPreview ? (
@@ -210,16 +217,28 @@ export function TripPageView({
                 />
               )
             ) : (
-              <ReminderControl
-                focusedTrip={focusedTrip}
-                trip={trip}
-                live={live}
-                minutesUntil={model.minutesUntil}
-                isCanceledOrSkipped={model.isCanceledOrSkipped}
-                isFutureService={isFutureService}
-                currentTime={clockTime}
-                timeFormat={TIME_FORMAT}
-              />
+              <div className="mt-3 overflow-hidden rounded-lg bg-white/15 text-white empty:hidden [&>*+*]:border-t [&>*+*]:border-white/20">
+                <ReminderControl
+                  focusedTrip={focusedTrip}
+                  trip={trip}
+                  live={live}
+                  minutesUntil={model.minutesUntil}
+                  isCanceledOrSkipped={model.isCanceledOrSkipped}
+                  isFutureService={isFutureService}
+                  currentTime={clockTime}
+                  timeFormat={TIME_FORMAT}
+                />
+                {!progress.isEnded && (
+                  <GetOffAlarmControl
+                    focusedTrip={focusedTrip}
+                    live={live}
+                    isCanceledOrSkipped={model.isCanceledOrSkipped}
+                    currentTime={clockTime}
+                    timeFormat={TIME_FORMAT}
+                  />
+                )}
+                <ExactAlarmHint focusedTrip={focusedTrip} />
+              </div>
             )}
           </div>
         </div>

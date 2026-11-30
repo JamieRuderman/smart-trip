@@ -226,17 +226,14 @@
     "arrivesLarkspur": "arrives Larkspur {{time}}"
   },
   "departureReminder": {
-    "remindMe": "Remind me",
-    "reminderOn": "Reminder set",
-    "atTime": "at {{time}}",
-    "set": "Set",
+    "remindMeToLeave": "Remind me to leave",
+    "leaveAt": "Leave at {{time}}",
     "minutesBeforeDeparture": "Minutes before departure",
     "lessLead": "1 minute less",
     "moreLead": "1 minute more",
     "appCta": "Get the app for reminders",
     "minutesValue_one": "{{count}} min",
     "minutesValue_other": "{{count}} min",
-    "cancel": "Cancel reminder",
     "closePicker": "Close",
     "timeToLeave": "Time to go",
     "remindAt": "Remind at {{time}}",
@@ -253,6 +250,17 @@
     "ferryNotificationBody": "The ferry for train {{trip}} departs at {{time}} — leave now to catch it ({{leadMinutes}} min before).",
     "alarmStop": "Stop",
     "alarmViewTrip": "View trip"
+  },
+  "getOffAlarm": {
+    "label": "Exit train alarm",
+    "exitAt": "Exit at {{time}}",
+    "minutesBeforeArrival": "Minutes before arrival",
+    "notificationTitle": "Arriving at {{station}} · Remember to tap off",
+    "notificationBody": "Train {{trip}} arrives at {{station}} around {{time}}. Get ready to leave the train, and tap your card on the way out."
+  },
+  "exactAlarms": {
+    "mayRingLate": "Alarms may ring late.",
+    "allow": "Allow exact alarms"
   },
   "shareTrip": {
     "share": "Share trip",

@@ -40,6 +40,10 @@ export interface LeaveAlarmNativePlugin {
     openButtonTitle?: string;
   }): Promise<{ id: string }>;
   cancel(options: { id: string }): Promise<void>;
+  /** Android only. */
+  checkExactTiming(): Promise<{ value: boolean }>;
+  /** Android only. */
+  openExactTimingSettings(): Promise<void>;
 }
 
 const LeaveAlarm = registerPlugin<LeaveAlarmNativePlugin>("LeaveAlarm");
@@ -81,6 +85,19 @@ export async function checkAlarmAuth(): Promise<AlarmAuthStatus> {
   } catch (error) {
     logger.warn("LeaveAlarm.checkAuthorization failed", error);
     return "denied";
+  }
+}
+
+/** Whether asking for alarm access would show a prompt, because the rider
+ *  hasn't decided yet. */
+export async function isAlarmAuthUndecided(): Promise<boolean> {
+  if (!alarmCapablePlatform()) return false;
+  try {
+    const { status } = await LeaveAlarm.checkAuthorization();
+    return status !== "authorized" && status !== "denied" && status !== "unavailable";
+  } catch (error) {
+    logger.warn("LeaveAlarm.checkAuthorization failed", error);
+    return true;
   }
 }
 
@@ -137,13 +154,17 @@ export async function scheduleLeaveAlarm(opts: {
   label: string;
   fireAt: number;
   buttons?: LeaveAlarmButtonText;
+  /** False to use the alarm only if already authorized, never asking. */
+  prompt?: boolean;
 }): Promise<{ scheduled: boolean; alarmId?: string }> {
   const platform = Capacitor.getPlatform();
   const alarmAvailable = await isAlarmAvailable();
   let alarmStatus: AlarmAuthStatus = "unavailable";
   if (alarmAvailable) {
     alarmStatus = await checkAlarmAuth();
-    if (alarmStatus !== "authorized") alarmStatus = await requestAlarmAuth();
+    if (alarmStatus !== "authorized" && opts.prompt !== false) {
+      alarmStatus = await requestAlarmAuth();
+    }
   }
   if (decideReminderChannel({ platform, alarmAvailable, alarmStatus }) !== "alarm") {
     return { scheduled: false };
@@ -173,5 +194,27 @@ export async function cancelLeaveAlarm(id: string): Promise<void> {
     await LeaveAlarm.cancel({ id });
   } catch (error) {
     logger.warn("LeaveAlarm.cancel failed", error);
+  }
+}
+
+/** True on Android while the rider hasn't allowed Alarms & reminders, so an
+ *  alarm can ring late. */
+export async function alarmMayRingLate(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== "android") return false;
+  try {
+    const { value } = await LeaveAlarm.checkExactTiming();
+    return value === false;
+  } catch (error) {
+    logger.warn("LeaveAlarm.checkExactTiming failed", error);
+    return false;
+  }
+}
+
+/** Opens Android's Alarms & reminders page for this app. */
+export async function openExactTimingSettings(): Promise<void> {
+  try {
+    await LeaveAlarm.openExactTimingSettings();
+  } catch (error) {
+    logger.warn("LeaveAlarm.openExactTimingSettings failed", error);
   }
 }

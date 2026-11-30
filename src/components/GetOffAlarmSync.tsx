@@ -10,6 +10,7 @@ import {
   armedLeadMinutes,
   autoArmGetOffAlarm,
   buildGetOffAlarmText,
+  clearGetOffAlarm,
   getOffAlarmTiming,
   loadExitAlarmLead,
   rescheduleGetOffAlarm,
@@ -19,7 +20,8 @@ import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import { useNow } from "@/hooks/useNow";
 
 /** Turns the stop alarm on for today's trip when the rider's default is on,
- *  and keeps an armed one on the live arrival, whatever view is open. */
+ *  keeps an armed one on the live arrival, and turns it off if the train is
+ *  cancelled or skips the rider's stop, whatever view is open. */
 export function GetOffAlarmSync() {
   const { focusedTrip } = useStationSelection();
   if (!focusedTrip) return null;
@@ -32,7 +34,8 @@ export function GetOffAlarmSync() {
 function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const { t, i18n } = useTranslation();
   const now = useNow(30_000) * 1000;
-  const { live } = useFocusedTripLive(focusedTrip, now);
+  const { live, lastUpdated } = useFocusedTripLive(focusedTrip, now);
+  const feedLoaded = lastUpdated != null;
   const armed = focusedTrip.getOffAlarm != null;
   const lead = armed ? armedLeadMinutes(focusedTrip) : loadExitAlarmLead();
   const timing = getOffAlarmTiming(focusedTrip, live, lead);
@@ -44,6 +47,10 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     !isLegSkipped(live, focusedTrip.fromStation, focusedTrip.toStation);
 
   useEffect(() => {
+    if (armed && feedLoaded && !runs) void clearGetOffAlarm(focusedTrip);
+  }, [focusedTrip, armed, feedLoaded, runs]);
+
+  useEffect(() => {
     if (fireAt == null || arrivalAt == null) return;
     const text = buildGetOffAlarmText(t, i18n.language, {
       toStation: focusedTrip.toStation,
@@ -51,13 +58,25 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
       arrivalAt,
     });
     if (!armed) {
-      if (runs) void autoArmGetOffAlarm(focusedTrip, fireAt, text, lead);
+      // Before the feed loads, a cancelled or skipped run looks like it runs.
+      if (feedLoaded && runs) void autoArmGetOffAlarm(focusedTrip, fireAt, text, lead);
       return;
     }
     // Only a live prediction moves the alarm: before the feed loads, or while a
     // late train drops out of it, falling back to the timetable would ring early.
-    if (hasLiveArrival) void rescheduleGetOffAlarm(focusedTrip, fireAt, text);
-  }, [focusedTrip, fireAt, arrivalAt, armed, lead, runs, hasLiveArrival, t, i18n.language]);
+    if (hasLiveArrival) void rescheduleGetOffAlarm(focusedTrip, fireAt, text, lead);
+  }, [
+    focusedTrip,
+    fireAt,
+    arrivalAt,
+    armed,
+    lead,
+    feedLoaded,
+    runs,
+    hasLiveArrival,
+    t,
+    i18n.language,
+  ]);
 
   return null;
 }

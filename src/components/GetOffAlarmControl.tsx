@@ -12,7 +12,7 @@ import {
   DEFAULT_EXIT_ALARM_LEAD_MINUTES,
   getOffAlarmTiming,
   loadExitAlarmLead,
-  MAX_EXIT_ALARM_LEAD_MINUTES,
+  maxExitAlarmLead,
   saveExitAlarmLead,
   saveStopAlarmDefault,
   setGetOffAlarm,
@@ -54,30 +54,39 @@ export function GetOffAlarmControl({
     if (armedLead != null) setDraftLead(armedLead);
   }, [armedLead]);
 
-  const timing = getOffAlarmTiming(focusedTrip, live, draftLead);
+  const shortest = getOffAlarmTiming(focusedTrip, live, DEFAULT_EXIT_ALARM_LEAD_MINUTES);
   const now = currentTime.getTime();
 
   const canSet =
-    timing != null &&
+    shortest != null &&
     !isCanceledOrSkipped &&
     isReminderSupported() &&
-    canScheduleGetOffAlarm(timing.fireAt, now);
+    canScheduleGetOffAlarm(shortest.fireAt, now);
   if (armed ? armed.reminderAt <= now : !canSet) return null;
-  const ringsAt = armed
-    ? armed.reminderAt - (draftLead - (armedLead ?? draftLead)) * 60_000
-    : timing!.fireAt;
+  const base = armed
+    ? { fireAt: armed.reminderAt, lead: armedLead ?? DEFAULT_EXIT_ALARM_LEAD_MINUTES }
+    : { fireAt: shortest!.fireAt, lead: DEFAULT_EXIT_ALARM_LEAD_MINUTES };
+  const maxLead = maxExitAlarmLead(base.fireAt, base.lead, now);
+  const lead = Math.min(draftLead, maxLead);
+  const ringsAt = base.fireAt - (lead - base.lead) * 60_000;
 
   const report = (result: Awaited<ReturnType<typeof setGetOffAlarm>>) =>
     setError(result.ok || result.reason === "no-focus" ? null : result.reason);
 
   const onWheelChange = (value: number) => {
     setDraftLead(value);
-    saveExitAlarmLead(value);
-    if (armed) {
-      leadChange.schedule(() => {
-        void changeGetOffAlarmLead(focusedTrip, value).then(report);
-      });
+    if (!armed) {
+      saveExitAlarmLead(value);
+      return;
     }
+    const fallback = base.lead;
+    leadChange.schedule(() => {
+      void changeGetOffAlarmLead(focusedTrip, value).then((result) => {
+        report(result);
+        if (result.ok) saveExitAlarmLead(value);
+        else if (result.reason !== "no-focus") setDraftLead(fallback);
+      });
+    });
   };
 
   const toggle = async (on: boolean) => {
@@ -85,6 +94,7 @@ export function GetOffAlarmControl({
     saveStopAlarmDefault(on);
     setPendingOn(on);
     if (on) {
+      const timing = getOffAlarmTiming(focusedTrip, live, lead);
       if (timing && canScheduleGetOffAlarm(timing.fireAt, Date.now())) {
         report(
           await setGetOffAlarm(
@@ -95,7 +105,7 @@ export function GetOffAlarmControl({
               tripNumber: focusedTrip.tripNumber,
               arrivalAt: timing.arrivalAt,
             }),
-            draftLead,
+            lead,
           ),
         );
       }
@@ -117,8 +127,8 @@ export function GetOffAlarmControl({
         </p>
         <WheelPicker
           min={DEFAULT_EXIT_ALARM_LEAD_MINUTES}
-          max={MAX_EXIT_ALARM_LEAD_MINUTES}
-          value={draftLead}
+          max={maxLead}
+          value={lead}
           onChange={onWheelChange}
           format={(count) => t("departureReminder.minutesValue", { count })}
           ariaLabel={t("getOffAlarm.minutesBeforeArrival")}

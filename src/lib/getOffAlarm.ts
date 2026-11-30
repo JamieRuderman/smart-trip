@@ -47,6 +47,13 @@ export function canScheduleGetOffAlarm(fireAt: number, now: number): boolean {
   return fireAt - now > REMINDER_FIRE_BUFFER_MS;
 }
 
+/** The most minutes the alarm can still ring before arrival, given that
+ *  `baseLead` minutes rings at `baseFireAt`; never below `baseLead`. */
+export function maxExitAlarmLead(baseFireAt: number, baseLead: number, now: number): number {
+  const spare = Math.floor((baseFireAt - now - REMINDER_FIRE_BUFFER_MS - 1) / 60_000);
+  return Math.min(MAX_EXIT_ALARM_LEAD_MINUTES, baseLead + Math.max(0, spare));
+}
+
 /** Every path that arms or re-arms the alarm builds its text here, in one time
  *  format, because the drift re-arm compares text to stay idempotent. */
 export function buildGetOffAlarmText(
@@ -142,6 +149,7 @@ async function armGetOffAlarm(
   fireAt: number,
   text: { title: string; body: string },
   leadMinutes: number,
+  { prompt = true }: { prompt?: boolean } = {},
 ): Promise<GetOffAlarmResult> {
   const prev = current.getOffAlarm;
   const notificationId = getOffAlarmIdFor(current.tripNumber, current.serviceDate);
@@ -168,6 +176,7 @@ async function armGetOffAlarm(
       saveFocusedTrip(saved);
       return saved;
     },
+    { prompt },
   );
   if (!armed.ok) return armed;
   notifyChange();
@@ -229,24 +238,26 @@ export function clearGetOffAlarm(target: FocusedRun): Promise<void> {
   });
 }
 
-/** Move an armed, not-yet-fired alarm to a drifted fire time. No-op when the
- *  time and text are unchanged, or the new time is too close to schedule. */
+/** Move an armed, not-yet-fired alarm to a drifted fire time, worked out for
+ *  `leadMinutes`. No-op when the time and text are unchanged, the new time is
+ *  too close to schedule, or the rider changed the lead since. */
 export function rescheduleGetOffAlarm(
   target: FocusedRun,
   fireAt: number,
   text: { title: string; body: string },
+  leadMinutes: number,
 ): Promise<void> {
   return serialized(async () => {
     const current = stillTargeted(target);
     const armed = current?.getOffAlarm;
-    if (!current || !armed) return;
+    if (!current || !armed || armedLeadMinutes(current) !== leadMinutes) return;
     const now = Date.now();
     if (armed.reminderAt <= now) return;
     if (armed.reminderAt === fireAt && armed.title === text.title && armed.body === text.body) {
       return;
     }
     if (!canScheduleGetOffAlarm(fireAt, now)) return;
-    await armGetOffAlarm(current, fireAt, text, armedLeadMinutes(current));
+    await armGetOffAlarm(current, fireAt, text, leadMinutes);
   });
 }
 
@@ -269,6 +280,6 @@ export function autoArmGetOffAlarm(
     if (!canScheduleGetOffAlarm(fireAt, Date.now())) return;
     if (!(await canAlertWithoutPrompt())) return;
     autoArmTried.add(key);
-    await armGetOffAlarm(current, fireAt, text, leadMinutes);
+    await armGetOffAlarm(current, fireAt, text, leadMinutes, { prompt: false });
   });
 }

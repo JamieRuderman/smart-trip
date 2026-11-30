@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import {
   cancelLeaveAlarm,
   checkAlarmAuth,
+  isAlarmAuthUndecided,
   isAlarmAvailable,
   scheduleLeaveAlarm,
 } from "@/lib/native/leaveAlarm";
@@ -31,16 +32,19 @@ export type ScheduleAlertResult =
  * Schedule an alert as a true alarm (iOS AlarmKit / Android) when one is
  * available and authorized, else as a local notification. Notification
  * permission is requested only on that fallback, so an alarm-only user who
- * denied notifications isn't blocked.
+ * denied notifications isn't blocked. With `prompt` false, nothing is asked:
+ * a channel that isn't already allowed counts as a permission failure.
  */
 async function scheduleAlertChannel(
   alert: AlertRequest,
   onWebFired: () => void,
   failureMessage: string,
+  prompt: boolean,
 ): Promise<ScheduleAlertResult> {
   const alarm = await scheduleLeaveAlarm({
     label: alert.title,
     fireAt: alert.at,
+    prompt,
     buttons: {
       stop: i18n.t("departureReminder.alarmStop"),
       viewTrip: i18n.t("departureReminder.alarmViewTrip"),
@@ -48,7 +52,9 @@ async function scheduleAlertChannel(
   });
   if (alarm.scheduled && alarm.alarmId) return { ok: true, alarmId: alarm.alarmId };
 
-  const granted = await ensureNotificationPermission();
+  const granted = prompt
+    ? await ensureNotificationPermission()
+    : await hasNotificationPermission();
   if (!granted) return { ok: false, reason: "permission" };
   try {
     await scheduleNotification(
@@ -75,8 +81,9 @@ export async function armReplacingAlert<T>(
   onWebFired: () => void,
   failureMessage: string,
   commit: (alarmId: string | undefined) => T | null,
+  { prompt = true }: { prompt?: boolean } = {},
 ): Promise<{ ok: true; saved: T } | Extract<ScheduleAlertResult, { ok: false }>> {
-  const scheduled = await scheduleAlertChannel(alert, onWebFired, failureMessage);
+  const scheduled = await scheduleAlertChannel(alert, onWebFired, failureMessage, prompt);
   if (!scheduled.ok) return scheduled;
   const { alarmId } = scheduled;
 
@@ -105,9 +112,12 @@ export async function cancelAlertChannels(
 }
 
 /** Whether an alert can be scheduled without a permission prompt. Where alarms
- *  exist, scheduling asks for alarm access first, so that is what must be
- *  granted. */
+ *  exist and the rider hasn't decided on alarm access, the first alert should
+ *  be the one that asks, so this says no. */
 export async function canAlertWithoutPrompt(): Promise<boolean> {
-  if (await isAlarmAvailable()) return (await checkAlarmAuth()) === "authorized";
+  if (await isAlarmAvailable()) {
+    if ((await checkAlarmAuth()) === "authorized") return true;
+    if (await isAlarmAuthUndecided()) return false;
+  }
   return hasNotificationPermission();
 }

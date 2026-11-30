@@ -183,7 +183,12 @@ export function TripPageView({
             )}
           </div>
 
-          <div className="mt-3 empty:hidden">
+          <div
+            className={cn(
+              "empty:hidden",
+              (actions !== undefined || isPreview) && "mt-3",
+            )}
+          >
             {actions !== undefined ? (
               actions
             ) : isPreview ? (
@@ -211,7 +216,7 @@ export function TripPageView({
                 />
               )
             ) : (
-              <div className="overflow-hidden rounded-lg bg-white/15 text-white empty:hidden [&>*+*]:border-t [&>*+*]:border-white/20">
+              <div className="mt-3 overflow-hidden rounded-lg bg-white/15 text-white empty:hidden [&>*+*]:border-t [&>*+*]:border-white/20">
                 <ReminderControl
                   focusedTrip={focusedTrip}
                   trip={trip}

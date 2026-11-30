@@ -84,6 +84,19 @@ export async function checkAlarmAuth(): Promise<AlarmAuthStatus> {
   }
 }
 
+/** Whether asking for alarm access would show a prompt, because the rider
+ *  hasn't decided yet. */
+export async function isAlarmAuthUndecided(): Promise<boolean> {
+  if (!alarmCapablePlatform()) return false;
+  try {
+    const { status } = await LeaveAlarm.checkAuthorization();
+    return status !== "authorized" && status !== "denied" && status !== "unavailable";
+  } catch (error) {
+    logger.warn("LeaveAlarm.checkAuthorization failed", error);
+    return true;
+  }
+}
+
 /** Prompt for AlarmKit authorization (no re-prompt if already decided). */
 export async function requestAlarmAuth(): Promise<AlarmAuthStatus> {
   if (!alarmCapablePlatform()) return "unavailable";
@@ -137,13 +150,17 @@ export async function scheduleLeaveAlarm(opts: {
   label: string;
   fireAt: number;
   buttons?: LeaveAlarmButtonText;
+  /** False to use the alarm only if already authorized, never asking. */
+  prompt?: boolean;
 }): Promise<{ scheduled: boolean; alarmId?: string }> {
   const platform = Capacitor.getPlatform();
   const alarmAvailable = await isAlarmAvailable();
   let alarmStatus: AlarmAuthStatus = "unavailable";
   if (alarmAvailable) {
     alarmStatus = await checkAlarmAuth();
-    if (alarmStatus !== "authorized") alarmStatus = await requestAlarmAuth();
+    if (alarmStatus !== "authorized" && opts.prompt !== false) {
+      alarmStatus = await requestAlarmAuth();
+    }
   }
   if (decideReminderChannel({ platform, alarmAvailable, alarmStatus }) !== "alarm") {
     return { scheduled: false };

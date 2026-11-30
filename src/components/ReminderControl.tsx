@@ -3,7 +3,12 @@ import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useDeferredCommit } from "@/hooks/useDeferredCommit";
-import { focusedBoardingInstant, type FocusedTrip } from "@/lib/focusedTrip";
+import {
+  focusedBoardingInstant,
+  loadFocusedTrip,
+  sameFocusIdentity,
+  type FocusedTrip,
+} from "@/lib/focusedTrip";
 import { isReminderSupported } from "@/lib/notificationScheduler";
 import { MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
 import { buildReminderText } from "@/lib/reminderText";
@@ -75,6 +80,9 @@ export function ReminderControl({
   const commit = useCallback(
     async (pickedLead: number | null) => {
       if (departureAt == null) return;
+      // setReminder acts on whatever trip is focused now; a deferred wheel
+      // change outliving a train switch would arm the new one at this one's time.
+      if (!sameFocusIdentity(loadFocusedTrip(), focusedTrip)) return;
       // The minute clock can be ~60s stale, which would put the max lead's alarm at "now".
       const range = reminderLeadRange(departureAt, Date.now());
       if (pickedLead != null && range.tooLate) return;
@@ -118,7 +126,7 @@ export function ReminderControl({
   const toggle = async (on: boolean) => {
     leadChange.cancel();
     setPendingOn(on);
-    await commit(on ? Math.min(draftLead, maxLeadMinutes) : null);
+    await commit(on ? draftLead : null);
     setPendingOn(null);
   };
 
@@ -139,7 +147,8 @@ export function ReminderControl({
   }
   if (departureAt == null || (!isSet && !canSetReminder)) return null;
 
-  const lead = Math.min(draftLead, maxLeadMinutes);
+  const ceiling = Math.max(MIN_LEAD_MINUTES, maxLeadMinutes, storedLead ?? 0);
+  const lead = Math.min(draftLead, ceiling);
   const alarmAt = departureAt - lead * 60_000;
   const minutes = (count: number) =>
     t("departureReminder.minutesValue", { count });
@@ -162,7 +171,7 @@ export function ReminderControl({
         </p>
         <WheelPicker
           min={MIN_LEAD_MINUTES}
-          max={Math.max(MIN_LEAD_MINUTES, maxLeadMinutes)}
+          max={ceiling}
           value={lead}
           onChange={onWheelChange}
           format={minutes}

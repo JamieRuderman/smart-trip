@@ -10,29 +10,33 @@ vi.mock("@/lib/liveActivityController", () => ({
   notifyChange: () => notifyChange(),
 }));
 const scheduleLeaveAlarm = vi.fn(
-  async (): Promise<{ scheduled: boolean; alarmId?: string }> => ({
-    scheduled: true,
-    alarmId: "alarm-new",
-  })
+  async (opts?: { prompt?: boolean }): Promise<{ scheduled: boolean; alarmId?: string }> => {
+    void opts;
+    return { scheduled: true, alarmId: "alarm-new" };
+  }
 );
 const cancelLeaveAlarm = vi.fn(async (id: string) => {
   void id;
 });
 const isAlarmAvailable = vi.fn(async () => true);
 const checkAlarmAuth = vi.fn(async () => "authorized");
+const isAlarmAuthUndecided = vi.fn(async () => true);
 vi.mock("@/lib/native/leaveAlarm", () => ({
   isAlarmAvailable: () => isAlarmAvailable(),
   checkAlarmAuth: () => checkAlarmAuth(),
-  scheduleLeaveAlarm: () => scheduleLeaveAlarm(),
+  isAlarmAuthUndecided: () => isAlarmAuthUndecided(),
+  scheduleLeaveAlarm: (opts: { prompt?: boolean }) => scheduleLeaveAlarm(opts),
   cancelLeaveAlarm: (id: string) => cancelLeaveAlarm(id),
 }));
 const ensureNotificationPermission = vi.fn(async () => true);
+const hasNotificationPermission = vi.fn(async () => false);
 const cancelNotification = vi.fn(async (id: number) => {
   void id;
 });
 vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/notificationScheduler")>()),
   ensureNotificationPermission: () => ensureNotificationPermission(),
+  hasNotificationPermission: () => hasNotificationPermission(),
   scheduleNotification: async () => {},
   cancelNotification: (id: number) => cancelNotification(id),
 }));
@@ -44,6 +48,7 @@ import {
   saveExitAlarmLead,
   clearGetOffAlarm,
   getOffAlarmTiming,
+  maxExitAlarmLead,
   loadStopAlarmDefault,
   rescheduleGetOffAlarm,
   saveStopAlarmDefault,
@@ -232,13 +237,13 @@ describe("rescheduleGetOffAlarm", () => {
 
   it("does nothing when the time and text are unchanged", async () => {
     saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
   it("moves the alarm and retires the old one when the train runs late", async () => {
     saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("old");
     expect(loadFocusedTrip()?.getOffAlarm).toMatchObject({
       reminderAt: FIRE_AT + 4 * 60_000,
@@ -250,7 +255,7 @@ describe("rescheduleGetOffAlarm", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(FIRE_AT + 60_000);
     saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
@@ -260,9 +265,15 @@ describe("rescheduleGetOffAlarm", () => {
       saveFocusedTrip(makeFocused());
       return { scheduled: true, alarmId: "alarm-new" };
     });
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("alarm-new");
     expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
+  });
+
+  it("skips a re-arm worked out for a lead the rider has since changed", async () => {
+    saveFocusedTrip(makeFocused({ getOffAlarm: { ...armed, leadMinutes: 3 } }));
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
+    expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
   it("retires every superseded alarm when re-arms overlap", async () => {
@@ -271,8 +282,8 @@ describe("rescheduleGetOffAlarm", () => {
       .mockResolvedValueOnce({ scheduled: true, alarmId: "a1" })
       .mockResolvedValueOnce({ scheduled: true, alarmId: "a2" });
     await Promise.all([
-      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 2 * 60_000, TEXT),
-      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT),
+      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 2 * 60_000, TEXT, 1),
+      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1),
     ]);
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("old");
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("a1");
@@ -312,6 +323,29 @@ describe("autoArmGetOffAlarm", () => {
     expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
   });
 
+  it("never asks, even when falling back to a notification", async () => {
+    const trip = freshTrip();
+    saveFocusedTrip(trip);
+    scheduleLeaveAlarm.mockResolvedValueOnce({ scheduled: false });
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
+    expect(scheduleLeaveAlarm).toHaveBeenCalledWith(expect.objectContaining({ prompt: false }));
+    expect(ensureNotificationPermission).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
+  });
+
+  it("uses notifications when the rider declined alarms but allows them", async () => {
+    const trip = freshTrip();
+    saveFocusedTrip(trip);
+    checkAlarmAuth.mockResolvedValueOnce("denied");
+    isAlarmAuthUndecided.mockResolvedValueOnce(false);
+    hasNotificationPermission.mockResolvedValue(true);
+    scheduleLeaveAlarm.mockResolvedValueOnce({ scheduled: false });
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
+    expect(ensureNotificationPermission).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.getOffAlarm).toMatchObject({ reminderAt: FIRE_AT });
+    hasNotificationPermission.mockResolvedValue(false);
+  });
+
   it("stays off once the rider has turned it off", async () => {
     const trip = freshTrip();
     saveFocusedTrip(trip);
@@ -333,6 +367,13 @@ describe("autoArmGetOffAlarm", () => {
 
 describe("exit alarm lead", () => {
   const FIRE_AT = new Date(2099, 0, 1, 9, 0).getTime();
+
+  it("offers only leads that can still ring in time", () => {
+    const now = FIRE_AT - 3 * 60_000;
+    expect(maxExitAlarmLead(FIRE_AT, 1, now)).toBe(2);
+    expect(maxExitAlarmLead(FIRE_AT, 1, FIRE_AT - 30 * 60_000)).toBe(5);
+    expect(maxExitAlarmLead(FIRE_AT, 3, FIRE_AT - 30_000)).toBe(3);
+  });
 
   it("remembers the rider's pick, defaulting to a minute", () => {
     expect(loadExitAlarmLead()).toBe(1);

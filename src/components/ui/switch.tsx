@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface BandSwitchProps {
@@ -33,10 +34,12 @@ export function BandSwitch({
       <span
         aria-hidden="true"
         className={cn(
-          "absolute left-0.5 size-6 rounded-full transition-transform",
-          checked ? "translate-x-5 bg-smart-train-green" : "translate-x-0 bg-gray-400",
+          "absolute left-0.5 flex size-6 items-center justify-center rounded-full transition-transform",
+          checked ? "translate-x-5 bg-my-trip-background" : "translate-x-0 bg-gray-400",
         )}
-      />
+      >
+        {checked && <Check className="size-4 text-white" strokeWidth={3} />}
+      </span>
     </button>
   );
 }

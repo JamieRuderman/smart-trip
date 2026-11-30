@@ -14,6 +14,7 @@ const schedule = vi.fn(
 const cancel = vi.fn(async (opts: { id: string }) => {
   void opts;
 });
+const checkExactTiming = vi.fn(async () => ({ value: true }));
 
 vi.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: () => getPlatform() },
@@ -25,10 +26,12 @@ vi.mock("@capacitor/core", () => ({
     schedule: (opts: Parameters<LeaveAlarmNativePlugin["schedule"]>[0]) =>
       schedule(opts),
     cancel: (opts: { id: string }) => cancel(opts),
+    checkExactTiming: () => checkExactTiming(),
   }),
 }));
 
 import {
+  alarmMayRingLate,
   cancelLeaveAlarm,
   checkAlarmAuth,
   decideReminderChannel,
@@ -197,5 +200,25 @@ describe("cancelLeaveAlarm", () => {
   it("swallows a plugin failure", async () => {
     cancel.mockRejectedValue(new Error("gone"));
     await expect(cancelLeaveAlarm("alarm-1")).resolves.toBeUndefined();
+  });
+});
+
+describe("alarmMayRingLate", () => {
+  it("is true on Android without exact alarm access", async () => {
+    getPlatform.mockReturnValue("android");
+    checkExactTiming.mockResolvedValueOnce({ value: false });
+    expect(await alarmMayRingLate()).toBe(true);
+  });
+
+  it("is false on Android with exact alarm access", async () => {
+    getPlatform.mockReturnValue("android");
+    expect(await alarmMayRingLate()).toBe(false);
+  });
+
+  it("never asks iOS", async () => {
+    getPlatform.mockReturnValue("ios");
+    checkExactTiming.mockClear();
+    expect(await alarmMayRingLate()).toBe(false);
+    expect(checkExactTiming).not.toHaveBeenCalled();
   });
 });

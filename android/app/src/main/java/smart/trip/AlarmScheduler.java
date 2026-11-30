@@ -4,6 +4,7 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 
 /** Schedules and cancels the wake-up alarm behind a Leave Alarm. */
 final class AlarmScheduler {
@@ -15,16 +16,41 @@ final class AlarmScheduler {
     static void schedule(Context ctx, String id, long triggerAt, String title, String stop, String open) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) throw new IllegalStateException("AlarmManager unavailable");
-        // setAndAllowWhileIdle: wakes the device (RTC_WAKEUP) and fires through
-        // Doze with NO exact-alarm permission — so the app needs no
-        // USE_EXACT_ALARM / SCHEDULE_EXACT_ALARM and no alarm-clock Play
-        // declaration. The trade-off vs setAlarmClock is precision: under Doze the
-        // OS batches allow-while-idle alarms, so it can fire a few minutes late —
-        // acceptable for a lead-time "leave" reminder.
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, firePendingIntent(ctx, id));
+        PendingIntent fire = firePendingIntent(ctx, id);
+        if (canScheduleExact(ctx)) {
+            Intent launch = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent show = PendingIntent.getActivity(
+                ctx, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAt, show), fire);
+        } else {
+            // Without Alarms & reminders access the OS may deliver this late, by up
+            // to about three quarters of the time left when it was set.
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, fire);
+        }
         // Persist only once the alarm is actually set, so a failed schedule
         // leaves no orphan entry for boot-restore to resurrect.
         AlarmStore.put(ctx, id, triggerAt, title, stop, open);
+    }
+
+    /** Whether the alarm can ring at its exact time: Android 12+ gates that
+     *  behind the rider's Alarms & reminders access. */
+    static boolean canScheduleExact(Context ctx) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
+    /** Re-arms every stored alarm still ahead and prunes the rest. Android drops
+     *  alarms on reboot and exact ones when Alarms & reminders is revoked. */
+    static void restoreAll(Context ctx) {
+        long now = System.currentTimeMillis();
+        for (AlarmStore.Entry e : AlarmStore.all(ctx)) {
+            if (e.triggerAt > now) {
+                schedule(ctx, e.id, e.triggerAt, e.title, e.stop, e.open);
+            } else {
+                AlarmStore.remove(ctx, e.id);
+            }
+        }
     }
 
     static void cancel(Context ctx, String id) {

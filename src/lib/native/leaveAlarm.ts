@@ -40,6 +40,10 @@ export interface LeaveAlarmNativePlugin {
     openButtonTitle?: string;
   }): Promise<{ id: string }>;
   cancel(options: { id: string }): Promise<void>;
+  /** Android only. */
+  checkExactTiming(): Promise<{ value: boolean }>;
+  /** Android only. */
+  openExactTimingSettings(): Promise<void>;
 }
 
 const LeaveAlarm = registerPlugin<LeaveAlarmNativePlugin>("LeaveAlarm");
@@ -190,5 +194,27 @@ export async function cancelLeaveAlarm(id: string): Promise<void> {
     await LeaveAlarm.cancel({ id });
   } catch (error) {
     logger.warn("LeaveAlarm.cancel failed", error);
+  }
+}
+
+/** True on Android while the rider hasn't allowed Alarms & reminders, so an
+ *  alarm can ring late. */
+export async function alarmMayRingLate(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== "android") return false;
+  try {
+    const { value } = await LeaveAlarm.checkExactTiming();
+    return value === false;
+  } catch (error) {
+    logger.warn("LeaveAlarm.checkExactTiming failed", error);
+    return false;
+  }
+}
+
+/** Opens Android's Alarms & reminders page for this app. */
+export async function openExactTimingSettings(): Promise<void> {
+  try {
+    await LeaveAlarm.openExactTimingSettings();
+  } catch (error) {
+    logger.warn("LeaveAlarm.openExactTimingSettings failed", error);
   }
 }

@@ -101,18 +101,15 @@ describe("shouldCheckBoardingLocation", () => {
   const now = new Date(2026, 9, 6, 17, 0).getTime();
   const minutes = (n: number) => now + n * 60_000;
 
-  it("checks a train leaving soon", () => {
+  it("checks a train that hasn't left, however far out", () => {
     expect(shouldCheckBoardingLocation(minutes(20), now)).toBe(true);
-    expect(shouldCheckBoardingLocation(minutes(120), now)).toBe(true);
+    expect(shouldCheckBoardingLocation(minutes(121), now)).toBe(true);
+    expect(shouldCheckBoardingLocation(minutes(14 * 60), now)).toBe(true);
   });
 
   it("skips a train that has already left (the rider may be on board)", () => {
     expect(shouldCheckBoardingLocation(now, now)).toBe(false);
     expect(shouldCheckBoardingLocation(minutes(-5), now)).toBe(false);
-  });
-
-  it("skips a train more than two hours out", () => {
-    expect(shouldCheckBoardingLocation(minutes(121), now)).toBe(false);
   });
 });
 

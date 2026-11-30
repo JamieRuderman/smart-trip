@@ -22,21 +22,16 @@ interface BoardingFix {
   accuracy: number | null;
 }
 
-/** Only check trains leaving within this window — further out, where the rider
- *  is right now says little about where they'll board. */
-const CHECK_WINDOW_MS = 2 * 60 * 60 * 1000;
-
 /**
  * Whether the rider's location is worth checking for a train departing the
- * boarding station at `departureAt`. Skipped once it has departed (the rider
- * may already be on board, somewhere down the line) and for trains too far out
- * for the current position to mean anything.
+ * boarding station at `departureAt`. Skipped once it has departed: the rider
+ * may already be on board, somewhere down the line.
  */
 export function shouldCheckBoardingLocation(
   departureAt: number,
   now: number,
 ): boolean {
-  return departureAt > now && departureAt - now <= CHECK_WINDOW_MS;
+  return departureAt > now;
 }
 
 /**

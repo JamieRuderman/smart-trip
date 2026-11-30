@@ -39,6 +39,9 @@ vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
 
 import {
   autoArmGetOffAlarm,
+  changeGetOffAlarmLead,
+  loadExitAlarmLead,
+  saveExitAlarmLead,
   clearGetOffAlarm,
   getOffAlarmTiming,
   loadStopAlarmDefault,
@@ -84,11 +87,16 @@ afterEach(() => {
 });
 
 describe("getOffAlarmTiming", () => {
-  it("rings a minute before the scheduled arrival", () => {
+  it("rings a minute before the scheduled arrival by default", () => {
     const focused = makeFocused();
     const timing = getOffAlarmTiming(focused, null)!;
     expect(timing.arrivalAt).toBe(focusedArrivalInstant(focused));
     expect(timing.arrivalAt - timing.fireAt).toBe(60_000);
+  });
+
+  it("rings the chosen minutes before arrival", () => {
+    const timing = getOffAlarmTiming(makeFocused(), null, 4)!;
+    expect(timing.arrivalAt - timing.fireAt).toBe(4 * 60_000);
   });
 
   it("follows the live arrival", () => {
@@ -140,11 +148,12 @@ describe("setGetOffAlarm / clearGetOffAlarm", () => {
 
   it("arms the alarm and stores it on the focused trip", async () => {
     saveFocusedTrip(makeFocused());
-    expect(await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT)).toEqual({
+    expect(await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1)).toEqual({
       ok: true,
     });
     expect(loadFocusedTrip()?.getOffAlarm).toEqual({
       reminderAt: FIRE_AT,
+      leadMinutes: 1,
       notificationId: getOffAlarmIdFor(SAMPLE.trip, "2099-01-01"),
       ...TEXT,
       alarmId: "alarm-new",
@@ -156,7 +165,7 @@ describe("setGetOffAlarm / clearGetOffAlarm", () => {
     saveFocusedTrip(makeFocused());
     scheduleLeaveAlarm.mockResolvedValueOnce({ scheduled: false });
     ensureNotificationPermission.mockResolvedValueOnce(false);
-    expect(await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT)).toEqual({
+    expect(await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1)).toEqual({
       ok: false,
       reason: "permission",
     });
@@ -169,7 +178,7 @@ describe("setGetOffAlarm / clearGetOffAlarm", () => {
       saveFocusedTrip(makeFocused({ serviceDate: "2099-01-02" }));
       return { scheduled: true, alarmId: "alarm-new" };
     });
-    expect(await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT)).toEqual({
+    expect(await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1)).toEqual({
       ok: false,
       reason: "schedule-failed",
     });
@@ -186,8 +195,8 @@ describe("setGetOffAlarm / clearGetOffAlarm", () => {
           release = () => resolve({ scheduled: true, alarmId: "first" });
         })
     );
-    const first = setGetOffAlarm(makeFocused(), FIRE_AT, TEXT);
-    const queued = setGetOffAlarm(makeFocused(), FIRE_AT + 60_000, TEXT);
+    const first = setGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1);
+    const queued = setGetOffAlarm(makeFocused(), FIRE_AT + 60_000, TEXT, 1);
     await vi.waitFor(() => expect(scheduleLeaveAlarm).toHaveBeenCalledTimes(1));
     saveFocusedTrip(makeFocused({ serviceDate: "2099-01-02" }));
     release();
@@ -290,7 +299,7 @@ describe("autoArmGetOffAlarm", () => {
   it("arms the alarm unasked when alarms are already allowed", async () => {
     const trip = freshTrip();
     saveFocusedTrip(trip);
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     expect(loadFocusedTrip()?.getOffAlarm?.alarmId).toBe("alarm-new");
   });
 
@@ -298,7 +307,7 @@ describe("autoArmGetOffAlarm", () => {
     const trip = freshTrip();
     saveFocusedTrip(trip);
     checkAlarmAuth.mockResolvedValueOnce("denied");
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
     expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
   });
@@ -307,17 +316,52 @@ describe("autoArmGetOffAlarm", () => {
     const trip = freshTrip();
     saveFocusedTrip(trip);
     saveStopAlarmDefault(false);
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
   it("arms a trip only once, so turning it off sticks", async () => {
     const trip = freshTrip();
     saveFocusedTrip(trip);
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     await clearGetOffAlarm(trip);
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT);
+    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     expect(scheduleLeaveAlarm).toHaveBeenCalledTimes(1);
     expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
+  });
+});
+
+describe("exit alarm lead", () => {
+  const FIRE_AT = new Date(2099, 0, 1, 9, 0).getTime();
+
+  it("remembers the rider's pick, defaulting to a minute", () => {
+    expect(loadExitAlarmLead()).toBe(1);
+    saveExitAlarmLead(3);
+    expect(loadExitAlarmLead()).toBe(3);
+    saveExitAlarmLead(9);
+    expect(loadExitAlarmLead()).toBe(1);
+  });
+
+  it("moves an armed alarm by the change in lead, keeping its live time", async () => {
+    saveFocusedTrip(
+      makeFocused({
+        getOffAlarm: { reminderAt: FIRE_AT, leadMinutes: 1, notificationId: 5, ...TEXT, alarmId: "old" },
+      })
+    );
+    expect(await changeGetOffAlarmLead(makeFocused(), 3)).toEqual({ ok: true });
+    expect(loadFocusedTrip()?.getOffAlarm).toMatchObject({
+      reminderAt: FIRE_AT - 2 * 60_000,
+      leadMinutes: 3,
+      alarmId: "alarm-new",
+    });
+    expect(cancelLeaveAlarm).toHaveBeenCalledWith("old");
+  });
+
+  it("treats an alarm armed before the lead was adjustable as a minute early", async () => {
+    saveFocusedTrip(
+      makeFocused({ getOffAlarm: { reminderAt: FIRE_AT, notificationId: 5, ...TEXT } })
+    );
+    await changeGetOffAlarmLead(makeFocused(), 2);
+    expect(loadFocusedTrip()?.getOffAlarm?.reminderAt).toBe(FIRE_AT - 60_000);
   });
 });

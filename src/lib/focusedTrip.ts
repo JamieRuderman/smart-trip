@@ -40,6 +40,9 @@ export interface FocusedTripReminder {
 export interface FocusedTripGetOffAlarm {
   /** Epoch ms the alarm fires (rescheduled when the live arrival drifts). */
   reminderAt: number;
+  /** Minutes before arrival it rings; absent on alarms armed before the
+   *  rider could choose, which rang one minute early. */
+  leadMinutes?: number;
   notificationId: number;
   title: string;
   body: string;
@@ -200,7 +203,11 @@ function isFocusedTrip(value: unknown): value is FocusedTrip {
     (isAlertRecord(reminder) &&
       typeof reminder.leadMinutes === "number" &&
       (reminder.firedAt === undefined || typeof reminder.firedAt === "number"));
-  const getOffAlarmOk = r.getOffAlarm === undefined || isAlertRecord(r.getOffAlarm);
+  const getOffAlarmOk =
+    r.getOffAlarm === undefined ||
+    (isAlertRecord(r.getOffAlarm) &&
+      (r.getOffAlarm.leadMinutes === undefined ||
+        typeof r.getOffAlarm.leadMinutes === "number"));
   const liveActivityIdOk =
     r.liveActivityId === undefined || typeof r.liveActivityId === "string";
   const isOptionalFiniteNumber = (v: unknown) =>

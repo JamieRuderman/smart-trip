@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
+import { useDeferredCommit } from "@/hooks/useDeferredCommit";
 import { focusedBoardingInstant, type FocusedTrip } from "@/lib/focusedTrip";
 import { isReminderSupported } from "@/lib/notificationScheduler";
 import { MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
@@ -107,31 +108,15 @@ export function ReminderControl({
     ]
   );
 
-  const pendingLead = useRef<(() => void) | null>(null);
-  const pendingTimer = useRef<number | undefined>(undefined);
-  useEffect(
-    () => () => {
-      window.clearTimeout(pendingTimer.current);
-      pendingLead.current?.();
-    },
-    []
-  );
+  const leadChange = useDeferredCommit(700);
 
   const onWheelChange = (value: number) => {
     setDraftLead(value);
-    if (!isSet) return;
-    window.clearTimeout(pendingTimer.current);
-    const run = () => {
-      pendingLead.current = null;
-      void commit(value);
-    };
-    pendingLead.current = run;
-    pendingTimer.current = window.setTimeout(run, 700);
+    if (isSet) leadChange.schedule(() => void commit(value));
   };
 
   const toggle = async (on: boolean) => {
-    window.clearTimeout(pendingTimer.current);
-    pendingLead.current = null;
+    leadChange.cancel();
     setPendingOn(on);
     await commit(on ? Math.min(draftLead, maxLeadMinutes) : null);
     setPendingOn(null);

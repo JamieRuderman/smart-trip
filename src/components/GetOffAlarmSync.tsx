@@ -7,9 +7,11 @@ import {
   type FocusedTrip,
 } from "@/lib/focusedTrip";
 import {
+  armedLeadMinutes,
   autoArmGetOffAlarm,
   buildGetOffAlarmText,
   getOffAlarmTiming,
+  loadExitAlarmLead,
   rescheduleGetOffAlarm,
 } from "@/lib/getOffAlarm";
 import { isLegSkipped } from "@/lib/legSkip";
@@ -31,11 +33,12 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const { t, i18n } = useTranslation();
   const now = useNow(30_000) * 1000;
   const { live } = useFocusedTripLive(focusedTrip, now);
-  const timing = getOffAlarmTiming(focusedTrip, live);
+  const armed = focusedTrip.getOffAlarm != null;
+  const lead = armed ? armedLeadMinutes(focusedTrip) : loadExitAlarmLead();
+  const timing = getOffAlarmTiming(focusedTrip, live, lead);
   const fireAt = timing?.fireAt ?? null;
   const arrivalAt = timing?.arrivalAt ?? null;
   const hasLiveArrival = live?.liveArrivalTime != null;
-  const armed = focusedTrip.getOffAlarm != null;
   const runs =
     !live?.isCanceled &&
     !isLegSkipped(live, focusedTrip.fromStation, focusedTrip.toStation);
@@ -48,13 +51,13 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
       arrivalAt,
     });
     if (!armed) {
-      if (runs) void autoArmGetOffAlarm(focusedTrip, fireAt, text);
+      if (runs) void autoArmGetOffAlarm(focusedTrip, fireAt, text, lead);
       return;
     }
     // Only a live prediction moves the alarm: before the feed loads, or while a
     // late train drops out of it, falling back to the timetable would ring early.
     if (hasLiveArrival) void rescheduleGetOffAlarm(focusedTrip, fireAt, text);
-  }, [focusedTrip, fireAt, arrivalAt, armed, runs, hasLiveArrival, t, i18n.language]);
+  }, [focusedTrip, fireAt, arrivalAt, armed, lead, runs, hasLiveArrival, t, i18n.language]);
 
   return null;
 }

@@ -544,7 +544,8 @@
       },
       "free": {
         "title": "You ride free",
-        "body": "Youth 18 and under and seniors 65 and over don't need a ticket. Just get on the train."
+        "body": "Youth 18 and under and seniors 65 and over don't need a ticket. Just get on the train.",
+        "ferry": "Your train ride is free, but the Golden Gate Ferry still charges a fare."
       },
       "discount": {
         "title": "Half price with Clipper",

@@ -129,7 +129,10 @@ function OtherWays() {
 export default function TicketsPage() {
   const { t } = useTranslation();
   const { preferences } = useUserPreferences();
+  const { fromPlace, toPlace } = useStationSelection();
   const answer = ANSWERS[preferences.selectedFareType];
+  const viaFerry = !!fromPlace && !!toPlace && isFerryLeg(fromPlace, toPlace);
+  const freeTrainPaidFerry = answer === "free" && viaFerry;
 
   return (
     <InfoPageFrame title={t("tickets.title")} subtitle={t("tickets.subtitle")}>
@@ -148,7 +151,10 @@ export default function TicketsPage() {
             {t("tickets.answer.start.link")}
           </a>
         )}
-        {answer !== "free" && <RouteFare />}
+        {freeTrainPaidFerry && (
+          <p className="mt-2 leading-relaxed text-white/90">{t("tickets.answer.free.ferry")}</p>
+        )}
+        {(answer !== "free" || freeTrainPaidFerry) && <RouteFare />}
       </section>
 
       {answer !== "free" && <TapSteps />}

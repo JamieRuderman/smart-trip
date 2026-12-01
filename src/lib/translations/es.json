@@ -544,7 +544,8 @@
       },
       "free": {
         "title": "Viajas gratis",
-        "body": "Los jóvenes de 18 años o menos y los adultos mayores de 65 o más no necesitan boleto. Solo sube al tren."
+        "body": "Los jóvenes de 18 años o menos y los adultos mayores de 65 o más no necesitan boleto. Solo sube al tren.",
+        "ferry": "Tu viaje en tren es gratis, pero el Golden Gate Ferry sí cobra tarifa."
       },
       "discount": {
         "title": "Mitad de precio con Clipper",

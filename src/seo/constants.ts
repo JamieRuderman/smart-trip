@@ -29,11 +29,11 @@ export const LANG_PATH_PREFIX: Record<Lang, string> = {
   es: "/es",
 };
 
-// iOS App Store listing. Android isn't released yet — Android visitors fall
-// through to the desktop/webapp CTA instead of seeing a broken Play Store
-// link.
 export const APP_STORE_URL =
   "https://apps.apple.com/us/app/smart-trip-community-app/id6758808442" as const;
+
+export const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=smart.trip" as const;
 
 // GitHub repo — linked from the "Community App" pill in the hero so users
 // can verify the open-source claim. Matches src/components/StickyHeader.tsx.

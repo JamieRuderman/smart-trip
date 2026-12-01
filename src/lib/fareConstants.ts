@@ -58,6 +58,10 @@ export function fareLabelKey(fareType: FareType, viaFerry = false): string {
   return viaFerry ? `fare.ferry.${fareType}` : `fare.${fareType}`;
 }
 
+export function formatFarePrice(price: number, free: string): string {
+  return price === 0 ? free : `$${price.toFixed(2)}`;
+}
+
 /**
  * Golden Gate Ferry one-way fares between Larkspur and San Francisco with
  * Clipper, by rider type (goldengate.org, effective July 1, 2026).

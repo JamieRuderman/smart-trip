@@ -26,6 +26,19 @@ import MyTrip from "./pages/MyTrip";
 import SharedTrip from "./pages/SharedTrip";
 import { PLACE_PATH } from "@/lib/places";
 import NotFound from "./pages/NotFound";
+import TicketsPage from "./pages/Tickets";
+import RidingTipsPage from "./pages/RidingTips";
+import StationListPage from "./pages/StationList";
+import SettingsPage from "./pages/Settings";
+import AboutPage from "./pages/About";
+import {
+  ABOUT_PATH,
+  INFO_PAGE_PATHS,
+  SETTINGS_PATH,
+  STATION_LIST_PATH,
+  TICKETS_PATH,
+  TIPS_PATH,
+} from "@/lib/infoPages";
 // Map routes are code-split (the /map route pulls in mapbox-gl, ~1.7 MB) so
 // schedule-only users never pay that cost. The home screen preloads these
 // chunks while idle — see lazyPages / MapDiagramPreviewCard.
@@ -60,6 +73,7 @@ const RoutedApp = () => {
     const onAppOnlyRoute =
       location.pathname.startsWith("/map") ||
       matchPath(PLACE_PATH, location.pathname) != null ||
+      INFO_PAGE_PATHS.includes(location.pathname) ||
       location.pathname === TRIP_VIEW_PATH ||
       isSharedTripPath(location.pathname);
     document.body.classList.toggle("seo-sitelinks-hidden", onAppOnlyRoute);
@@ -92,6 +106,11 @@ const RoutedApp = () => {
             <Route path={TRIP_VIEW_PATH} element={<MyTrip />} />
             <Route path={SHARED_TRIP_PATH} caseSensitive element={<SharedTrip />} />
             <Route path={PLACE_PATH} element={<PlacePage />} />
+            <Route path={TICKETS_PATH} element={<TicketsPage />} />
+            <Route path={TIPS_PATH} element={<RidingTipsPage />} />
+            <Route path={STATION_LIST_PATH} element={<StationListPage />} />
+            <Route path={SETTINGS_PATH} element={<SettingsPage />} />
+            <Route path={ABOUT_PATH} element={<AboutPage />} />
             <Route path="/map" element={<Map />} />
             {/* Per-route fallback: the line-diagram frame (green bar + blank
                 container) renders instantly while the code chunk loads, so the

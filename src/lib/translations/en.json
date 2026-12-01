@@ -82,7 +82,9 @@
       "youth": "Youth (5-18)",
       "senior": "Senior (65+)",
       "disabled": "Disabled/Medicare"
-    }
+    },
+    "yourFare": "Your fare",
+    "ticketsLink": "Tickets and how to pay"
   },
   "bottomInfo": {
     "dataProvidedBy": "Data provided by",
@@ -525,72 +527,136 @@
   "menu": {
     "open": "Open menu",
     "title": "Menu",
-    "back": "Back",
     "close": "Close menu",
-    "pay": {
-      "title": "How to pay",
-      "summary": "Tap your phone, card or Clipper",
-      "tapTitle": "Just tap your phone or card",
-      "tapBody": "Hold your phone (Apple Pay or Google Pay) or a contactless credit or debit card on the Clipper reader on the platform. No ticket or app needed. You pay the adult fare.",
-      "tapOffTitle": "Tap on, then tap off",
-      "tapOffBody": "Tap before you board and again on the platform when you get off, with the same card or phone. If you don't tap off within four hours, you're charged the highest fare from the station where you started.",
-      "discountsTitle": "Free and half-price rides",
-      "discountsFree": "Youth (18 and under) and seniors (65+) ride free. No ticket needed.",
-      "discountsHalf": "Riders with a disability or a Medicare card, and Clipper START members, pay half price. The discount works only on a Clipper card; tapping a bank card or phone charges the adult fare.",
-      "clipperStartLink": "Apply for Clipper START",
-      "clipperTitle": "Clipper card",
-      "clipperBody": "A Clipper card, or Clipper in Apple Wallet or Google Wallet, works the same way: tap on and tap off. You need Clipper for half-price fares and the 31-Day Pass. Fare machines at every station sell Clipper cards and add value.",
-      "clipperLink": "Clipper website",
-      "eticketsTitle": "SMART eTickets app",
-      "eticketsBody": "Buy a ticket in the app and activate it right before you board. No tapping needed. The Weekend Day Pass is sold only in the app.",
-      "appStore": "App Store",
-      "googlePlay": "Google Play",
-      "noCashTitle": "No cash on board",
-      "noCashBody": "The train doesn't take cash, so pay before you board.",
-      "moreInfo": "Fares and passes on sonomamarintrain.org"
+    "tickets": "Tickets",
+    "tips": "Riding tips",
+    "stations": "Stations",
+    "settings": "Settings",
+    "about": "About"
+  },
+  "tickets": {
+    "title": "Tickets",
+    "subtitle": "How to pay for your ride",
+    "answer": {
+      "tap": {
+        "title": "Tap your phone or card",
+        "body": "Hold Apple Pay, Google Pay or a contactless credit or debit card to the Clipper reader on the platform. No ticket or app needed."
+      },
+      "free": {
+        "title": "You ride free",
+        "body": "Youth 18 and under and seniors 65 and over don't need a ticket. Just get on the train."
+      },
+      "discount": {
+        "title": "Half price with Clipper",
+        "body": "Use a Clipper card with the discount for riders with disabilities or a Medicare card. Tapping a bank card or phone charges the full adult fare."
+      },
+      "start": {
+        "title": "Half price with Clipper START",
+        "body": "Use your Clipper START card. Tapping a bank card or phone charges the full adult fare.",
+        "link": "Apply for Clipper START"
+      }
     },
-    "tips": {
-      "title": "Riding tips",
-      "summary": "Bikes, pets and on board",
-      "bikesTitle": "Bikes and scooters",
-      "bikesSpace": "Each car holds up to 12 bikes, first come, first served. One bike or scooter per person.",
-      "bikesBoarding": "Let other riders off and on first, then lift your bike aboard and hang it on a hook or strap it in.",
-      "bikesSeat": "Sit in the same car as your bike. Seniors and riders with disabilities get the priority seats.",
-      "bikesEbikes": "E-bikes need working pedals and can't be charged on board. No tandems, trailers or share bikes.",
-      "bikesPlatform": "Walk your bike on the platform, and fold folding scooters before you board.",
-      "bikesParking": "Every station has free bike racks and BikeLink lockers.",
-      "bikePolicyLink": "SMART bike policy",
-      "petsTitle": "Pets",
-      "petsCarrier": "Small pets can ride in a carrier on your lap or on the floor at your feet, not on a seat or in the aisle.",
-      "petsService": "Service animals are welcome.",
-      "onBoardTitle": "On board",
-      "onBoardRestroom": "Every train has a restroom, and each group of seats has power outlets.",
-      "onBoardWifi": "Wi-Fi is on the platforms, not on the train.",
-      "onBoardFood": "Food and drinks are fine. Alcohol isn't allowed.",
-      "onBoardManners": "Use headphones for calls and music, and keep your feet off the seats.",
-      "ridersGuideLink": "SMART rider's guide"
+    "steps": {
+      "title": "Tap twice every ride",
+      "onLead": "Before you board",
+      "onBody": "Tap the Clipper reader on the platform.",
+      "offLead": "When you get off",
+      "offBody": "Tap the reader on that platform with the same card or phone.",
+      "warning": "Forget to tap off and you pay the highest fare from the station where you started."
     },
-    "stations": {
-      "title": "Stations",
-      "summary": "Next trains, parking and bikes",
-      "intro": "Pick a station to see its next trains.",
-      "parkingTitle": "Parking",
-      "parkingBody": "Daytime parking is free at most stations. Overnight parking (midnight to 4 a.m.) is $5 through ParkMobile.",
-      "bikesTitle": "Bike parking",
-      "detailsLink": "Station details on sonomamarintrain.org"
+    "other": {
+      "title": "Other ways to pay",
+      "clipperLead": "Clipper card",
+      "clipperBody": "A plastic card, or Clipper in Apple Wallet or Google Wallet. You need it for the 31-Day Pass. Fare machines at every station sell cards and add value.",
+      "eticketsLead": "SMART eTickets app",
+      "eticketsBody": "Buy a ticket and activate it just before you board, with no tapping. It's the only place to buy the Weekend Day Pass."
     },
-    "settings": {
-      "title": "Settings",
-      "summary": "Language, theme and fare",
-      "language": "Language",
-      "theme": "Theme",
-      "fare": "Your fare",
-      "fareHint": "Used for the prices shown on your trips."
+    "clipperLink": "Clipper website",
+    "noCash": "The train doesn't take cash.",
+    "moreInfo": "All fares and passes on sonomamarintrain.org"
+  },
+  "tips": {
+    "title": "Riding tips",
+    "subtitle": "Bikes, pets and on board",
+    "bikes": {
+      "title": "Bikes and scooters",
+      "link": "SMART bike policy",
+      "space": {
+        "lead": "Room for 12 bikes per car",
+        "body": "First come, first served. One bike or scooter per person."
+      },
+      "boarding": {
+        "lead": "Let others go first",
+        "body": "Wait for riders to get off and on, then lift your bike aboard and hang it or strap it in."
+      },
+      "seat": {
+        "lead": "Stay with your bike",
+        "body": "Sit in the same car. Seniors and riders with disabilities get the priority seats."
+      },
+      "ebikes": {
+        "lead": "E-bikes need working pedals",
+        "body": "No charging on board. No tandems, trailers or share bikes."
+      },
+      "platform": {
+        "lead": "Walk on the platform",
+        "body": "Fold folding scooters before you board."
+      },
+      "parking": {
+        "lead": "Bike parking",
+        "body": "Free racks and BikeLink lockers at every station."
+      }
     },
-    "about": {
-      "title": "About",
-      "summary": "Support, privacy and feedback",
-      "sourceLink": "Source code on GitHub"
+    "pets": {
+      "title": "Pets",
+      "carrier": {
+        "lead": "Small pets ride in a carrier",
+        "body": "On your lap or on the floor at your feet, not on a seat or in the aisle."
+      },
+      "service": {
+        "lead": "Service animals are welcome"
+      }
+    },
+    "onBoard": {
+      "title": "On board",
+      "link": "SMART rider's guide",
+      "restroom": {
+        "lead": "Restrooms and outlets",
+        "body": "Every train has a restroom, and each group of seats has power outlets."
+      },
+      "wifi": {
+        "lead": "Wi-Fi is on the platform only",
+        "body": "There's no Wi-Fi on the train."
+      },
+      "food": {
+        "lead": "Food and drinks are fine",
+        "body": "Alcohol isn't allowed."
+      },
+      "manners": {
+        "lead": "Use headphones",
+        "body": "For calls and music. Keep your feet off the seats."
+      }
     }
+  },
+  "stationList": {
+    "title": "Stations",
+    "subtitle": "Tap a station to see its next trains",
+    "parking": {
+      "title": "Parking",
+      "link": "Station details on sonomamarintrain.org",
+      "dayLead": "Free during the day",
+      "dayBody": "At most stations, from 4 a.m. to midnight.",
+      "nightLead": "Overnight is $5",
+      "nightBody": "From midnight to 4 a.m., paid through ParkMobile."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme"
+  },
+  "about": {
+    "title": "About",
+    "subtitle": "SMART trip community app",
+    "sourceLink": "Source code on GitHub"
   }
 }

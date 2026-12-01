@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { SectionCard } from "@/components/ui/section-card";
-import { Button } from "@/components/ui/button";
-import { calculateFare, getAllFareOptions } from "@/lib/scheduleUtils";
+import { calculateFare } from "@/lib/scheduleUtils";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
 import {
   FARE_CONSTANTS,
   FERRY_CONSTANTS,
   FERRY_FARE_PARAMS,
   fareLabelKey,
+  formatFarePrice,
 } from "@/lib/fareConstants";
 import { isFerryLeg, placeStation, type Place } from "@/lib/places";
 import type { FareType } from "@/types/smartSchedule";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, CreditCard } from "lucide-react";
-import { useOpenMenu } from "./menu/useAppMenu";
+import { ChevronDown, ChevronRight, Ticket } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { TICKETS_PATH } from "@/lib/infoPages";
+import { FareOptionList } from "./FareOptionList";
 
 interface FareSectionProps {
   from: Place;
@@ -25,9 +27,10 @@ const linkClass =
   "text-foreground underline-offset-2 hover:underline hover:text-primary transition-colors";
 
 export function FareSection({ from, to }: FareSectionProps) {
-  const { preferences, updateSelectedFareType } = useUserPreferences();
+  const { preferences } = useUserPreferences();
   const { t } = useTranslation();
-  const openMenu = useOpenMenu();
+  const navigate = useNavigate();
+  const location = useLocation();
   const selectedFareType = preferences.selectedFareType;
   const [picking, setPicking] = useState(false);
 
@@ -40,9 +43,8 @@ export function FareSection({ from, to }: FareSectionProps) {
     t(fareLabelKey(fareType, viaFerry));
 
   const formatPrice = (price: number): string =>
-    price === 0 ? t("common.free") : `$${price.toFixed(2)}`;
+    formatFarePrice(price, t("common.free"));
 
-  const fareOptions = getAllFareOptions(fromStation, toStation, viaFerry);
   const currentFare = calculateFare(
     fromStation,
     toStation,
@@ -50,43 +52,41 @@ export function FareSection({ from, to }: FareSectionProps) {
     viaFerry
   );
 
-  const handleFareSelect = (fareType: FareType) => {
-    updateSelectedFareType(fareType);
-    setPicking(false);
-  };
-
   return (
     <SectionCard>
       <CardHeader className="p-3 md:p-6 pb-0 md:pb-0">
         <CardTitle className="flex items-center justify-between gap-2">
           {t("fare.fareInformation")}
-          {picking ? (
+          {picking && (
             <span className="text-sm font-medium text-muted-foreground">
               {t("fare.selectYourFare")}
             </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setPicking(true)}
-              className="text-sm font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {t("fare.change")}
-            </button>
           )}
         </CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-2 p-3 md:p-6">
-        {/* Selected Fare Display */}
         {!picking ? (
           <>
-            <div className="status-box-primary border-0">
-              <div className="flex justify-between items-start">
+            <button
+              type="button"
+              onClick={() => setPicking(true)}
+              aria-expanded={false}
+              className="status-box-primary border-0 block w-full text-left transition-colors hover:bg-primary/15"
+            >
+              <div className="flex justify-between items-start gap-3">
                 <div className="flex-1">
-                  <p className="font-medium">
-                    {getFareDescription(selectedFareType)}
-                  </p>
                   <p className="text-sm text-muted-foreground">
+                    {t("fare.yourFare")}
+                  </p>
+                  <p className="flex items-center gap-1 font-semibold">
+                    {getFareDescription(selectedFareType)}
+                    <ChevronDown
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {currentFare.zones}{" "}
                     {currentFare.zones === 1
                       ? t("common.zone")
@@ -111,36 +111,26 @@ export function FareSection({ from, to }: FareSectionProps) {
                   </p>
                 </div>
               </div>
-            </div>
+            </button>
             <button
               type="button"
-              onClick={() => openMenu("pay")}
+              onClick={() =>
+                navigate({ pathname: TICKETS_PATH, search: location.search })
+              }
               className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-sm font-medium text-primary hover:underline underline-offset-2"
             >
-              <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="flex-1 text-left">{t("menu.pay.title")}</span>
+              <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-left">{t("fare.ticketsLink")}</span>
               <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
           </>
         ) : (
           <>
-            <div className="grid gap-2">
-              {fareOptions.map((option) => (
-                <Button
-                  key={option.fareType}
-                  variant="outline"
-                  onClick={() => handleFareSelect(option.fareType)}
-                  className="flex justify-between items-center p-4 h-auto rounded-lg hover:bg-primary/10 transition-all duration-200 text-left w-full group"
-                >
-                  <span className="text-sm font-medium group-hover:text-primary transition-colors">
-                    {getFareDescription(option.fareType)}
-                  </span>
-                  <span className="font-semibold text-lg group-hover:text-primary transition-colors">
-                    {formatPrice(option.price)}
-                  </span>
-                </Button>
-              ))}
-            </div>
+            <FareOptionList
+              from={from}
+              to={to}
+              onPick={() => setPicking(false)}
+            />
             <div className="text-xs text-muted-foreground py-2">
               <p>
                 •{" "}

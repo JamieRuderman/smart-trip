@@ -82,7 +82,9 @@
       "youth": "Joven (5-18)",
       "senior": "Adulto Mayor (65+)",
       "disabled": "Discapacitado/Medicare"
-    }
+    },
+    "yourFare": "Tu tarifa",
+    "ticketsLink": "Boletos y cómo pagar"
   },
   "bottomInfo": {
     "dataProvidedBy": "Datos proporcionados por",
@@ -525,72 +527,136 @@
   "menu": {
     "open": "Abrir menú",
     "title": "Menú",
-    "back": "Atrás",
     "close": "Cerrar menú",
-    "pay": {
-      "title": "Cómo pagar",
-      "summary": "Toca con tu teléfono, tarjeta o Clipper",
-      "tapTitle": "Solo toca con tu teléfono o tarjeta",
-      "tapBody": "Acerca tu teléfono (Apple Pay o Google Pay) o una tarjeta de crédito o débito sin contacto al lector Clipper del andén. No necesitas boleto ni app. Pagas la tarifa de adulto.",
-      "tapOffTitle": "Toca al subir y al bajar",
-      "tapOffBody": "Toca antes de abordar y otra vez en el andén al bajar, con la misma tarjeta o teléfono. Si no tocas al bajar dentro de cuatro horas, se te cobra la tarifa más alta desde la estación donde empezaste.",
-      "discountsTitle": "Viajes gratis y a mitad de precio",
-      "discountsFree": "Jóvenes (18 años o menos) y adultos mayores (65+) viajan gratis. No necesitan boleto.",
-      "discountsHalf": "Las personas con discapacidad o tarjeta de Medicare, y los miembros de Clipper START, pagan la mitad. El descuento solo funciona con una tarjeta Clipper; si tocas con una tarjeta bancaria o teléfono, se cobra la tarifa de adulto.",
-      "clipperStartLink": "Solicita Clipper START",
-      "clipperTitle": "Tarjeta Clipper",
-      "clipperBody": "Una tarjeta Clipper, o Clipper en Apple Wallet o Google Wallet, funciona igual: toca al subir y al bajar. Necesitas Clipper para las tarifas a mitad de precio y el pase de 31 días. Las máquinas de cada estación venden tarjetas Clipper y recargan saldo.",
-      "clipperLink": "Sitio de Clipper",
-      "eticketsTitle": "App SMART eTickets",
-      "eticketsBody": "Compra un boleto en la app y actívalo justo antes de abordar. No necesitas tocar. El pase de fin de semana (Weekend Day Pass) solo se vende en la app.",
-      "appStore": "App Store",
-      "googlePlay": "Google Play",
-      "noCashTitle": "No se acepta efectivo a bordo",
-      "noCashBody": "El tren no acepta efectivo, así que paga antes de abordar.",
-      "moreInfo": "Tarifas y pases en sonomamarintrain.org"
+    "tickets": "Boletos",
+    "tips": "Consejos para viajar",
+    "stations": "Estaciones",
+    "settings": "Ajustes",
+    "about": "Acerca de"
+  },
+  "tickets": {
+    "title": "Boletos",
+    "subtitle": "Cómo pagar tu viaje",
+    "answer": {
+      "tap": {
+        "title": "Toca con tu teléfono o tarjeta",
+        "body": "Acerca Apple Pay, Google Pay o una tarjeta de crédito o débito sin contacto al lector Clipper del andén. No necesitas boleto ni app."
+      },
+      "free": {
+        "title": "Viajas gratis",
+        "body": "Los jóvenes de 18 años o menos y los adultos mayores de 65 o más no necesitan boleto. Solo sube al tren."
+      },
+      "discount": {
+        "title": "Mitad de precio con Clipper",
+        "body": "Usa una tarjeta Clipper con el descuento para personas con discapacidad o con tarjeta de Medicare. Si tocas con una tarjeta bancaria o teléfono, se cobra la tarifa completa de adulto."
+      },
+      "start": {
+        "title": "Mitad de precio con Clipper START",
+        "body": "Usa tu tarjeta Clipper START. Si tocas con una tarjeta bancaria o teléfono, se cobra la tarifa completa de adulto.",
+        "link": "Solicita Clipper START"
+      }
     },
-    "tips": {
-      "title": "Consejos para viajar",
-      "summary": "Bicis, mascotas y a bordo",
-      "bikesTitle": "Bicicletas y scooters",
-      "bikesSpace": "Cada vagón lleva hasta 12 bicicletas, por orden de llegada. Una bicicleta o scooter por persona.",
-      "bikesBoarding": "Deja que los demás bajen y suban primero; luego sube tu bicicleta y cuélgala en un gancho o asegúrala con correas.",
-      "bikesSeat": "Siéntate en el mismo vagón que tu bicicleta. Los adultos mayores y las personas con discapacidad tienen prioridad en los asientos.",
-      "bikesEbikes": "Las bicicletas eléctricas deben tener pedales que funcionen y no se pueden cargar a bordo. No se permiten tándems, remolques ni bicicletas compartidas.",
-      "bikesPlatform": "Camina con tu bicicleta en el andén y pliega los scooters plegables antes de abordar.",
-      "bikesParking": "Todas las estaciones tienen estacionamiento gratis para bicicletas y casilleros BikeLink.",
-      "bikePolicyLink": "Política de bicicletas de SMART",
-      "petsTitle": "Mascotas",
-      "petsCarrier": "Las mascotas pequeñas pueden viajar en un transportador sobre tus piernas o en el piso a tus pies, no en un asiento ni en el pasillo.",
-      "petsService": "Los animales de servicio son bienvenidos.",
-      "onBoardTitle": "A bordo",
-      "onBoardRestroom": "Cada tren tiene baño, y cada grupo de asientos tiene enchufes.",
-      "onBoardWifi": "Hay Wi-Fi en los andenes, no en el tren.",
-      "onBoardFood": "Puedes comer y beber. No se permite alcohol.",
-      "onBoardManners": "Usa audífonos para llamadas y música, y no pongas los pies en los asientos.",
-      "ridersGuideLink": "Guía para pasajeros de SMART"
+    "steps": {
+      "title": "Toca dos veces en cada viaje",
+      "onLead": "Antes de abordar",
+      "onBody": "Toca el lector Clipper del andén.",
+      "offLead": "Al bajar",
+      "offBody": "Toca el lector de ese andén con la misma tarjeta o teléfono.",
+      "warning": "Si olvidas tocar al bajar, pagas la tarifa más alta desde la estación donde empezaste."
     },
-    "stations": {
-      "title": "Estaciones",
-      "summary": "Próximos trenes, estacionamiento y bicis",
-      "intro": "Elige una estación para ver sus próximos trenes.",
-      "parkingTitle": "Estacionamiento",
-      "parkingBody": "El estacionamiento de día es gratis en la mayoría de las estaciones. De noche (de medianoche a 4 a.m.) cuesta $5 con ParkMobile.",
-      "bikesTitle": "Estacionamiento para bicicletas",
-      "detailsLink": "Detalles de estaciones en sonomamarintrain.org"
+    "other": {
+      "title": "Otras formas de pagar",
+      "clipperLead": "Tarjeta Clipper",
+      "clipperBody": "Una tarjeta física, o Clipper en Apple Wallet o Google Wallet. La necesitas para el pase de 31 días. Las máquinas de cada estación venden tarjetas y recargan saldo.",
+      "eticketsLead": "App SMART eTickets",
+      "eticketsBody": "Compra un boleto y actívalo justo antes de abordar, sin tocar el lector. Es el único lugar donde se vende el pase de fin de semana (Weekend Day Pass)."
     },
-    "settings": {
-      "title": "Ajustes",
-      "summary": "Idioma, tema y tarifa",
-      "language": "Idioma",
-      "theme": "Tema",
-      "fare": "Tu tarifa",
-      "fareHint": "Se usa para los precios de tus viajes."
+    "clipperLink": "Sitio de Clipper",
+    "noCash": "El tren no acepta efectivo.",
+    "moreInfo": "Todas las tarifas y pases en sonomamarintrain.org"
+  },
+  "tips": {
+    "title": "Consejos para viajar",
+    "subtitle": "Bicis, mascotas y a bordo",
+    "bikes": {
+      "title": "Bicicletas y scooters",
+      "link": "Política de bicicletas de SMART",
+      "space": {
+        "lead": "Espacio para 12 bicis por vagón",
+        "body": "Por orden de llegada. Una bicicleta o scooter por persona."
+      },
+      "boarding": {
+        "lead": "Deja pasar primero",
+        "body": "Espera a que bajen y suban los demás; luego sube tu bici y cuélgala o asegúrala con correas."
+      },
+      "seat": {
+        "lead": "Quédate con tu bici",
+        "body": "Siéntate en el mismo vagón. Los adultos mayores y las personas con discapacidad tienen prioridad en los asientos."
+      },
+      "ebikes": {
+        "lead": "Las bicis eléctricas necesitan pedales",
+        "body": "No se pueden cargar a bordo. No se permiten tándems, remolques ni bicis compartidas."
+      },
+      "platform": {
+        "lead": "Camina en el andén",
+        "body": "Pliega los scooters plegables antes de abordar."
+      },
+      "parking": {
+        "lead": "Estacionamiento de bicis",
+        "body": "Portabicis gratis y casilleros BikeLink en todas las estaciones."
+      }
     },
-    "about": {
-      "title": "Acerca de",
-      "summary": "Soporte, privacidad y comentarios",
-      "sourceLink": "Código fuente en GitHub"
+    "pets": {
+      "title": "Mascotas",
+      "carrier": {
+        "lead": "Las mascotas pequeñas viajan en transportador",
+        "body": "Sobre tus piernas o en el piso a tus pies, no en un asiento ni en el pasillo."
+      },
+      "service": {
+        "lead": "Los animales de servicio son bienvenidos"
+      }
+    },
+    "onBoard": {
+      "title": "A bordo",
+      "link": "Guía para pasajeros de SMART",
+      "restroom": {
+        "lead": "Baños y enchufes",
+        "body": "Cada tren tiene baño, y cada grupo de asientos tiene enchufes."
+      },
+      "wifi": {
+        "lead": "Wi-Fi solo en el andén",
+        "body": "No hay Wi-Fi en el tren."
+      },
+      "food": {
+        "lead": "Puedes comer y beber",
+        "body": "No se permite alcohol."
+      },
+      "manners": {
+        "lead": "Usa audífonos",
+        "body": "Para llamadas y música. No pongas los pies en los asientos."
+      }
     }
+  },
+  "stationList": {
+    "title": "Estaciones",
+    "subtitle": "Toca una estación para ver sus próximos trenes",
+    "parking": {
+      "title": "Estacionamiento",
+      "link": "Detalles de estaciones en sonomamarintrain.org",
+      "dayLead": "Gratis de día",
+      "dayBody": "En la mayoría de las estaciones, de 4 a.m. a medianoche.",
+      "nightLead": "De noche cuesta $5",
+      "nightBody": "De medianoche a 4 a.m., con pago por ParkMobile."
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "language": "Idioma",
+    "theme": "Tema"
+  },
+  "about": {
+    "title": "Acerca de",
+    "subtitle": "App comunitaria SMART trip",
+    "sourceLink": "Código fuente en GitHub"
   }
 }

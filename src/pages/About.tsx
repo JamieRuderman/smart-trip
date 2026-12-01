@@ -1,30 +1,32 @@
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
 import { Github, LifeBuoy, MessageSquare, Shield, type LucideIcon } from "lucide-react";
+import { SectionCard } from "@/components/ui/section-card";
 import { ScheduleFreshnessLabel } from "@/components/ScheduleFreshnessLabel";
+import { InfoPageFrame } from "@/components/info/InfoPageFrame";
+import { LinkList, LinkRow } from "@/components/info/infoParts";
 import { COMMUNITY_REPO_URL } from "@/seo/constants";
 import { useAppVersionLabel } from "@/hooks/useAppVersionLabel";
 import { openFeedbackEmail } from "@/lib/feedback";
-import { MenuList, MenuRow } from "./menuParts";
 
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return <Icon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />;
+  return <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />;
 }
 
-export function AboutMenu() {
+export default function AboutPage() {
   const { t, i18n } = useTranslation();
   const appVersion = useAppVersionLabel();
 
   const links: { href: string; icon: LucideIcon; label: string }[] = [
     { href: "/support.html", icon: LifeBuoy, label: t("bottomInfo.supportLink") },
     { href: "/privacy.html", icon: Shield, label: t("bottomInfo.privacyHostedLink") },
-    { href: COMMUNITY_REPO_URL, icon: Github, label: t("menu.about.sourceLink") },
+    { href: COMMUNITY_REPO_URL, icon: Github, label: t("about.sourceLink") },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2 text-sm text-muted-foreground">
-        <p>{t("bottomInfo.communityProject")}</p>
+    <InfoPageFrame title={t("about.title")} subtitle={t("about.subtitle")}>
+      <SectionCard className="space-y-2 p-5 text-sm leading-relaxed text-muted-foreground">
+        <p className="text-base text-foreground">{t("bottomInfo.communityProject")}</p>
         <p>
           {t("bottomInfo.dataProvidedBy")}{" "}
           <a
@@ -38,26 +40,21 @@ export function AboutMenu() {
           .
         </p>
         <ScheduleFreshnessLabel />
-      </div>
+        {appVersion && <p>{t("bottomInfo.appVersion", { version: appVersion })}</p>}
+      </SectionCard>
 
-      <MenuList>
+      <LinkList>
         {Capacitor.isNativePlatform() && (
-          <MenuRow
+          <LinkRow
             leading={<RowIcon icon={MessageSquare} />}
             label={t("bottomInfo.feedbackLink")}
             onClick={() => void openFeedbackEmail(i18n.language)}
           />
         )}
         {links.map(({ href, icon, label }) => (
-          <MenuRow key={href} href={href} leading={<RowIcon icon={icon} />} label={label} />
+          <LinkRow key={href} href={href} leading={<RowIcon icon={icon} />} label={label} />
         ))}
-      </MenuList>
-
-      {appVersion && (
-        <p className="text-xs text-muted-foreground">
-          {t("bottomInfo.appVersion", { version: appVersion })}
-        </p>
-      )}
-    </div>
+      </LinkList>
+    </InfoPageFrame>
   );
 }

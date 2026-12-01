@@ -45,6 +45,7 @@ export function AppMenuSheet() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const openView = menuViewFromSearch(location.search);
+  const closedKeyRef = useRef<string | null>(null);
   // Keeps the last view on screen while the sheet slides closed.
   const lastViewRef = useRef<MenuView>("root");
   if (openView) lastViewRef.current = openView;
@@ -61,6 +62,9 @@ export function AppMenuSheet() {
     );
 
   const close = () => {
+    // A second tap before the popstate lands would pop past the home page.
+    if (closedKeyRef.current === location.key) return;
+    closedKeyRef.current = location.key;
     if ((location.state as MenuHistoryState | null)?.menuPushed) navigate(-1);
     else navigate({ search: searchWithMenu(location.search, null) }, { replace: true });
   };

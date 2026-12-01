@@ -225,7 +225,8 @@ export function StationSelectionProvider({ children }: { children: ReactNode }) 
     }
     const next = new URLSearchParams(params).toString();
     if (next !== searchParamsRef.current.toString()) {
-      setSearchParams(params, { replace: true });
+      // Keep the entry's router state: the menu's close reads it to pop its entry.
+      setSearchParams(params, { replace: true, state: location.state });
     }
   }, [
     state.fromPlace,
@@ -233,6 +234,7 @@ export function StationSelectionProvider({ children }: { children: ReactNode }) 
     state.previewTrip,
     location.pathname,
     location.key,
+    location.state,
     isTripPreview,
     setSearchParams,
   ]);

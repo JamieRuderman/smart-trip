@@ -57,7 +57,6 @@ export function MenuList({ children }: { children: ReactNode }) {
 const rowClass =
   "flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted transition-colors";
 
-/** A list row that either opens an external page (`href`) or runs `onClick`. */
 export function MenuRow({
   leading,
   label,

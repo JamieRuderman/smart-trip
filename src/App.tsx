@@ -73,7 +73,7 @@ const RoutedApp = () => {
     const onAppOnlyRoute =
       location.pathname.startsWith("/map") ||
       matchPath(PLACE_PATH, location.pathname) != null ||
-      INFO_PAGE_PATHS.includes(location.pathname) ||
+      INFO_PAGE_PATHS.includes(location.pathname.replace(/\/+$/, "")) ||
       location.pathname === TRIP_VIEW_PATH ||
       isSharedTripPath(location.pathname);
     document.body.classList.toggle("seo-sitelinks-hidden", onAppOnlyRoute);

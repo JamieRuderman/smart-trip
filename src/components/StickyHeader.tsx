@@ -64,7 +64,7 @@ export const StickyHeader = memo(function StickyHeader({
               variant="ghost"
               size="icon"
               onClick={openMenu}
-              className="absolute -right-2 top-0 rounded-full text-white hover:bg-white/15 hover:text-white active:bg-white/25 [&_svg]:size-6"
+              className="absolute right-0 top-0 rounded-full text-white hover:bg-white/15 hover:text-white active:bg-white/25 [&_svg]:size-6"
               aria-label={t("menu.open")}
             >
               <Menu aria-hidden="true" />

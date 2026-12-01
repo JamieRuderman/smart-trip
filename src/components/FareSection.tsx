@@ -74,43 +74,43 @@ export function FareSection({ from, to }: FareSectionProps) {
               aria-expanded={false}
               className="status-box-primary border-0 block w-full text-left transition-colors hover:bg-primary/15"
             >
-              <div className="flex justify-between items-start gap-3">
-                <div className="flex-1">
-                  <p className="text-sm text-muted-foreground">
+              <span className="flex justify-between items-start gap-3">
+                <span className="block flex-1">
+                  <span className="block text-sm text-muted-foreground">
                     {t("fare.yourFare")}
-                  </p>
-                  <p className="flex items-center gap-1 font-semibold">
+                  </span>
+                  <span className="flex items-center gap-1 font-semibold">
                     {getFareDescription(selectedFareType)}
                     <ChevronDown
                       className="h-4 w-4 shrink-0 text-primary"
                       aria-hidden="true"
                     />
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  </span>
+                  <span className="block mt-1 text-sm text-muted-foreground">
                     {currentFare.zones}{" "}
                     {currentFare.zones === 1
                       ? t("common.zone")
                       : t("common.zones")}{" "}
                     • {from} → {to}
-                  </p>
+                  </span>
                   {currentFare.ferryPrice != null && (
-                    <p className="text-sm text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       {t("fare.trainPlusFerry", {
                         train: formatPrice(currentFare.trainPrice),
                         ferry: formatPrice(currentFare.ferryPrice),
                       })}
-                    </p>
+                    </span>
                   )}
-                </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-primary">
+                </span>
+                <span className="block text-right">
+                  <span className="block text-2xl font-bold text-primary">
                     {formatPrice(currentFare.price)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
                     {t("common.oneWay")}
-                  </p>
-                </div>
-              </div>
+                  </span>
+                </span>
+              </span>
             </button>
             <button
               type="button"

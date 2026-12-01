@@ -8,16 +8,9 @@ import {
   setLanguageChoice,
   type LanguageChoice,
 } from "@/lib/languagePreference";
+import { FARE_TYPES, fareLabelKey } from "@/lib/fareConstants";
 import type { FareType } from "@/types/smartSchedule";
 import { ChoiceGroup } from "./menuParts";
-
-const FARE_LABEL_KEYS: Record<FareType, string> = {
-  adult: "fare.adult",
-  youth: "fare.youth",
-  senior: "fare.senior",
-  disabled: "fare.disabled",
-  "clipper-start": "fare.clipperStart",
-};
 
 export function SettingsMenu() {
   const { t, i18n } = useTranslation();
@@ -56,9 +49,9 @@ export function SettingsMenu() {
           value={preferences.selectedFareType}
           onChange={updateSelectedFareType}
           columns={1}
-          choices={(Object.keys(FARE_LABEL_KEYS) as FareType[]).map((fareType) => ({
+          choices={(Object.keys(FARE_TYPES) as FareType[]).map((fareType) => ({
             value: fareType,
-            label: t(FARE_LABEL_KEYS[fareType]),
+            label: t(fareLabelKey(fareType)),
           }))}
         />
         <p className="text-xs text-muted-foreground">{t("menu.settings.fareHint")}</p>

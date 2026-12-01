@@ -32,7 +32,6 @@ import { ScheduleDaySwitchPrompt } from "./ScheduleDaySwitchPrompt";
 import { getDevFixture } from "@/lib/devFixtures";
 import { useOpenTripView } from "@/hooks/useTripViewNavigation";
 import { AppMenuSheet } from "./menu/AppMenuSheet";
-import type { MenuView } from "./menu/menuView";
 
 // Opening a train leaves this page, so component state would collapse the
 // earlier trains the rider expanded by the time they come back.
@@ -196,15 +195,6 @@ export function TrainScheduleApp() {
     [focusedTripNumber, fromPlace, toPlace, scheduleType, openTripView],
   );
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuView, setMenuView] = useState<MenuView>("root");
-  const openMenu = useCallback((view: MenuView = "root") => {
-    setMenuView(view);
-    setMenuOpen(true);
-  }, []);
-  const openRootMenu = useCallback(() => openMenu(), [openMenu]);
-  const openHowToPay = useCallback(() => openMenu("pay"), [openMenu]);
-
   return (
     <div
       className="min-h-[100dvh] bg-card md:bg-background relative"
@@ -220,7 +210,6 @@ export function TrainScheduleApp() {
         closestStation={closestStation}
         locationLoading={locationLoading}
         onRequestLocation={handleRequestLocation}
-        onOpenMenu={openRootMenu}
       />
 
       <main
@@ -270,9 +259,7 @@ export function TrainScheduleApp() {
         )}
 
         {/* Fare Section */}
-        {fromPlace && toPlace && (
-          <FareSection from={fromPlace} to={toPlace} onShowHowToPay={openHowToPay} />
-        )}
+        {fromPlace && toPlace && <FareSection from={fromPlace} to={toPlace} />}
 
         {/* Bottom bar */}
         <BottomInfoBar />
@@ -282,12 +269,7 @@ export function TrainScheduleApp() {
         <ActiveTripBar currentTime={currentTime} />
       </main>
 
-      <AppMenuSheet
-        isOpen={menuOpen}
-        view={menuView}
-        onViewChange={setMenuView}
-        onClose={() => setMenuOpen(false)}
-      />
+      <AppMenuSheet />
 
       {/* Dev fixture sheet — only rendered in dev mode via ?devTrip=<scenario> */}
       {devFixture && (

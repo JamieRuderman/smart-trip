@@ -2,6 +2,7 @@ import { memo } from "react";
 import smartLogo from "@/assets/smart-logo.svg";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { HeartHandshake, Menu } from "lucide-react";
 import type { Station } from "@/types/smartSchedule";
 import type { Place } from "@/lib/places";
@@ -9,6 +10,7 @@ import { type HeaderHeights } from "@/hooks/useHeaderHeights";
 import { ShrinkingContainer } from "./ShrinkingContainer";
 import { StationSelector } from "./StationSelector";
 import { useTranslation } from "react-i18next";
+import { useOpenMenu } from "./menu/useAppMenu";
 
 export type StickyHeaderProps = {
   fromStation: Place | "";
@@ -20,7 +22,6 @@ export type StickyHeaderProps = {
   closestStation?: Station | null;
   locationLoading?: boolean;
   onRequestLocation?: () => void;
-  onOpenMenu: () => void;
 };
 
 export const StickyHeader = memo(function StickyHeader({
@@ -33,9 +34,9 @@ export const StickyHeader = memo(function StickyHeader({
   closestStation,
   locationLoading,
   onRequestLocation,
-  onOpenMenu,
 }: StickyHeaderProps) {
   const { t } = useTranslation();
+  const openMenu = useOpenMenu();
 
   return (
     <div
@@ -59,14 +60,15 @@ export const StickyHeader = memo(function StickyHeader({
               className="h-auto w-64 sm:w-96 max-w-full mb-3"
             />
             <h1 className="sr-only">SMART Train Schedule Application</h1>
-            <button
-              type="button"
-              onClick={onOpenMenu}
-              className="absolute right-0 top-0 bottom-3 my-auto h-10 w-10 flex items-center justify-center rounded-full text-white hover:bg-white/15 active:bg-white/25 transition-colors"
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => openMenu("root")}
+              className="absolute right-0 top-0 bottom-3 my-auto rounded-full text-white hover:bg-white/15 hover:text-white active:bg-white/25 [&_svg]:size-6"
               aria-label={t("menu.open")}
             >
-              <Menu className="h-6 w-6" aria-hidden="true" />
-            </button>
+              <Menu aria-hidden="true" />
+            </Button>
           </div>
         </ShrinkingContainer>
       </header>

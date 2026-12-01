@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { FareType } from "@/types/smartSchedule";
 import { APP_CONSTANTS, FARE_TYPES } from "@/lib/fareConstants";
 import { logger } from "@/lib/logger";
@@ -53,16 +53,12 @@ function savePreferences(newPreferences: Partial<UserPreferences>) {
   }
 }
 
+function updateSelectedFareType(fareType: FareType) {
+  savePreferences({ selectedFareType: fareType });
+}
+
 /** User preferences persisted to localStorage and shared by every caller. */
 export function useUserPreferences() {
   const preferences = useSyncExternalStore(subscribe, getSnapshot);
-
-  const updateSelectedFareType = useCallback((fareType: FareType) => {
-    savePreferences({ selectedFareType: fareType });
-  }, []);
-
-  return {
-    preferences,
-    updateSelectedFareType,
-  };
+  return { preferences, updateSelectedFareType };
 }

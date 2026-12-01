@@ -1,29 +1,19 @@
-import type { ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Github, LifeBuoy, MessageSquare, Shield, type LucideIcon } from "lucide-react";
+import { Github, LifeBuoy, MessageSquare, Shield, type LucideIcon } from "lucide-react";
 import { ScheduleFreshnessLabel } from "@/components/ScheduleFreshnessLabel";
 import { COMMUNITY_REPO_URL } from "@/seo/constants";
 import { useAppVersionLabel } from "@/hooks/useAppVersionLabel";
 import { openFeedbackEmail } from "@/lib/feedback";
+import { MenuList, MenuRow } from "./menuParts";
 
-const rowClass =
-  "flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-foreground hover:bg-muted transition-colors";
-
-function RowContent({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
-  return (
-    <>
-      <Icon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-      <span className="flex-1 min-w-0">{children}</span>
-      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-    </>
-  );
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return <Icon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />;
 }
 
 export function AboutMenu() {
   const { t, i18n } = useTranslation();
   const appVersion = useAppVersionLabel();
-  const isNative = Capacitor.isNativePlatform();
 
   const links: { href: string; icon: LucideIcon; label: string }[] = [
     { href: "/support.html", icon: LifeBuoy, label: t("bottomInfo.supportLink") },
@@ -50,26 +40,18 @@ export function AboutMenu() {
         <ScheduleFreshnessLabel />
       </div>
 
-      <ul className="divide-y divide-border rounded-xl border border-border overflow-hidden">
-        {isNative && (
-          <li>
-            <button
-              type="button"
-              onClick={() => void openFeedbackEmail(i18n.language)}
-              className={rowClass}
-            >
-              <RowContent icon={MessageSquare}>{t("bottomInfo.feedbackLink")}</RowContent>
-            </button>
-          </li>
+      <MenuList>
+        {Capacitor.isNativePlatform() && (
+          <MenuRow
+            leading={<RowIcon icon={MessageSquare} />}
+            label={t("bottomInfo.feedbackLink")}
+            onClick={() => void openFeedbackEmail(i18n.language)}
+          />
         )}
         {links.map(({ href, icon, label }) => (
-          <li key={href}>
-            <a href={href} target="_blank" rel="noopener noreferrer" className={rowClass}>
-              <RowContent icon={icon}>{label}</RowContent>
-            </a>
-          </li>
+          <MenuRow key={href} href={href} leading={<RowIcon icon={icon} />} label={label} />
         ))}
-      </ul>
+      </MenuList>
 
       {appVersion && (
         <p className="text-xs text-muted-foreground">

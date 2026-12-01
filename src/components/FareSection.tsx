@@ -8,24 +8,26 @@ import {
   FARE_CONSTANTS,
   FERRY_CONSTANTS,
   FERRY_FARE_PARAMS,
+  fareLabelKey,
 } from "@/lib/fareConstants";
 import { isFerryLeg, placeStation, type Place } from "@/lib/places";
 import type { FareType } from "@/types/smartSchedule";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, CreditCard } from "lucide-react";
+import { useOpenMenu } from "./menu/useAppMenu";
 
 interface FareSectionProps {
   from: Place;
   to: Place;
-  onShowHowToPay: () => void;
 }
 
 const linkClass =
   "text-foreground underline-offset-2 hover:underline hover:text-primary transition-colors";
 
-export function FareSection({ from, to, onShowHowToPay }: FareSectionProps) {
+export function FareSection({ from, to }: FareSectionProps) {
   const { preferences, updateSelectedFareType } = useUserPreferences();
   const { t } = useTranslation();
+  const openMenu = useOpenMenu();
   const selectedFareType = preferences.selectedFareType;
   const [picking, setPicking] = useState(false);
 
@@ -34,17 +36,8 @@ export function FareSection({ from, to, onShowHowToPay }: FareSectionProps) {
   const toStation = placeStation(to);
   if (fromStation === toStation) return null;
 
-  const getFareDescription = (fareType: FareType): string => {
-    const riderLabels = viaFerry ? "fare.ferry" : "fare";
-    const keyMap: Record<FareType, string> = {
-      adult: "fare.adult",
-      youth: `${riderLabels}.youth`,
-      senior: `${riderLabels}.senior`,
-      disabled: `${riderLabels}.disabled`,
-      "clipper-start": "fare.clipperStart",
-    };
-    return t(keyMap[fareType]);
-  };
+  const getFareDescription = (fareType: FareType): string =>
+    t(fareLabelKey(fareType, viaFerry));
 
   const formatPrice = (price: number): string =>
     price === 0 ? t("common.free") : `$${price.toFixed(2)}`;
@@ -121,11 +114,11 @@ export function FareSection({ from, to, onShowHowToPay }: FareSectionProps) {
             </div>
             <button
               type="button"
-              onClick={onShowHowToPay}
+              onClick={() => openMenu("pay")}
               className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-sm font-medium text-primary hover:underline underline-offset-2"
             >
               <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="flex-1 text-left">{t("fare.howToPay")}</span>
+              <span className="flex-1 text-left">{t("menu.pay.title")}</span>
               <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
           </>

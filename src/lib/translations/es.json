@@ -82,8 +82,7 @@
       "youth": "Joven (5-18)",
       "senior": "Adulto Mayor (65+)",
       "disabled": "Discapacitado/Medicare"
-    },
-    "howToPay": "Cómo pagar"
+    }
   },
   "bottomInfo": {
     "dataProvidedBy": "Datos proporcionados por",

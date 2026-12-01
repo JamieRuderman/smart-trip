@@ -51,6 +51,13 @@ export const FARE_TYPES = {
   },
 } as const;
 
+/** Translation key for a fare type's label; ferry legs use the ferry's age bands. */
+export function fareLabelKey(fareType: FareType, viaFerry = false): string {
+  if (fareType === "adult") return "fare.adult";
+  if (fareType === "clipper-start") return "fare.clipperStart";
+  return viaFerry ? `fare.ferry.${fareType}` : `fare.${fareType}`;
+}
+
 /**
  * Golden Gate Ferry one-way fares between Larkspur and San Francisco with
  * Clipper, by rider type (goldengate.org, effective July 1, 2026).

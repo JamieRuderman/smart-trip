@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { FareType } from "@/types/smartSchedule";
 import { APP_CONSTANTS, FARE_TYPES } from "@/lib/fareConstants";
 import { logger } from "@/lib/logger";
@@ -30,36 +30,36 @@ function loadPreferences(): UserPreferences {
   return DEFAULT_PREFERENCES;
 }
 
-/**
- * Custom hook for managing user preferences with localStorage persistence
- */
+let current: UserPreferences | null = null;
+const listeners = new Set<() => void>();
+
+function getSnapshot(): UserPreferences {
+  current ??= loadPreferences();
+  return current;
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function savePreferences(newPreferences: Partial<UserPreferences>) {
+  current = { ...getSnapshot(), ...newPreferences };
+  listeners.forEach((listener) => listener());
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+  } catch (error) {
+    logger.warn("Failed to save user preferences", error);
+  }
+}
+
+/** User preferences persisted to localStorage and shared by every caller. */
 export function useUserPreferences() {
-  const [preferences, setPreferences] =
-    useState<UserPreferences>(loadPreferences);
+  const preferences = useSyncExternalStore(subscribe, getSnapshot);
 
-  // Save preferences to localStorage whenever they change
-  const savePreferences = useCallback(
-    (newPreferences: Partial<UserPreferences>) => {
-      try {
-        const updated = { ...preferences, ...newPreferences };
-        setPreferences(updated);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (error) {
-        logger.warn("Failed to save user preferences", error);
-      }
-    },
-    [preferences]
-  );
-
-  // Update selected fare type
-  const updateSelectedFareType = useCallback(
-    (fareType: FareType) => {
-      savePreferences({
-        selectedFareType: fareType,
-      });
-    },
-    [savePreferences]
-  );
+  const updateSelectedFareType = useCallback((fareType: FareType) => {
+    savePreferences({ selectedFareType: fareType });
+  }, []);
 
   return {
     preferences,

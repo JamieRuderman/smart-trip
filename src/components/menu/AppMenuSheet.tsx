@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -46,6 +46,9 @@ export function AppMenuSheet() {
 
   const openView = menuViewFromSearch(location.search);
   const closedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    closedKeyRef.current = null;
+  }, [location.key]);
   // Keeps the last view on screen while the sheet slides closed.
   const lastViewRef = useRef<MenuView>("root");
   if (openView) lastViewRef.current = openView;

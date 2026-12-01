@@ -51,7 +51,11 @@ export function LinkRow({
   );
   return (
     <li>
-      {href ? (
+      {href?.startsWith("mailto:") ? (
+        <a href={href} className={rowClass}>
+          {content}
+        </a>
+      ) : href ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className={rowClass}>
           {content}
         </a>

@@ -74,11 +74,8 @@ function TapSteps() {
           </li>
         ))}
       </ol>
-      <p className="mt-5 flex gap-2.5 rounded-lg bg-smart-gold/15 p-3 text-sm leading-relaxed text-foreground">
-        <AlertTriangle
-          className="mt-0.5 h-4 w-4 shrink-0 text-smart-gold-foreground"
-          aria-hidden="true"
-        />
+      <p className="mt-5 flex gap-2.5 rounded-lg bg-smart-gold/10 p-3 text-sm leading-relaxed text-smart-gold-foreground">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         {t("tickets.steps.warning")}
       </p>
     </SectionCard>
@@ -138,7 +135,7 @@ export default function TicketsPage() {
     <InfoPageFrame title={t("tickets.title")} subtitle={t("tickets.subtitle")}>
       <FareSelect surface="card" />
 
-      <section className="rounded-2xl bg-smart-green p-5 text-white">
+      <section className="rounded-2xl bg-smart-train-green p-5 text-white">
         <h2 className="text-2xl font-bold leading-tight">{t(`tickets.answer.${answer}.title`)}</h2>
         <p className="mt-2 leading-relaxed text-white/90">{t(`tickets.answer.${answer}.body`)}</p>
         {answer === "start" && (

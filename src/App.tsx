@@ -31,11 +31,15 @@ import RidingTipsPage from "./pages/RidingTips";
 import StationListPage from "./pages/StationList";
 import SettingsPage from "./pages/Settings";
 import AboutPage from "./pages/About";
+import SupportPage from "./pages/Support";
+import PrivacyPage from "./pages/Privacy";
 import {
   ABOUT_PATH,
   INFO_PAGE_PATHS,
+  PRIVACY_PATH,
   SETTINGS_PATH,
   STATION_LIST_PATH,
+  SUPPORT_PATH,
   TICKETS_PATH,
   TIPS_PATH,
 } from "@/lib/infoPages";
@@ -111,6 +115,8 @@ const RoutedApp = () => {
             <Route path={STATION_LIST_PATH} element={<StationListPage />} />
             <Route path={SETTINGS_PATH} element={<SettingsPage />} />
             <Route path={ABOUT_PATH} element={<AboutPage />} />
+            <Route path={SUPPORT_PATH} element={<SupportPage />} />
+            <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
             <Route path="/map" element={<Map />} />
             {/* Per-route fallback: the line-diagram frame (green bar + blank
                 container) renders instantly while the code chunk loads, so the

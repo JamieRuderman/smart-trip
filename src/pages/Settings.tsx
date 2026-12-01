@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme, type Theme } from "@/components/theme-context";
 import { SectionCard } from "@/components/ui/section-card";
-import { FareSelect } from "@/components/FareSelect";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
 import { ChoiceGroup } from "@/components/info/infoParts";
 import {
@@ -44,7 +43,6 @@ export default function SettingsPage() {
           ]}
         />
       </SectionCard>
-      <FareSelect surface="card" />
     </InfoPageFrame>
   );
 }

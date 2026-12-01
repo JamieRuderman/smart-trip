@@ -1,27 +1,24 @@
-import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
-import { Github, LifeBuoy, MessageSquare, Shield, type LucideIcon } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Code, Github, LifeBuoy, Shield, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
 import { ScheduleFreshnessLabel } from "@/components/ScheduleFreshnessLabel";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
 import { LinkList, LinkRow } from "@/components/info/infoParts";
 import { COMMUNITY_REPO_URL } from "@/seo/constants";
 import { useAppVersionLabel } from "@/hooks/useAppVersionLabel";
-import { openFeedbackEmail } from "@/lib/feedback";
+import { FEEDBACK_ISSUES_URL, PRIVACY_PATH, SUPPORT_PATH } from "@/lib/infoPages";
 
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />;
 }
 
 export default function AboutPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const appVersion = useAppVersionLabel();
-
-  const links: { href: string; icon: LucideIcon; label: string }[] = [
-    { href: "/support.html", icon: LifeBuoy, label: t("bottomInfo.supportLink") },
-    { href: "/privacy.html", icon: Shield, label: t("bottomInfo.privacyHostedLink") },
-    { href: COMMUNITY_REPO_URL, icon: Github, label: t("about.sourceLink") },
-  ];
+  const openPage = (pathname: string) => navigate({ pathname, search: location.search });
 
   return (
     <InfoPageFrame title={t("about.title")} subtitle={t("about.subtitle")}>
@@ -44,16 +41,26 @@ export default function AboutPage() {
       </SectionCard>
 
       <LinkList>
-        {Capacitor.isNativePlatform() && (
-          <LinkRow
-            leading={<RowIcon icon={MessageSquare} />}
-            label={t("bottomInfo.feedbackLink")}
-            onClick={() => void openFeedbackEmail(i18n.language)}
-          />
-        )}
-        {links.map(({ href, icon, label }) => (
-          <LinkRow key={href} href={href} leading={<RowIcon icon={icon} />} label={label} />
-        ))}
+        <LinkRow
+          leading={<RowIcon icon={Github} />}
+          label={t("support.suggest")}
+          href={FEEDBACK_ISSUES_URL}
+        />
+        <LinkRow
+          leading={<RowIcon icon={LifeBuoy} />}
+          label={t("support.title")}
+          onClick={() => openPage(SUPPORT_PATH)}
+        />
+        <LinkRow
+          leading={<RowIcon icon={Shield} />}
+          label={t("privacy.title")}
+          onClick={() => openPage(PRIVACY_PATH)}
+        />
+        <LinkRow
+          leading={<RowIcon icon={Code} />}
+          label={t("about.sourceLink")}
+          href={COMMUNITY_REPO_URL}
+        />
       </LinkList>
     </InfoPageFrame>
   );

@@ -81,12 +81,12 @@ export function TripPageView({
       {/* Nav row — sticks so "back" stays reachable down the stop list. */}
       <div
         className={cn(
-          "sticky top-0 z-20 text-white transition-colors",
+          "sticky top-0 z-20 mx-auto w-full max-w-screen-xl text-white transition-colors",
           accentBg
         )}
         style={{ paddingTop: "calc(8px + var(--safe-area-top))" }}
       >
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-3 pb-2">
+        <div className="mx-auto flex max-w-4xl items-center gap-3 px-3 pb-2">
           <button
             type="button"
             onClick={onBack}
@@ -118,10 +118,13 @@ export function TripPageView({
 
       {/* Hero band — same colour as the nav row, so the two read as one. */}
       <header
-        className={cn("text-white transition-colors", accentBg)}
+        className={cn(
+          "mx-auto w-full max-w-screen-xl text-white transition-colors xl:rounded-b-[2rem]",
+          accentBg
+        )}
         aria-label={t("tracker.tripDetailsAria", { trip: trip.trip })}
       >
-        <div className="mx-auto max-w-2xl px-4 pt-2 pb-5">
+        <div className="mx-auto max-w-4xl px-4 pt-2 pb-5">
           {/* Each station name is an unbreakable unit so a long name wraps
               as a whole rather than mid-name. */}
           <p className="flex flex-wrap items-center gap-x-1.5 text-base font-semibold leading-snug">
@@ -244,7 +247,7 @@ export function TripPageView({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-safe">
+      <main className="mx-auto max-w-4xl space-y-4 px-4 pt-4 pb-safe">
         {/* Where the train is — only meaningful for today's, running trip. */}
         {!isFutureService && !isPastService && !model.isCanceledOrSkipped && (
           <TripPositionCard

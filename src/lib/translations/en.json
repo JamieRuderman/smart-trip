@@ -643,7 +643,6 @@
     "subtitle": "Tap a station to see its next trains",
     "parking": {
       "title": "Parking",
-      "link": "Station details on sonomamarintrain.org",
       "dayLead": "Free during the day",
       "dayBody": "At most stations, from 4 a.m. to midnight.",
       "nightLead": "Overnight is $5",
@@ -659,5 +658,116 @@
     "title": "About",
     "subtitle": "SMART trip community app",
     "sourceLink": "Source code on GitHub"
+  },
+  "stationDetails": {
+    "title": "Station details",
+    "openInMaps": "Open in Maps",
+    "parking": {
+      "lotLead": "Free parking by day",
+      "lotBody": "Overnight (midnight to 4 a.m.) is $5 through ParkMobile, zone {{zone}}.",
+      "parkAndRideLead": "Park & Ride lot",
+      "noneLead": "No SMART parking lot",
+      "nearbyPublic": "Public parking is nearby.",
+      "novatoLead": "Free parking",
+      "novatoBody": "Day and overnight in the lot shared with the City of Novato, up to 72 hours.",
+      "civicLead": "Street parking",
+      "civicBody": "Free on McInnis Parkway and Merrydale Road. Riders can't park on Civic Center property."
+    },
+    "bikesLead": "Bike racks and lockers",
+    "bikeShare": "Redwood Bikeshare is at this station.",
+    "shuttle": {
+      "airportLead": "Airport shuttle",
+      "airportBody": "SMART Connect runs to the airport and nearby businesses.",
+      "larkspurFerryLead": "Ferry shuttle",
+      "larkspurFerryBody": "The Connect Larkspur shuttle runs to the Larkspur Ferry Terminal."
+    },
+    "connectionsLead": "Connecting buses",
+    "accessible": "Wheelchair accessible"
+  },
+  "support": {
+    "title": "Support",
+    "subtitle": "Get help or tell us what to improve",
+    "email": "Email {{email}}",
+    "suggest": "Suggest a feature or report a bug",
+    "report": {
+      "title": "When reporting a problem, include",
+      "device": "Your phone or browser, and its version",
+      "version": "The app version (in About)",
+      "route": "The route you searched",
+      "time": "About when it happened",
+      "screenshot": "A screenshot, if you can"
+    },
+    "questions": {
+      "title": "Common questions",
+      "official": {
+        "q": "Is this the official SMART app?",
+        "a": "No. SMART trip is a community project and isn't affiliated with Sonoma-Marin Area Rail Transit."
+      },
+      "delay": {
+        "q": "Why doesn't a trip show a delay or cancellation?",
+        "a": "Live info isn't available for every trip at all times. When it's missing, the app shows scheduled times."
+      },
+      "alerts": {
+        "q": "Where do I see service alerts?",
+        "a": "They appear as cards at the top of the home screen. Tap More to read the details."
+      },
+      "feature": {
+        "q": "Can you add a feature?",
+        "a": "Yes. Suggest it on GitHub or send us an email."
+      }
+    }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "effective": "Effective June 24, 2026",
+    "summaryTitle": "Summary",
+    "summary": {
+      "account": "No account is required to use the app.",
+      "sell": "We do not sell personal information.",
+      "location": "The app can ask for location permission for closest-station and trip-detail features.",
+      "onDevice": "Location is processed on your device and is not sent with transit data requests.",
+      "analytics": "The web app uses Cloudflare Web Analytics (privacy-first, cookieless) for aggregated usage measurement.",
+      "storage": "The app stores limited preferences on your device."
+    },
+    "sections": {
+      "collect": {
+        "title": "Information we collect",
+        "body": "SMART trip does not require you to create an account or provide your name, email address or other direct identifiers to use the app."
+      },
+      "location": {
+        "title": "Location data",
+        "body": "If you grant permission, the app may use your device location to suggest the closest SMART station, show your distance to the next stop, improve trip progress tracking and tell whether you're near the train route. Location is processed entirely on your device for these features. It is not sent to any server and is not included in the app's schedule or live transit data requests."
+      },
+      "storage": {
+        "title": "Local device storage",
+        "body": "The app stores limited settings on your device, such as theme, language, fare preference, and read or dismissed service alerts."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "body": "The web app uses Cloudflare Web Analytics, a privacy-first, cookieless service that collects aggregated page-view and performance metrics without cookies, fingerprinting or cross-site tracking. The iOS and Android apps load their content locally and do not include this web analytics."
+      },
+      "use": {
+        "title": "How we use information",
+        "body": "We use this information only to provide location-based features when you ask for them, remember your app settings, monitor aggregated web usage and performance, and improve the app's reliability and usability."
+      },
+      "sharing": {
+        "title": "Data sharing",
+        "body": "We do not sell personal information. We do not share personal information for advertising."
+      },
+      "thirdParty": {
+        "title": "Third-party services",
+        "body": "The app gets schedule and live transit data from hosted endpoints backed by 511.org data. Standard web requests to the app or its API may include network details such as your IP address in server logs, as is typical for web hosting."
+      },
+      "children": {
+        "title": "Children's privacy",
+        "body": "This app is not directed to children under 13, and we do not knowingly collect personal information from children."
+      },
+      "changes": {
+        "title": "Changes to this policy",
+        "body": "This policy may be updated from time to time. Any changes will be posted here with an updated effective date."
+      }
+    },
+    "contactTitle": "Contact",
+    "contactBody": "Questions about this policy? Email"
   }
 }

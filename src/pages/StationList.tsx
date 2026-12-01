@@ -5,7 +5,7 @@ import { STATION_ORDER } from "@/data/generated/stations.generated";
 import { placePath } from "@/lib/places";
 import { stationTrackColor, stationZoneMap } from "@/lib/stationUtils";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
-import { ExternalLink, LinkList, LinkRow, TipCard } from "@/components/info/infoParts";
+import { LinkList, LinkRow, TipCard } from "@/components/info/infoParts";
 
 export default function StationListPage() {
   const { t } = useTranslation();
@@ -44,11 +44,6 @@ export default function StationListPage() {
           { lead: t("stationList.parking.nightLead"), body: t("stationList.parking.nightBody") },
           { lead: t("tips.bikes.parking.lead"), body: t("tips.bikes.parking.body") },
         ]}
-        footer={
-          <ExternalLink href="https://www.sonomamarintrain.org/stations">
-            {t("stationList.parking.link")}
-          </ExternalLink>
-        }
       />
     </InfoPageFrame>
   );

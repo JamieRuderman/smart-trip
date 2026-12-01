@@ -55,7 +55,7 @@ export default function SharedTrip() {
   return (
     <main className="flex min-h-[100dvh] flex-col bg-card"
       style={{ paddingBottom: "max(var(--safe-area-bottom), env(safe-area-inset-bottom, 0px))" }}>
-      <div className="mx-auto w-full max-w-2xl space-y-4 px-4"
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4"
         style={{ paddingTop: "var(--safe-area-top)" }}>
         <header className="flex items-center gap-3">
           <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-xl"

@@ -25,10 +25,12 @@ import {
   stateText,
 } from "@/lib/tripTheme";
 import { SectionCard } from "@/components/ui/section-card";
+import { PAGE_CONTENT_WIDTH, PageBand } from "@/components/PageBand";
 import { FerryScheduleLink } from "@/components/FerryLeg";
 import { TimeDisplay, formatTime } from "@/components/TimeDisplay";
 import { TrainBadge } from "@/components/TrainBadge";
 import { TripRow } from "@/components/TripRow";
+import { StationDetailsCard } from "@/components/StationDetailsCard";
 import type { Station } from "@/types/smartSchedule";
 
 /**
@@ -73,6 +75,7 @@ export default function PlacePage() {
       eyebrow={t("stationInfo.zoneLabel", { zone: stationZoneMap[place] })}
       place={place}
       heading={t("stationInfo.nextArrivals")}
+      details={<StationDetailsCard station={place} />}
     >
       <StationArrivals station={place} />
     </PlaceFrame>
@@ -85,6 +88,7 @@ function PlaceFrame({
   eyebrow,
   place,
   heading,
+  details,
   children,
 }: {
   color: string;
@@ -92,6 +96,7 @@ function PlaceFrame({
   eyebrow: string;
   place: Place | null;
   heading?: string;
+  details?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -99,37 +104,40 @@ function PlaceFrame({
 
   return (
     <div className="min-h-[100dvh] bg-background">
-      <div
+      <PageBand
         className="sticky top-0 z-20 text-white"
         style={{ backgroundColor: color, paddingTop: "calc(8px + var(--safe-area-top))" }}
+        innerClassName="flex items-center px-3 pb-2"
       >
-        <div className="mx-auto flex max-w-2xl items-center px-3 pb-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 transition-colors hover:bg-white/25"
-            aria-label={t("myTrip.back")}
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 transition-colors hover:bg-white/25"
+          aria-label={t("myTrip.back")}
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </PageBand>
 
       {place && (
-        <header className="text-white" style={{ backgroundColor: color }}>
-          <div className="mx-auto max-w-2xl px-4 pt-1 pb-5">
-            <p className="text-xs font-bold uppercase tracking-widest text-white/80">
-              {eyebrow}
-            </p>
-            <h1 className="mt-0.5 text-2xl font-bold">{place}</h1>
-            {fromPlace && toPlace && (
-              <RouteSummary from={fromPlace} to={toPlace} here={place} />
-            )}
-          </div>
-        </header>
+        <PageBand
+          as="header"
+          rounded
+          className="text-white"
+          style={{ backgroundColor: color }}
+          innerClassName="px-4 pt-1 pb-5"
+        >
+          <p className="text-xs font-bold uppercase tracking-widest text-white/80">
+            {eyebrow}
+          </p>
+          <h1 className="mt-0.5 text-2xl font-bold">{place}</h1>
+          {fromPlace && toPlace && (
+            <RouteSummary from={fromPlace} to={toPlace} here={place} />
+          )}
+        </PageBand>
       )}
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-safe">
+      <main className={cn(PAGE_CONTENT_WIDTH, "space-y-4 px-4 pt-4 pb-safe")}>
         {place && (
           <SectionCard className="flex gap-3 p-4">
             <FromToColumn
@@ -152,6 +160,7 @@ function PlaceFrame({
           )}
           {children}
         </SectionCard>
+        {details}
         <div className="h-4" aria-hidden="true" />
       </main>
     </div>

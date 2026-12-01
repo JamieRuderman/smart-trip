@@ -327,7 +327,7 @@ function MapContents() {
         };
 
   return (
-    <div className="w-full h-screen overflow-hidden flex flex-col">
+    <div className="mx-auto w-full max-w-screen-xl h-screen overflow-hidden flex flex-col">
       <MapHeader view="geo" trainsCount={trains.length} onTrainsCountClick={handleFitTrains} />
       <div className="relative flex-1 min-h-0">
         {/* Map container — leave room for the Android nav bar so the map and

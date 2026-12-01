@@ -29,7 +29,7 @@ export function MapDiagramFrame({
   children,
 }: MapDiagramFrameProps) {
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-background flex flex-col">
+    <div className="relative mx-auto w-full max-w-screen-xl h-screen overflow-hidden bg-background flex flex-col">
       <MapHeader view="line" trainsCount={trainsCount} />
 
       {/* Background tap clears the train selection; inner station/train clicks

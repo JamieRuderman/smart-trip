@@ -2,7 +2,7 @@ import { memo } from "react";
 import smartLogo from "@/assets/smart-logo.svg";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { HeartHandshake } from "lucide-react";
+import { HeartHandshake, Menu } from "lucide-react";
 import type { Station } from "@/types/smartSchedule";
 import type { Place } from "@/lib/places";
 import { type HeaderHeights } from "@/hooks/useHeaderHeights";
@@ -20,6 +20,7 @@ export type StickyHeaderProps = {
   closestStation?: Station | null;
   locationLoading?: boolean;
   onRequestLocation?: () => void;
+  onOpenMenu: () => void;
 };
 
 export const StickyHeader = memo(function StickyHeader({
@@ -32,6 +33,7 @@ export const StickyHeader = memo(function StickyHeader({
   closestStation,
   locationLoading,
   onRequestLocation,
+  onOpenMenu,
 }: StickyHeaderProps) {
   const { t } = useTranslation();
 
@@ -48,13 +50,24 @@ export const StickyHeader = memo(function StickyHeader({
         <ShrinkingContainer
           heightVar="--header-logo-height"
           maxHeight={headerHeights.logo}
+          className="w-full max-w-4xl"
         >
-          <img
-            src={smartLogo}
-            alt="Sonoma-Marin Area Rail Transit Logo"
-            className="h-auto w-64 sm:w-96 max-w-full mb-3"
-          />
-          <h1 className="sr-only">SMART Train Schedule Application</h1>
+          <div className="relative flex justify-center">
+            <img
+              src={smartLogo}
+              alt="Sonoma-Marin Area Rail Transit Logo"
+              className="h-auto w-64 sm:w-96 max-w-full mb-3"
+            />
+            <h1 className="sr-only">SMART Train Schedule Application</h1>
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              className="absolute right-0 top-0 bottom-3 my-auto h-10 w-10 flex items-center justify-center rounded-full text-white hover:bg-white/15 active:bg-white/25 transition-colors"
+              aria-label={t("menu.open")}
+            >
+              <Menu className="h-6 w-6" aria-hidden="true" />
+            </button>
+          </div>
         </ShrinkingContainer>
       </header>
 

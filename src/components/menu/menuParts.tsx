@@ -1,0 +1,112 @@
+import type { ReactNode } from "react";
+import { ExternalLink as ExternalLinkIcon, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function MenuSection({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-2 font-semibold text-foreground">
+        {Icon && <Icon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />}
+        {title}
+      </h3>
+      <div className="space-y-2 text-sm text-muted-foreground">{children}</div>
+    </section>
+  );
+}
+
+export function TipList({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-1.5 list-disc pl-5 marker:text-primary/60">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function ExternalLink({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline",
+        className,
+      )}
+    >
+      {children}
+      <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    </a>
+  );
+}
+
+export interface Choice<T extends string> {
+  value: T;
+  label: string;
+  icon?: LucideIcon;
+}
+
+export function ChoiceGroup<T extends string>({
+  label,
+  value,
+  choices,
+  onChange,
+  columns,
+}: {
+  label: string;
+  value: T;
+  choices: Choice<T>[];
+  onChange: (value: T) => void;
+  columns?: 1 | 3;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-foreground">{label}</p>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className={cn("grid gap-2", columns === 1 ? "grid-cols-1" : "grid-cols-3")}
+      >
+        {choices.map(({ value: choiceValue, label: choiceLabel, icon: Icon }) => {
+          const selected = choiceValue === value;
+          return (
+            <button
+              key={choiceValue}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(choiceValue)}
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors",
+                columns === 1 ? "justify-start text-left" : "justify-center",
+                selected
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-foreground hover:bg-muted",
+              )}
+            >
+              {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              {choiceLabel}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

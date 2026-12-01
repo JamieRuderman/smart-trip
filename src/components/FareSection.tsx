@@ -12,16 +12,18 @@ import {
 import { isFerryLeg, placeStation, type Place } from "@/lib/places";
 import type { FareType } from "@/types/smartSchedule";
 import { useTranslation } from "react-i18next";
+import { ChevronRight, CreditCard } from "lucide-react";
 
 interface FareSectionProps {
   from: Place;
   to: Place;
+  onShowHowToPay: () => void;
 }
 
 const linkClass =
   "text-foreground underline-offset-2 hover:underline hover:text-primary transition-colors";
 
-export function FareSection({ from, to }: FareSectionProps) {
+export function FareSection({ from, to, onShowHowToPay }: FareSectionProps) {
   const { preferences, updateSelectedFareType } = useUserPreferences();
   const { t } = useTranslation();
   const selectedFareType = preferences.selectedFareType;
@@ -84,38 +86,49 @@ export function FareSection({ from, to }: FareSectionProps) {
       <CardContent className="space-y-2 p-3 md:p-6">
         {/* Selected Fare Display */}
         {!picking ? (
-          <div className="status-box-primary border-0">
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
-                <p className="font-medium">
-                  {getFareDescription(selectedFareType)}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {currentFare.zones}{" "}
-                  {currentFare.zones === 1
-                    ? t("common.zone")
-                    : t("common.zones")}{" "}
-                  • {from} → {to}
-                </p>
-                {currentFare.ferryPrice != null && (
-                  <p className="text-sm text-muted-foreground">
-                    {t("fare.trainPlusFerry", {
-                      train: formatPrice(currentFare.trainPrice),
-                      ferry: formatPrice(currentFare.ferryPrice),
-                    })}
+          <>
+            <div className="status-box-primary border-0">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <p className="font-medium">
+                    {getFareDescription(selectedFareType)}
                   </p>
-                )}
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-bold text-primary">
-                  {formatPrice(currentFare.price)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t("common.oneWay")}
-                </p>
+                  <p className="text-sm text-muted-foreground">
+                    {currentFare.zones}{" "}
+                    {currentFare.zones === 1
+                      ? t("common.zone")
+                      : t("common.zones")}{" "}
+                    • {from} → {to}
+                  </p>
+                  {currentFare.ferryPrice != null && (
+                    <p className="text-sm text-muted-foreground">
+                      {t("fare.trainPlusFerry", {
+                        train: formatPrice(currentFare.trainPrice),
+                        ferry: formatPrice(currentFare.ferryPrice),
+                      })}
+                    </p>
+                  )}
+                </div>
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-primary">
+                    {formatPrice(currentFare.price)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("common.oneWay")}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+            <button
+              type="button"
+              onClick={onShowHowToPay}
+              className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-sm font-medium text-primary hover:underline underline-offset-2"
+            >
+              <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-left">{t("fare.howToPay")}</span>
+              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </button>
+          </>
         ) : (
           <>
             <div className="grid gap-2">

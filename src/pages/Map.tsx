@@ -15,7 +15,7 @@ import { useMapTrains, type MapTrain } from "@/hooks/useMapTrains";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { MapLiveDataChip } from "@/components/MapLiveDataChip";
-import { MapHeader } from "@/components/MapHeader";
+import { MapPageFrame } from "@/components/MapPageFrame";
 import { useTheme } from "@/components/theme-context";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useGoUp, useOpenMapTrain } from "@/hooks/useTripViewNavigation";
@@ -327,42 +327,39 @@ function MapContents() {
         };
 
   return (
-    <div className="mx-auto w-full max-w-screen-xl h-screen overflow-hidden flex flex-col">
-      <MapHeader view="geo" trainsCount={trains.length} onTrainsCountClick={handleFitTrains} />
-      <div className="relative flex-1 min-h-0">
-        {/* Map container — leave room for the Android nav bar so the map and
-            Mapbox attribution don't render behind it. --safe-area-bottom is 0
-            on iOS so the map still reaches the screen edge there. */}
+    <MapPageFrame view="geo" trainsCount={trains.length} onTrainsCountClick={handleFitTrains}>
+      {/* Map container — leave room for the Android nav bar so the map and
+          Mapbox attribution don't render behind it. --safe-area-bottom is 0
+          on iOS so the map still reaches the screen edge there. */}
+      <div
+        ref={mapContainerRef}
+        className="absolute inset-x-0 top-0"
+        style={{
+          ...(cssVars as React.CSSProperties),
+          // mapbox-gl.css's `.mapboxgl-map { position: relative }` is injected
+          // after Tailwind (the lazy /map chunk loads it last) and, at equal
+          // specificity, wins on source order — overriding the `absolute` class
+          // above and collapsing this container to 0 height. Pin position inline
+          // so the inset offsets apply and the map fills the screen.
+          position: "absolute",
+          bottom: "var(--safe-area-bottom)",
+        }}
+      />
+
+      {/* Live-data freshness chip. Color and
+          copy mirror ScheduleHeader so the same "stale" mental model carries
+          over to the map. Only renders when we have a feed timestamp. */}
+      <MapLiveDataChip lastUpdated={lastUpdated} isUpstreamDown={isUpstreamDown} />
+
+      {/* Offline banner overlay — only renders when offline */}
+      {!isOnline && (
         <div
-          ref={mapContainerRef}
-          className="absolute inset-x-0 top-0"
-          style={{
-            ...(cssVars as React.CSSProperties),
-            // mapbox-gl.css's `.mapboxgl-map { position: relative }` is injected
-            // after Tailwind (the lazy /map chunk loads it last) and, at equal
-            // specificity, wins on source order — overriding the `absolute` class
-            // above and collapsing this container to 0 height. Pin position inline
-            // so the inset offsets apply and the map fills the screen.
-            position: "absolute",
-            bottom: "var(--safe-area-bottom)",
-          }}
-        />
-
-        {/* Live-data freshness chip. Color and
-            copy mirror ScheduleHeader so the same "stale" mental model carries
-            over to the map. Only renders when we have a feed timestamp. */}
-        <MapLiveDataChip lastUpdated={lastUpdated} isUpstreamDown={isUpstreamDown} />
-
-        {/* Offline banner overlay — only renders when offline */}
-        {!isOnline && (
-          <div
-            className="absolute left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-1.5rem)] px-3"
-            style={{ top: 52 }}
-          >
-            <OfflineBanner />
-          </div>
-        )}
-      </div>
-    </div>
+          className="absolute left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-1.5rem)] px-3"
+          style={{ top: 52 }}
+        >
+          <OfflineBanner />
+        </div>
+      )}
+    </MapPageFrame>
   );
 }

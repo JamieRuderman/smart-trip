@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { MapPageFrame } from "./MapPageFrame";
+import { OfflineBanner } from "./OfflineBanner";
 
 interface MapDiagramFrameProps {
   /** Live train count for the header badge. Omit/null for the loading shell so
@@ -28,13 +30,24 @@ export function MapDiagramFrame({
   overlay,
   children,
 }: MapDiagramFrameProps) {
+  const isOnline = useOnlineStatus();
+
   return (
     <MapPageFrame view="line" trainsCount={trainsCount}>
-      {/* Background tap clears the train selection; inner station/train clicks
-          stopPropagation so they don't also clear it. pb-safe reserves the iOS
-          home-indicator space so the diagram's bottom (ferry label) clears it. */}
-      <div className="h-full overflow-auto pb-safe" onClick={onBackground}>
-        {children}
+      <div className="flex h-full flex-col">
+        {/* In flow above the diagram, not floating over it: the diagram fits
+            to the viewport, so an overlay would cover Windsor and the top stations. */}
+        {!isOnline && (
+          <div className="mx-auto w-[calc(100%-1.5rem)] max-w-md shrink-0 px-3 pt-3">
+            <OfflineBanner className="shadow-md" />
+          </div>
+        )}
+        {/* Background tap clears the train selection; inner station/train clicks
+            stopPropagation so they don't also clear it. pb-safe reserves the iOS
+            home-indicator space so the diagram's bottom (ferry label) clears it. */}
+        <div className="min-h-0 flex-1 overflow-auto pb-safe" onClick={onBackground}>
+          {children}
+        </div>
       </div>
       {overlay}
     </MapPageFrame>

@@ -105,7 +105,7 @@ export function StationSelector({
         place={place}
         ferryHint={ferryHint}
         role="option"
-        className={cn("pl-10", place === other && "text-primary")}
+        className={cn("pl-10", place === other && "font-bold")}
         gutter={
           <StopLineSlice
             color={

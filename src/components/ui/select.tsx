@@ -118,7 +118,6 @@ SelectLabel.displayName = SelectPrimitive.Label.displayName
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item> & {
-    /** Drawn in the left gutter in place of the selected-item check. */
     gutter?: React.ReactNode
   }
 >(({ className, children, gutter, ...props }, ref) => (

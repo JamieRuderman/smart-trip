@@ -7,6 +7,7 @@ export const HEADER_HEIGHTS = {
   logo: {
     small: 88,
     large: 130,
+    compact: 60, // Collapsed bar, as tall as the sub-page header so the menu button stays put
   },
   fixed: 150, // Height of fixed elements
 };
@@ -37,7 +38,7 @@ const setHeaderHeights = (
   // Sequential shrinking: Title → Logo
   const titleHeight = Math.max(0, Math.round(heights.title - scrolledPixels));
   const logoHeight = Math.max(
-    0,
+    HEADER_HEIGHTS.logo.compact,
     Math.round(heights.logo - Math.max(0, scrolledPixels - heights.title))
   );
 
@@ -64,7 +65,7 @@ export function useResponsiveHeaderHeights(): HeaderHeights {
     const logo = isLargeLogo
       ? HEADER_HEIGHTS.logo.large
       : HEADER_HEIGHTS.logo.small;
-    const total = HEADER_HEIGHTS.title + logo;
+    const total = HEADER_HEIGHTS.title + logo - HEADER_HEIGHTS.logo.compact;
 
     return {
       title: HEADER_HEIGHTS.title,

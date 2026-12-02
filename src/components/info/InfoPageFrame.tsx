@@ -33,7 +33,7 @@ export function InfoPageFrame({
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <MenuButton className="ml-auto h-10 w-10 rounded-xl bg-white/15 hover:bg-white/25 [&_svg]:size-5" />
+        <MenuButton className="ml-auto" />
       </PageBand>
 
       <PageBand

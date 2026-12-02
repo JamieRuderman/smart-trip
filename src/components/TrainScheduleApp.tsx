@@ -31,7 +31,6 @@ import { TripDetailSheet } from "./TripDetailSheet";
 import { ScheduleDaySwitchPrompt } from "./ScheduleDaySwitchPrompt";
 import { getDevFixture } from "@/lib/devFixtures";
 import { useOpenTripView } from "@/hooks/useTripViewNavigation";
-import { AppMenuSheet } from "./menu/AppMenuSheet";
 
 // Opening a train leaves this page, so component state would collapse the
 // earlier trains the rider expanded by the time they come back.
@@ -268,8 +267,6 @@ export function TrainScheduleApp() {
             focused (floating; reserves its own space at the page's end). */}
         <ActiveTripBar currentTime={currentTime} />
       </main>
-
-      <AppMenuSheet />
 
       {/* Dev fixture sheet — only rendered in dev mode via ?devTrip=<scenario> */}
       {devFixture && (

@@ -149,7 +149,7 @@ function Preferences() {
   );
 }
 
-/** The home screen menu, open while the URL has `?menu`. */
+/** The app menu, open on any route while the URL has `?menu`. */
 export function AppMenuSheet() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -165,8 +165,9 @@ export function AppMenuSheet() {
   const menuPushed = (location.state as MenuHistoryState | null)?.menuPushed;
 
   const openPage = (path: string) => {
+    if (path === location.pathname) return close();
     const search = searchWithMenu(location.search, false);
-    // Replace the menu's entry so Back from the page lands on home with the menu closed.
+    // Replace the menu's entry so Back from the page lands on the previous page with the menu closed.
     if (menuPushed) navigate({ pathname: path, search }, { replace: true });
     else {
       navigate({ search }, { replace: true });
@@ -175,7 +176,7 @@ export function AppMenuSheet() {
   };
 
   const close = () => {
-    // A second tap before the popstate lands would pop past the home page.
+    // A second tap before the popstate lands would pop past the page under the menu.
     if (closedKeyRef.current === location.key) return;
     closedKeyRef.current = location.key;
     if (menuPushed) navigate(-1);

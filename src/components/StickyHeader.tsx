@@ -2,15 +2,14 @@ import { memo } from "react";
 import smartLogo from "@/assets/smart-logo.svg";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { HeartHandshake, Menu } from "lucide-react";
+import { HeartHandshake } from "lucide-react";
 import type { Station } from "@/types/smartSchedule";
 import type { Place } from "@/lib/places";
 import { type HeaderHeights } from "@/hooks/useHeaderHeights";
 import { ShrinkingContainer } from "./ShrinkingContainer";
 import { StationSelector } from "./StationSelector";
 import { useTranslation } from "react-i18next";
-import { useOpenMenu } from "./menu/useAppMenu";
+import { MenuButton } from "./menu/MenuButton";
 
 export type StickyHeaderProps = {
   fromStation: Place | "";
@@ -36,7 +35,6 @@ export const StickyHeader = memo(function StickyHeader({
   onRequestLocation,
 }: StickyHeaderProps) {
   const { t } = useTranslation();
-  const openMenu = useOpenMenu();
 
   return (
     <div
@@ -60,15 +58,7 @@ export const StickyHeader = memo(function StickyHeader({
               className="h-auto w-64 sm:w-96 max-w-full mb-3"
             />
             <h1 className="sr-only">SMART Train Schedule Application</h1>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={openMenu}
-              className="absolute right-0 top-0 rounded-full text-white hover:bg-white/15 hover:text-white active:bg-white/25 [&_svg]:size-6"
-              aria-label={t("menu.open")}
-            >
-              <Menu aria-hidden="true" />
-            </Button>
+            <MenuButton className="absolute right-0 top-0" />
           </div>
         </ShrinkingContainer>
       </header>

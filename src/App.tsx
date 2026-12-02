@@ -31,6 +31,7 @@ import RidingTipsPage from "./pages/RidingTips";
 import StationListPage from "./pages/StationList";
 import SupportPage from "./pages/Support";
 import PrivacyPage from "./pages/Privacy";
+import { AppMenuSheet } from "./components/menu/AppMenuSheet";
 import {
   INFO_PAGE_PATHS,
   PRIVACY_PATH,
@@ -127,6 +128,7 @@ const RoutedApp = () => {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        <AppMenuSheet />
       </StationSelectionProvider>
     </ErrorBoundary>
   );

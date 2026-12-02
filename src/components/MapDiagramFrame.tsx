@@ -29,7 +29,7 @@ export function MapDiagramFrame({
   children,
 }: MapDiagramFrameProps) {
   return (
-    <MapPageFrame view="line" trainsCount={trainsCount} className="bg-background">
+    <MapPageFrame view="line" trainsCount={trainsCount}>
       {/* Background tap clears the train selection; inner station/train clicks
           stopPropagation so they don't also clear it. pb-safe reserves the iOS
           home-indicator space so the diagram's bottom (ferry label) clears it. */}

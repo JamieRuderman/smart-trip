@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -77,12 +77,15 @@ function ChoiceRow<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex items-center gap-3 px-5 py-2">
+    <div className="flex items-center gap-3 px-5 py-1.5">
       <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
+      <span className="flex-1 min-w-0 truncate text-base font-medium text-foreground">
+        {label}
+      </span>
       <div
         role="radiogroup"
         aria-label={label}
-        className="grid flex-1 grid-cols-3 rounded-lg bg-muted p-1"
+        className="grid w-52 shrink-0 grid-cols-3 rounded-lg bg-muted p-1"
       >
         {choices.map((choice) => {
           const selected = choice.value === value;
@@ -94,7 +97,7 @@ function ChoiceRow<T extends string>({
               aria-checked={selected}
               onClick={() => onChange(choice.value)}
               className={cn(
-                "rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+                "rounded-md px-1 py-1.5 text-sm font-medium transition-colors",
                 selected
                   ? "bg-card text-foreground shadow-sm dark:bg-white/15"
                   : "text-muted-foreground hover:text-foreground"
@@ -115,7 +118,7 @@ function Preferences() {
   const [language, setLanguage] = useState(() => currentLanguageChoice(i18n));
 
   return (
-    <div className="mt-4 -mx-5">
+    <div className="-mx-5">
       <ChoiceRow<LanguageChoice>
         icon={Languages}
         label={t("settings.language")}
@@ -202,23 +205,28 @@ export function AppMenuSheet() {
           </Button>
         </div>
         {GROUPS.map((items, index) => (
-          <ul key={index} className={cn("-mx-5", index === 0 ? "mt-2" : "mt-4")}>
-            {items.map(({ path, href, labelKey, icon: Icon }) => (
-              <LinkRow
-                key={labelKey}
-                href={href}
-                onClick={path ? () => openPage(path) : undefined}
-                leading={
-                  <Icon
-                    className="h-5 w-5 text-primary shrink-0"
-                    aria-hidden="true"
-                  />
-                }
-                label={t(labelKey)}
-              />
-            ))}
-          </ul>
+          <Fragment key={index}>
+            {index > 0 && <hr className="my-2 border-border/60" />}
+            <ul className={cn("-mx-5", index === 0 && "mt-2")}>
+              {items.map(({ path, href, labelKey, icon: Icon }) => (
+                <LinkRow
+                  key={labelKey}
+                  href={href}
+                  onClick={path ? () => openPage(path) : undefined}
+                  className="min-h-11 py-2"
+                  leading={
+                    <Icon
+                      className="h-5 w-5 text-primary shrink-0"
+                      aria-hidden="true"
+                    />
+                  }
+                  label={t(labelKey)}
+                />
+              ))}
+            </ul>
+          </Fragment>
         ))}
+        <hr className="my-2 border-border/60" />
         <Preferences />
       </div>
     </AppSheet>

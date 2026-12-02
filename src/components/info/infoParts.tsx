@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronRight, ExternalLink as ExternalLinkIcon, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
+import { cn } from "@/lib/utils";
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -33,13 +34,16 @@ export function LinkRow({
   trailing,
   href,
   onClick,
+  className,
 }: {
   leading: ReactNode;
   label: string;
   trailing?: ReactNode;
   href?: string;
   onClick?: () => void;
+  className?: string;
 }) {
+  const rowClassName = cn(rowClass, className);
   const content = (
     <>
       {leading}
@@ -51,15 +55,15 @@ export function LinkRow({
   return (
     <li>
       {href?.startsWith("mailto:") ? (
-        <a href={href} className={rowClass}>
+        <a href={href} className={rowClassName}>
           {content}
         </a>
       ) : href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={rowClass}>
+        <a href={href} target="_blank" rel="noopener noreferrer" className={rowClassName}>
           {content}
         </a>
       ) : (
-        <button type="button" onClick={onClick} className={rowClass}>
+        <button type="button" onClick={onClick} className={rowClassName}>
           {content}
         </button>
       )}

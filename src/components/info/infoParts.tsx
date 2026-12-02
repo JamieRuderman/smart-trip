@@ -93,7 +93,7 @@ export function TipCard({
         <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
         {title}
       </h2>
-      <ul className="mt-4 space-y-4">
+      <ul className="mt-4 space-y-4 pl-[1.875rem]">
         {tips.map(({ lead, body }) => (
           <li key={lead}>
             <p className="font-medium text-foreground">{lead}</p>
@@ -101,7 +101,7 @@ export function TipCard({
           </li>
         ))}
       </ul>
-      {footer && <div className="mt-5">{footer}</div>}
+      {footer && <div className="mt-5 pl-[1.875rem]">{footer}</div>}
     </SectionCard>
   );
 }

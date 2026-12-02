@@ -685,11 +685,10 @@
     "subtitle": "Pide ayuda o dinos qué mejorar",
     "email": "Escribe a {{email}}",
     "suggest": "Comentarios",
-    "suggestGithub": "Comentarios en GitHub",
     "report": {
       "title": "Al reportar un problema, incluye",
       "device": "Tu teléfono o navegador, y su versión",
-      "version": "La versión de la app (en Acerca de)",
+      "version": "La versión de la app (al final de esta página)",
       "route": "La ruta que buscaste",
       "time": "Más o menos cuándo pasó",
       "screenshot": "Una captura de pantalla, si puedes"

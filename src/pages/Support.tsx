@@ -1,12 +1,12 @@
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bug, Code, Github, Mail, MessageSquare, Shield, type LucideIcon } from "lucide-react";
+import { Bug, Code, Mail, MessageSquare, Shield, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
 import { ScheduleFreshnessLabel } from "@/components/ScheduleFreshnessLabel";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
 import { LinkList, LinkRow, TipCard } from "@/components/info/infoParts";
-import { FEEDBACK_ISSUES_URL, PRIVACY_PATH, SUPPORT_EMAIL } from "@/lib/infoPages";
+import { PRIVACY_PATH, SUPPORT_EMAIL } from "@/lib/infoPages";
 import { COMMUNITY_REPO_URL } from "@/seo/constants";
 import { useAppVersionLabel } from "@/hooks/useAppVersionLabel";
 import { openFeedbackEmail } from "@/lib/feedback";
@@ -39,11 +39,6 @@ export default function SupportPage() {
             href={`mailto:${SUPPORT_EMAIL}`}
           />
         )}
-        <LinkRow
-          leading={<RowIcon icon={Github} />}
-          label={t("support.suggestGithub")}
-          href={FEEDBACK_ISSUES_URL}
-        />
       </LinkList>
 
       <TipCard

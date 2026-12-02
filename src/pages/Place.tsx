@@ -1,4 +1,4 @@
-import { useLayoutEffect, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ChevronLeft, Flag, MapPin, Ship, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -41,10 +41,6 @@ export default function PlacePage() {
   const { t } = useTranslation();
   const params = useParams();
   const place = validPlace((params.place ?? "") as Place);
-
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [place]);
 
   const goUp = useGoUp();
 

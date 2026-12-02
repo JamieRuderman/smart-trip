@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { useGoUp } from "@/hooks/useTripViewNavigation";
@@ -17,10 +17,6 @@ export function InfoPageFrame({
 }) {
   const { t } = useTranslation();
   const goUp = useGoUp();
-
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   return (
     <div className="min-h-[100dvh] bg-background">

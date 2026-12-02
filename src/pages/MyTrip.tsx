@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
@@ -41,12 +41,6 @@ export default function MyTrip() {
   const isPreview =
     previewRun != null && !sameFocusIdentity(focusedTrip, previewRun);
   const shown = isPreview ? previewRun : focusedTrip;
-
-  // Open at the top — an in-app navigation otherwise keeps the scroll offset
-  // of the page we came from (e.g. a trip card far down the schedule).
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   const leftRef = useRef(false);
   useEffect(() => {

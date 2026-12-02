@@ -7,7 +7,7 @@ export const HEADER_HEIGHTS = {
   logo: {
     small: 88,
     large: 130,
-    compact: 52, // Collapsed bar: small logo and the Menu pill
+    compact: 60, // Collapsed bar, as tall as the sub-page header so the menu button stays put
   },
   fixed: 150, // Height of fixed elements
 };

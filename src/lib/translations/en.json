@@ -514,6 +514,7 @@
     "dismiss": "Dismiss"
   },
   "menu": {
+    "open": "Open menu",
     "title": "Menu",
     "close": "Close menu",
     "tickets": "Tickets",

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useMinuteClock } from "@/hooks/useMinuteClock";
 import { useStationArrivals, type Arrival } from "@/hooks/useStationArrivals";
-import { useGoBack, useOpenTrainPage } from "@/hooks/useTripViewNavigation";
+import { useGoUp, useOpenTrainPage } from "@/hooks/useTripViewNavigation";
 import { FERRY_CONSTANTS } from "@/lib/fareConstants";
 import { isFocusedTrainToday } from "@/lib/focusedTrip";
 import { SAN_FRANCISCO, validPlace, type Place } from "@/lib/places";
@@ -46,11 +46,11 @@ export default function PlacePage() {
     window.scrollTo(0, 0);
   }, [place]);
 
-  const goBack = useGoBack("/map-diagram");
+  const goUp = useGoUp();
 
   if (!place) {
     return (
-      <PlaceFrame accent="var(--smart-train-green)" onBack={goBack} eyebrow="" place={null}>
+      <PlaceFrame accent="var(--smart-train-green)" onBack={goUp} eyebrow="" place={null}>
         <p className="py-6 text-center text-sm text-muted-foreground">
           {t("stationInfo.noUpcoming")}
         </p>
@@ -61,7 +61,7 @@ export default function PlacePage() {
   return place === SAN_FRANCISCO ? (
     <PlaceFrame
       accent={stationHslChannels(FERRY_CONSTANTS.FERRY_STATION)}
-      onBack={goBack}
+      onBack={goUp}
       eyebrow={t("stationInfo.ferryLabel")}
       place={place}
       heading={t("stationInfo.nextFerries")}
@@ -71,7 +71,7 @@ export default function PlacePage() {
   ) : (
     <PlaceFrame
       accent={stationHslChannels(place)}
-      onBack={goBack}
+      onBack={goUp}
       eyebrow={t("stationInfo.zoneLabel", { zone: stationZoneMap[place] })}
       place={place}
       heading={t("stationInfo.nextArrivals")}

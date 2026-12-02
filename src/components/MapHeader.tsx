@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, GitCommitVertical, Hand, Map as MapIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useGoBack } from "@/hooks/useTripViewNavigation";
+import { useGoUp } from "@/hooks/useTripViewNavigation";
 
 interface MapHeaderProps {
   /** The map this header sits on; its button switches to the other one. */
@@ -19,7 +19,7 @@ export function MapHeader({ view, trainsCount = null, onTrainsCountClick }: MapH
   const location = useLocation();
   const { t } = useTranslation();
 
-  const backToSchedule = useGoBack("/");
+  const goUp = useGoUp();
 
   const switchView = () =>
     navigate(
@@ -38,7 +38,7 @@ export function MapHeader({ view, trainsCount = null, onTrainsCountClick }: MapH
       <div className="mx-auto flex max-w-4xl items-center gap-2 px-3 pb-2">
         <button
           type="button"
-          onClick={backToSchedule}
+          onClick={goUp}
           className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/15 text-white hover:bg-white/25"
           aria-label={t("mapDiagram.closeMap")}
         >

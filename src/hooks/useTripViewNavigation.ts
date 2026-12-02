@@ -14,6 +14,7 @@ import { SAN_FRANCISCO } from "@/lib/places";
 import stations from "@/data/stations";
 import type { MapTrain } from "@/hooks/useMapTrains";
 import { hasInAppHistory, TRIP_VIEW_PATH } from "@/lib/tripView";
+import { parentPath, stepsBackTo } from "@/lib/sitemap";
 
 /** Open the trip page — My Trip, or `preview`'s train — keeping the current
  *  query params (the selected leg) like the other in-app links. The train goes
@@ -43,25 +44,28 @@ export function useOpenTripView(): (
 }
 
 /**
- * Go back to wherever the user came from, or — when this page was the first
- * one loaded, so there's no in-app history to pop — replace it with
- * `fallbackPath` so the back stack doesn't hold a dead page.
+ * Go up to the page's parent in the sitemap: pop back to the parent's entry when
+ * it's in the history below, else replace this entry so system Back doesn't bounce.
  */
-export function useGoBack(fallbackPath: string): () => void {
+export function useGoUp(): () => void {
   const navigate = useNavigate();
   const location = useLocation();
   return useCallback(() => {
-    if (hasInAppHistory()) {
-      navigate(-1);
-    } else {
-      navigate({ pathname: fallbackPath, search: location.search }, { replace: true });
-    }
-  }, [navigate, location.search, fallbackPath]);
+    const parent = parentPath(location.pathname);
+    const steps = stepsBackTo(parent);
+    if (steps != null) navigate(-steps);
+    else navigate({ pathname: parent, search: location.search }, { replace: true });
+  }, [navigate, location.pathname, location.search]);
 }
 
 /** Leave the My Trip view, back to the schedule when there's nowhere to pop. */
 export function useLeaveTripView(): () => void {
-  return useGoBack("/");
+  const navigate = useNavigate();
+  const location = useLocation();
+  return useCallback(() => {
+    if (hasInAppHistory()) navigate(-1);
+    else navigate({ pathname: "/", search: location.search }, { replace: true });
+  }, [navigate, location.search]);
 }
 
 /** Open the trip page for a train tapped on a map: My Trip when it's the

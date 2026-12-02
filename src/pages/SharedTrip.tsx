@@ -43,7 +43,7 @@ export default function SharedTrip() {
     window.scrollTo(0, 0);
   }, [location.search]);
 
-  // useGoBack's fallback keeps the query, which here is the shared link's.
+  // Unlike useLeaveTripView, drop the query: here it's the shared link's.
   const goBack = () => {
     if (hasInAppHistory()) navigate(-1);
     else navigate("/", { replace: true });

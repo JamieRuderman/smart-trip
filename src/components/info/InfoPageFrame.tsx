@@ -1,7 +1,7 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
-import { useGoBack } from "@/hooks/useTripViewNavigation";
+import { useGoUp } from "@/hooks/useTripViewNavigation";
 import { PAGE_CONTENT_WIDTH, PageBand } from "@/components/PageBand";
 import { MenuButton } from "@/components/menu/MenuButton";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ export function InfoPageFrame({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const goBack = useGoBack("/");
+  const goUp = useGoUp();
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -31,7 +31,7 @@ export function InfoPageFrame({
       >
         <button
           type="button"
-          onClick={goBack}
+          onClick={goUp}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 transition-colors hover:bg-white/25"
           aria-label={t("myTrip.back")}
         >

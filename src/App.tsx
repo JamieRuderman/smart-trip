@@ -32,6 +32,7 @@ import StationListPage from "./pages/StationList";
 import SupportPage from "./pages/Support";
 import PrivacyPage from "./pages/Privacy";
 import { AppMenuSheet } from "./components/menu/AppMenuSheet";
+import { recordHistoryPath } from "./lib/sitemap";
 import {
   INFO_PAGE_PATHS,
   PRIVACY_PATH,
@@ -79,6 +80,10 @@ const RoutedApp = () => {
       isSharedTripPath(location.pathname);
     document.body.classList.toggle("seo-sitelinks-hidden", onAppOnlyRoute);
   }, [location.pathname]);
+
+  useEffect(() => {
+    recordHistoryPath(location.pathname);
+  }, [location.key, location.pathname]);
 
   return (
     <ErrorBoundary resetKeys={[location.pathname]}>

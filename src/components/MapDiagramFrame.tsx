@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MapPageFrame } from "./MapPageFrame";
+import { OfflineBanner } from "./OfflineBanner";
 
 interface MapDiagramFrameProps {
   /** Live train count for the header badge. Omit/null for the loading shell so
@@ -30,11 +31,16 @@ export function MapDiagramFrame({
 }: MapDiagramFrameProps) {
   return (
     <MapPageFrame view="line" trainsCount={trainsCount}>
-      {/* Background tap clears the train selection; inner station/train clicks
-          stopPropagation so they don't also clear it. pb-safe reserves the iOS
-          home-indicator space so the diagram's bottom (ferry label) clears it. */}
-      <div className="h-full overflow-auto pb-safe" onClick={onBackground}>
-        {children}
+      <div className="flex h-full flex-col">
+        {/* In flow above the diagram, not floating over it: the diagram fits
+            to the viewport, so an overlay would cover Windsor and the top stations. */}
+        <OfflineBanner onMap className="mt-3 shrink-0" />
+        {/* Background tap clears the train selection; inner station/train clicks
+            stopPropagation so they don't also clear it. pb-safe reserves the iOS
+            home-indicator space so the diagram's bottom (ferry label) clears it. */}
+        <div className="min-h-0 flex-1 overflow-auto pb-safe" onClick={onBackground}>
+          {children}
+        </div>
       </div>
       {overlay}
     </MapPageFrame>

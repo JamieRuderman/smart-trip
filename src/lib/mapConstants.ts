@@ -37,3 +37,6 @@ export const MAPBOX_STYLE_DARK = "mapbox://styles/mapbox/dark-v11";
 
 /** Map padding for fitBounds (pixels) */
 export const MAP_FIT_PADDING = { top: 80, bottom: 40, left: 40, right: 40 };
+
+/** fitBounds padding while offline: the top clears the opaque offline banner. */
+export const MAP_FIT_PADDING_OFFLINE = { ...MAP_FIT_PADDING, top: 180 };

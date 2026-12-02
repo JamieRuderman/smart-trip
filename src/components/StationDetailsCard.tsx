@@ -13,13 +13,14 @@ import {
 import { SectionCard } from "@/components/ui/section-card";
 import { ExternalLink } from "@/components/info/infoParts";
 import { STATION_DETAILS, type StationParking } from "@/data/stationDetails";
+import { STATION_COORDINATES } from "@/data/stations";
 import type { Station } from "@/types/smartSchedule";
 
-function mapsUrl(address: string): string {
-  const query = encodeURIComponent(address);
+function mapsUrl(station: Station): string {
+  const { lat, lng } = STATION_COORDINATES[station];
   return Capacitor.getPlatform() === "ios"
-    ? `https://maps.apple.com/?q=${query}`
-    : `https://www.google.com/maps/search/?api=1&query=${query}`;
+    ? `https://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(station)}`
+    : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
 function DetailRow({
@@ -82,7 +83,7 @@ export function StationDetailsCard({ station }: { station: Station }) {
       <h2 className="text-lg font-semibold text-foreground">{t("stationDetails.title")}</h2>
       <ul className="mt-4 space-y-4">
         <DetailRow icon={MapPin} lead={details.address}>
-          <ExternalLink href={mapsUrl(details.address)}>{t("stationDetails.openInMaps")}</ExternalLink>
+          <ExternalLink href={mapsUrl(station)}>{t("stationDetails.openInMaps")}</ExternalLink>
         </DetailRow>
         <DetailRow icon={ParkingSquare} lead={parking.lead}>
           {parking.body}

@@ -1,9 +1,6 @@
 {
   "common": {
-    "free": "Free",
-    "zone": "zone",
-    "zones": "zones",
-    "oneWay": "One-way"
+    "free": "Free"
   },
   "header": {
     "planYourTrip": "Plan Your Trip",
@@ -62,7 +59,6 @@
     "liveDataUnavailable": "Live data unavailable"
   },
   "fare": {
-    "fareInformation": "Fare Information",
     "selectYourFare": "Select your fare",
     "change": "Change",
     "adult": "Adult (19-64)",
@@ -70,20 +66,14 @@
     "senior": "Senior (65+) - Free",
     "disabled": "Disabled/Medicare - 50% off",
     "clipperStart": "Clipper START - 50% off",
-    "faresZoneBased": "Fares are zone-based (${{price}} per zone for adults)",
-    "youthSeniorsFree": "Youth (0-18) and seniors (65+) ride the train free",
-    "discountsAvailable": "Discounts for disabled / Medicare and low-income riders",
-    "ferryPaymentOptions": "For ferry payment options and passes, visit",
-    "trainPlusFerry": "Train {{train}} + ferry {{ferry}}",
-    "ferryFares": "Prices include the Golden Gate Ferry: ${{adult}} for adults with Clipper (${{ticket}} paper ticket), ${{reduced}} for youth, seniors and riders with disabilities. Kids 4 and under ride free",
-    "transferDiscount": "Paying for both with Clipper may earn a transfer discount",
     "ferry": {
       "youth": "Youth (5-18)",
       "senior": "Senior (65+)",
       "disabled": "Disabled/Medicare"
     },
     "yourFare": "Your fare",
-    "ticketsLink": "Tickets and how to pay"
+    "ticketsRow": "{{price}} one-way · Tickets and how to pay",
+    "ticketsRowFree": "Free · Tickets and how to pay"
   },
   "bottomInfo": {
     "dataProvidedBy": "Data provided by",

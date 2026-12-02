@@ -2,10 +2,10 @@ import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CreditCard, Smartphone } from "lucide-react";
 import { useStationSelection } from "@/contexts/stationSelection";
+import { useRouteFare } from "@/hooks/useRouteFare";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
 import { formatFarePrice } from "@/lib/fareConstants";
-import { isFerryLeg, placeStation } from "@/lib/places";
-import { calculateFare } from "@/lib/scheduleUtils";
+import { isFerryLeg } from "@/lib/places";
 import { SectionCard } from "@/components/ui/section-card";
 import { FareSelect } from "@/components/FareSelect";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
@@ -28,22 +28,16 @@ const ANSWERS: Record<FareType, Answer> = {
 function RouteFare() {
   const { t } = useTranslation();
   const { fromPlace, toPlace } = useStationSelection();
-  const { preferences } = useUserPreferences();
-  if (!fromPlace || !toPlace || placeStation(fromPlace) === placeStation(toPlace)) return null;
+  const price = useRouteFare(fromPlace, toPlace);
+  if (price == null) return null;
 
-  const fare = calculateFare(
-    placeStation(fromPlace),
-    placeStation(toPlace),
-    preferences.selectedFareType,
-    isFerryLeg(fromPlace, toPlace),
-  );
   return (
     <p className="mt-4 flex items-baseline justify-between gap-3 border-t border-white/25 pt-4">
       <span className="text-sm text-white/85">
         {fromPlace} → {toPlace}
       </span>
       <span className="text-2xl font-bold">
-        {formatFarePrice(fare.price, t("common.free"))}
+        {formatFarePrice(price, t("common.free"))}
       </span>
     </p>
   );

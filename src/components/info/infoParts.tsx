@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronRight, ExternalLink as ExternalLinkIcon, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
-import { cn } from "@/lib/utils";
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -20,7 +19,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
 export function LinkList({ children }: { children: ReactNode }) {
   return (
     <SectionCard className="overflow-hidden p-0">
-      <ul className="divide-y divide-border">{children}</ul>
+      <ul className="py-1">{children}</ul>
     </SectionCard>
   );
 }
@@ -100,52 +99,5 @@ export function TipCard({
       </ul>
       {footer && <div className="mt-5">{footer}</div>}
     </SectionCard>
-  );
-}
-
-export interface Choice<T extends string> {
-  value: T;
-  label: string;
-  icon?: LucideIcon;
-}
-
-export function ChoiceGroup<T extends string>({
-  label,
-  value,
-  choices,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  choices: Choice<T>[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-semibold text-foreground">{label}</p>
-      <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-2">
-        {choices.map(({ value: choiceValue, label: choiceLabel, icon: Icon }) => {
-          const selected = choiceValue === value;
-          return (
-            <button
-              key={choiceValue}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onChange(choiceValue)}
-              className={cn(
-                "flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors",
-                selected
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border text-foreground hover:bg-muted",
-              )}
-            >
-              {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
-              {choiceLabel}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }

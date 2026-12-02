@@ -530,8 +530,7 @@
     "close": "Close menu",
     "tickets": "Tickets",
     "tips": "Tips",
-    "stations": "Stations",
-    "about": "About"
+    "stations": "Stations"
   },
   "tickets": {
     "title": "Tickets",
@@ -653,8 +652,7 @@
     "theme": "Theme"
   },
   "about": {
-    "title": "About",
-    "subtitle": "SMART trip community app",
+    "title": "About SMART trip",
     "sourceLink": "Source code on GitHub"
   },
   "stationDetails": {

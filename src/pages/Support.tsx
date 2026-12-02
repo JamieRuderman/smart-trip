@@ -1,10 +1,14 @@
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
-import { Bug, Github, Mail, MessageSquare, type LucideIcon } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Bug, Code, Github, Mail, MessageSquare, Shield, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
+import { ScheduleFreshnessLabel } from "@/components/ScheduleFreshnessLabel";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
 import { LinkList, LinkRow, TipCard } from "@/components/info/infoParts";
-import { FEEDBACK_ISSUES_URL, SUPPORT_EMAIL } from "@/lib/infoPages";
+import { FEEDBACK_ISSUES_URL, PRIVACY_PATH, SUPPORT_EMAIL } from "@/lib/infoPages";
+import { COMMUNITY_REPO_URL } from "@/seo/constants";
+import { useAppVersionLabel } from "@/hooks/useAppVersionLabel";
 import { openFeedbackEmail } from "@/lib/feedback";
 
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
@@ -15,6 +19,9 @@ const QUESTIONS = ["official", "delay", "alerts", "feature"] as const;
 
 export default function SupportPage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const appVersion = useAppVersionLabel();
 
   return (
     <InfoPageFrame title={t("support.title")} subtitle={t("support.subtitle")}>
@@ -64,6 +71,38 @@ export default function SupportPage() {
           ))}
         </dl>
       </SectionCard>
+
+      <SectionCard className="space-y-2 p-5 text-sm leading-relaxed text-muted-foreground">
+        <h2 className="text-lg font-semibold text-foreground">{t("about.title")}</h2>
+        <p className="text-base text-foreground">{t("bottomInfo.communityProject")}</p>
+        <p>
+          {t("bottomInfo.dataProvidedBy")}{" "}
+          <a
+            href="https://511.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-foreground underline-offset-2 hover:underline"
+          >
+            511.org
+          </a>
+          .
+        </p>
+        <ScheduleFreshnessLabel />
+        {appVersion && <p>{t("bottomInfo.appVersion", { version: appVersion })}</p>}
+      </SectionCard>
+
+      <LinkList>
+        <LinkRow
+          leading={<RowIcon icon={Shield} />}
+          label={t("privacy.title")}
+          onClick={() => navigate({ pathname: PRIVACY_PATH, search: location.search })}
+        />
+        <LinkRow
+          leading={<RowIcon icon={Code} />}
+          label={t("about.sourceLink")}
+          href={COMMUNITY_REPO_URL}
+        />
+      </LinkList>
     </InfoPageFrame>
   );
 }

@@ -530,8 +530,7 @@
     "close": "Cerrar menú",
     "tickets": "Boletos",
     "tips": "Consejos",
-    "stations": "Estaciones",
-    "about": "Acerca de"
+    "stations": "Estaciones"
   },
   "tickets": {
     "title": "Boletos",
@@ -653,8 +652,7 @@
     "theme": "Tema"
   },
   "about": {
-    "title": "Acerca de",
-    "subtitle": "App comunitaria SMART trip",
+    "title": "Acerca de SMART trip",
     "sourceLink": "Código fuente en GitHub"
   },
   "stationDetails": {

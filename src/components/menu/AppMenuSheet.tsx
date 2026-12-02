@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Github,
-  Info,
+  Languages,
   LifeBuoy,
   Lightbulb,
   MapPin,
@@ -17,10 +17,10 @@ import {
 import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
 import { FareSelect } from "@/components/FareSelect";
-import { ChoiceGroup, LinkRow } from "@/components/info/infoParts";
+import { LinkRow } from "@/components/info/infoParts";
 import { useTheme, type Theme } from "@/components/theme-context";
+import { cn } from "@/lib/utils";
 import {
-  ABOUT_PATH,
   FEEDBACK_ISSUES_URL,
   STATION_LIST_PATH,
   SUPPORT_PATH,
@@ -54,9 +54,60 @@ const GROUPS: Item[][] = [
   [
     { path: SUPPORT_PATH, labelKey: "support.title", icon: LifeBuoy },
     { href: FEEDBACK_ISSUES_URL, labelKey: "support.suggest", icon: Github },
-    { path: ABOUT_PATH, labelKey: "menu.about", icon: Info },
   ],
 ];
+
+const THEME_ICONS: Record<Theme, LucideIcon> = {
+  system: Monitor,
+  light: Sun,
+  dark: Moon,
+};
+
+function ChoiceRow<T extends string>({
+  icon: Icon,
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: T;
+  choices: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-5 py-2">
+      <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="grid flex-1 grid-cols-3 rounded-lg bg-muted p-1"
+      >
+        {choices.map((choice) => {
+          const selected = choice.value === value;
+          return (
+            <button
+              key={choice.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(choice.value)}
+              className={cn(
+                "rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+                selected
+                  ? "bg-card text-foreground shadow-sm dark:bg-white/15"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {choice.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function Preferences() {
   const { t, i18n } = useTranslation();
@@ -64,8 +115,9 @@ function Preferences() {
   const [language, setLanguage] = useState(() => currentLanguageChoice(i18n));
 
   return (
-    <div className="mt-6 space-y-5">
-      <ChoiceGroup<LanguageChoice>
+    <div className="mt-4 -mx-5">
+      <ChoiceRow<LanguageChoice>
+        icon={Languages}
         label={t("settings.language")}
         value={language}
         onChange={(choice) => {
@@ -78,14 +130,15 @@ function Preferences() {
           { value: "es", label: t("language.spanish") },
         ]}
       />
-      <ChoiceGroup<Theme>
+      <ChoiceRow<Theme>
+        icon={THEME_ICONS[theme]}
         label={t("settings.theme")}
         value={theme}
         onChange={setTheme}
         choices={[
-          { value: "system", label: t("theme.system"), icon: Monitor },
-          { value: "light", label: t("theme.light"), icon: Sun },
-          { value: "dark", label: t("theme.dark"), icon: Moon },
+          { value: "system", label: t("theme.system") },
+          { value: "light", label: t("theme.light") },
+          { value: "dark", label: t("theme.dark") },
         ]}
       />
     </div>
@@ -149,10 +202,7 @@ export function AppMenuSheet() {
           </Button>
         </div>
         {GROUPS.map((items, index) => (
-          <ul
-            key={index}
-            className="mt-3 -mx-5 divide-y divide-border border-y border-border"
-          >
+          <ul key={index} className={cn("-mx-5", index === 0 ? "mt-2" : "mt-4")}>
             {items.map(({ path, href, labelKey, icon: Icon }) => (
               <LinkRow
                 key={labelKey}

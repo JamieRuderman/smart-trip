@@ -1,24 +1,29 @@
 import { WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { SectionCard } from "@/components/ui/section-card";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { cn } from "@/lib/utils";
 
 /**
  * Persistent banner shown when the device reports `navigator.onLine === false`.
  * Sits at the top of the main content (above service alerts) so it can't be
  * scrolled past — once the network returns the banner disappears on its own.
  */
-export function OfflineBanner() {
+export function OfflineBanner({ className }: { className?: string }) {
   const { t } = useTranslation();
   const isOnline = useOnlineStatus();
 
   if (isOnline) return null;
 
   return (
-    <div
+    <SectionCard
       role="status"
       aria-live="polite"
-      className="flex items-start gap-2.5 rounded-lg border border-muted-foreground/30 bg-muted/40 px-4 py-3 text-sm"
+      className={cn(
+        "flex items-start gap-2.5 bg-muted px-5 py-4 md:px-6 text-sm",
+        className,
+      )}
     >
       <WifiOff
         className="h-5 w-5 shrink-0 mt-0.5 text-muted-foreground"
@@ -32,6 +37,6 @@ export function OfflineBanner() {
           {t("freshness.offlineBannerMessage")}
         </p>
       </div>
-    </div>
+    </SectionCard>
   );
 }

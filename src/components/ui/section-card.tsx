@@ -36,7 +36,7 @@ function ButtonCard({ className, ...props }: React.ButtonHTMLAttributes<HTMLButt
       <button
         type="button"
         className={cn(
-          "flex w-full items-center gap-3 px-5 py-4 md:px-6 text-left",
+          "flex w-full items-center gap-3 rounded-[inherit] px-5 py-4 md:px-6 text-left",
           insetFocusRing,
           className,
         )}

@@ -135,7 +135,7 @@ function Preferences() {
         ]}
       />
       <ChoiceRow<Theme>
-        icon={THEME_ICONS[theme]}
+        icon={THEME_ICONS[theme] ?? Monitor}
         label={t("settings.theme")}
         value={theme}
         onChange={setTheme}

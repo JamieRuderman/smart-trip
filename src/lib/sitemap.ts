@@ -10,13 +10,29 @@ export function parentPath(pathname: string): string {
   return "/";
 }
 
-const pathsByIndex = new Map<number, string>();
+// Session storage, like history.state's idx, survives a reload; module memory alone didn't.
+const STORAGE_KEY = "history-paths";
+
+function loadPaths(): Map<number, string> {
+  try {
+    return new Map(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]"));
+  } catch {
+    return new Map();
+  }
+}
+
+const pathsByIndex = loadPaths();
 
 /** Remembers which path each history entry holds, so going up can pop back to the parent. */
 export function recordHistoryPath(pathname: string): void {
   const index = historyIndex();
   for (const key of pathsByIndex.keys()) if (key > index) pathsByIndex.delete(key);
-  pathsByIndex.set(index, pathname);
+  pathsByIndex.set(index, pathname.replace(/(.)\/+$/, "$1"));
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...pathsByIndex]));
+  } catch {
+    // Storage blocked: going up still works until the next reload.
+  }
 }
 
 /** How many entries back `pathname` sits in this session's history, or null if it isn't below. */

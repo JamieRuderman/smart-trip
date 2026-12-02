@@ -673,7 +673,7 @@
     "report": {
       "title": "When reporting a problem, include",
       "device": "Your phone or browser, and its version",
-      "version": "The app version (at the bottom of this page)",
+      "version": "The app version (in About SMART trip below)",
       "route": "The route you searched",
       "time": "About when it happened",
       "screenshot": "A screenshot, if you can"

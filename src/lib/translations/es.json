@@ -673,7 +673,7 @@
     "report": {
       "title": "Al reportar un problema, incluye",
       "device": "Tu teléfono o navegador, y su versión",
-      "version": "La versión de la app (al final de esta página)",
+      "version": "La versión de la app (en Acerca de SMART trip, más abajo)",
       "route": "La ruta que buscaste",
       "time": "Más o menos cuándo pasó",
       "screenshot": "Una captura de pantalla, si puedes"

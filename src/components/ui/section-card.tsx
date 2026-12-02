@@ -24,4 +24,20 @@ const SectionCard = React.forwardRef<
 ));
 SectionCard.displayName = "SectionCard";
 
-export { SectionCard };
+/** A whole-card button with the home page's subtle green fill. */
+function ButtonCard({ className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <SectionCard className="overflow-hidden bg-smart-train-green/5 hover:bg-smart-train-green/10 transition-colors">
+      <button
+        type="button"
+        className={cn(
+          "flex w-full items-center gap-3 px-5 py-4 md:px-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          className,
+        )}
+        {...props}
+      />
+    </SectionCard>
+  );
+}
+
+export { ButtonCard, SectionCard };

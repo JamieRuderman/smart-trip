@@ -9,9 +9,11 @@ import {
   MAPBOX_STYLE_LIGHT,
   MAPBOX_STYLE_DARK,
   MAP_FIT_PADDING,
+  MAP_FIT_PADDING_OFFLINE,
 } from "@/lib/mapConstants";
 import { STATION_COORDINATES } from "@/data/stations";
 import { useMapTrains, type MapTrain } from "@/hooks/useMapTrains";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { MapLiveDataChip } from "@/components/MapLiveDataChip";
 import { MapPageFrame } from "@/components/MapPageFrame";
@@ -67,6 +69,7 @@ export default function Map() {
 function MapContents() {
   const { theme } = useTheme();
   const { trains, lastUpdated, isUpstreamDown } = useMapTrains();
+  const fitPadding = useOnlineStatus() ? MAP_FIT_PADDING : MAP_FIT_PADDING_OFFLINE;
   const { lat: userLat, lng: userLng } = useGeolocation({
     watch: true,
     autoRequestOnNative: true,
@@ -152,7 +155,10 @@ function MapContents() {
       container: mapContainerRef.current,
       style: resolved === "dark" ? MAPBOX_STYLE_DARK : MAPBOX_STYLE_LIGHT,
       bounds: ALL_STATIONS_BOUNDS,
-      fitBoundsOptions: { padding: MAP_FIT_PADDING, animate: false },
+      fitBoundsOptions: {
+        padding: navigator.onLine ? MAP_FIT_PADDING : MAP_FIT_PADDING_OFFLINE,
+        animate: false,
+      },
       attributionControl: false,
     });
 
@@ -301,11 +307,11 @@ function MapContents() {
         Math.max(...lngs),
         Math.max(...lats),
       ];
-      map.fitBounds(bounds, { padding: MAP_FIT_PADDING });
+      map.fitBounds(bounds, { padding: fitPadding });
     } else {
-      map.fitBounds(ALL_STATIONS_BOUNDS, { padding: MAP_FIT_PADDING });
+      map.fitBounds(ALL_STATIONS_BOUNDS, { padding: fitPadding });
     }
-  }, [trains]);
+  }, [trains, fitPadding]);
 
   // ── CSS custom properties for marker theming ────────────────────────────────
   const resolved = resolveTheme(theme);

@@ -20,6 +20,7 @@ import { FareSelect } from "@/components/FareSelect";
 import { LinkRow } from "@/components/info/infoParts";
 import { useTheme, type Theme } from "@/components/theme-context";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   FEEDBACK_ISSUES_URL,
   STATION_LIST_PATH,
@@ -154,6 +155,7 @@ export function AppMenuSheet() {
   const navigate = useNavigate();
   const location = useLocation();
   const open = isMenuOpen(location.search);
+  const isMobile = useIsMobile();
 
   const closedKeyRef = useRef<string | null>(null);
   useEffect(() => {
@@ -194,15 +196,17 @@ export function AppMenuSheet() {
           <div className="flex-1 min-w-0">
             <FareSelect />
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={close}
-            className="-mr-2 mt-2 shrink-0 rounded-full text-muted-foreground [&_svg]:size-5"
-            aria-label={t("menu.close")}
-          >
-            <X />
-          </Button>
+          {!isMobile && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={close}
+              className="-mr-2 mt-2 shrink-0 rounded-full text-muted-foreground [&_svg]:size-5"
+              aria-label={t("menu.close")}
+            >
+              <X />
+            </Button>
+          )}
         </div>
         {GROUPS.map((items, index) => (
           <Fragment key={index}>

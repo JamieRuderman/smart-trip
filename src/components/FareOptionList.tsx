@@ -11,10 +11,12 @@ export function FareOptionList({
   from,
   to,
   onPick,
+  surface = "muted",
 }: {
   from: Place | "" | null;
   to: Place | "" | null;
   onPick: (fareType: FareType) => void;
+  surface?: "muted" | "card";
 }) {
   const { t } = useTranslation();
   const { preferences, updateSelectedFareType } = useUserPreferences();
@@ -40,8 +42,12 @@ export function FareOptionList({
               onPick(fareType);
             }}
             className={cn(
-              "flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors",
-              selected ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
+              "flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors",
+              selected
+                ? "bg-primary/10 hover:bg-primary/15"
+                : surface === "card"
+                  ? "bg-card hover:bg-muted"
+                  : "bg-muted hover:bg-muted/70",
             )}
           >
             <span className="flex-1 text-sm font-medium text-foreground">

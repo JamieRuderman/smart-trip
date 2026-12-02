@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { FlaskConical, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SectionCard } from "@/components/ui/section-card";
+import { TintedCard } from "@/components/ui/section-card";
 import { openFeedbackEmail } from "@/lib/feedback";
 
 type Variant = "tester" | "recruit";
@@ -45,7 +45,7 @@ export function AndroidBetaCard() {
   };
 
   return (
-    <SectionCard className="overflow-hidden bg-smart-train-green/5">
+    <TintedCard>
       <div className="w-full px-5 py-4 md:px-6 flex items-start justify-between gap-2 text-smart-train-green">
         <div className="flex items-start gap-2.5 flex-1 min-w-0">
           <FlaskConical className="h-5 w-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -79,6 +79,6 @@ export function AndroidBetaCard() {
           <X className="h-5 w-5" />
         </button>
       </div>
-    </SectionCard>
+    </TintedCard>
   );
 }

@@ -69,6 +69,11 @@ export function AppSheet({
     };
   }, [isOpen, isMobile]);
 
+  // Closed, the sheet stays mounted off-screen; inert keeps it out of Tab order and screen readers.
+  useEffect(() => {
+    if (sheetRef.current) sheetRef.current.inert = !isOpen;
+  }, [isOpen, isMobile]);
+
   // ── Swipe-to-dismiss (mobile bottom sheet) ────────────────────────────
   const touchStartY = useRef<number | null>(null);
   const currentTranslateY = useRef(0);

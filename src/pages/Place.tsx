@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode } from "react";
+import { useLayoutEffect, type CSSProperties, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ChevronLeft, Flag, MapPin, Ship, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useMinuteClock } from "@/hooks/useMinuteClock";
 import { useStationArrivals, type Arrival } from "@/hooks/useStationArrivals";
-import { useGoBack, useOpenTrainPage } from "@/hooks/useTripViewNavigation";
+import { useGoUp, useOpenTrainPage } from "@/hooks/useTripViewNavigation";
 import { FERRY_CONSTANTS } from "@/lib/fareConstants";
 import { isFocusedTrainToday } from "@/lib/focusedTrip";
 import { SAN_FRANCISCO, validPlace, type Place } from "@/lib/places";
@@ -16,7 +16,7 @@ import {
   inboundFerryTrain,
   upcomingFerries,
 } from "@/lib/scheduleUtils";
-import { stationTrackColor, stationZoneMap } from "@/lib/stationUtils";
+import { stationHslChannels, stationZoneMap } from "@/lib/stationUtils";
 import { minutesOfDay, parseTimeToMinutes } from "@/lib/timeUtils";
 import {
   cardTripState,
@@ -25,10 +25,12 @@ import {
   stateText,
 } from "@/lib/tripTheme";
 import { SectionCard } from "@/components/ui/section-card";
+import { PAGE_CONTENT_WIDTH, PageBand } from "@/components/PageBand";
 import { FerryScheduleLink } from "@/components/FerryLeg";
 import { TimeDisplay, formatTime } from "@/components/TimeDisplay";
 import { TrainBadge } from "@/components/TrainBadge";
 import { TripRow } from "@/components/TripRow";
+import { StationDetailsCard } from "@/components/StationDetailsCard";
 import type { Station } from "@/types/smartSchedule";
 
 /**
@@ -44,11 +46,11 @@ export default function PlacePage() {
     window.scrollTo(0, 0);
   }, [place]);
 
-  const goBack = useGoBack("/map-diagram");
+  const goUp = useGoUp();
 
   if (!place) {
     return (
-      <PlaceFrame color="hsl(var(--smart-train-green))" onBack={goBack} eyebrow="" place={null}>
+      <PlaceFrame accent="var(--smart-train-green)" onBack={goUp} eyebrow="" place={null}>
         <p className="py-6 text-center text-sm text-muted-foreground">
           {t("stationInfo.noUpcoming")}
         </p>
@@ -58,8 +60,8 @@ export default function PlacePage() {
 
   return place === SAN_FRANCISCO ? (
     <PlaceFrame
-      color={stationTrackColor(FERRY_CONSTANTS.FERRY_STATION)}
-      onBack={goBack}
+      accent={stationHslChannels(FERRY_CONSTANTS.FERRY_STATION)}
+      onBack={goUp}
       eyebrow={t("stationInfo.ferryLabel")}
       place={place}
       heading={t("stationInfo.nextFerries")}
@@ -68,11 +70,12 @@ export default function PlacePage() {
     </PlaceFrame>
   ) : (
     <PlaceFrame
-      color={stationTrackColor(place)}
-      onBack={goBack}
+      accent={stationHslChannels(place)}
+      onBack={goUp}
       eyebrow={t("stationInfo.zoneLabel", { zone: stationZoneMap[place] })}
       place={place}
       heading={t("stationInfo.nextArrivals")}
+      details={<StationDetailsCard station={place} />}
     >
       <StationArrivals station={place} />
     </PlaceFrame>
@@ -80,56 +83,65 @@ export default function PlacePage() {
 }
 
 function PlaceFrame({
-  color,
+  accent,
   onBack,
   eyebrow,
   place,
   heading,
+  details,
   children,
 }: {
-  color: string;
+  accent: string;
   onBack: () => void;
   eyebrow: string;
   place: Place | null;
   heading?: string;
+  details?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const { fromPlace, toPlace, setFromStation, setToStation } = useStationSelection();
+  const color = `hsl(${accent})`;
 
   return (
-    <div className="min-h-[100dvh] bg-background">
-      <div
+    <div
+      className="min-h-[100dvh] bg-background"
+      style={{ "--primary": accent } as CSSProperties}
+    >
+      <PageBand
         className="sticky top-0 z-20 text-white"
         style={{ backgroundColor: color, paddingTop: "calc(8px + var(--safe-area-top))" }}
+        innerClassName="flex items-center px-3 pb-2"
       >
-        <div className="mx-auto flex max-w-2xl items-center px-3 pb-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 transition-colors hover:bg-white/25"
-            aria-label={t("myTrip.back")}
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 transition-colors hover:bg-white/25"
+          aria-label={t("myTrip.back")}
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </PageBand>
 
       {place && (
-        <header className="text-white" style={{ backgroundColor: color }}>
-          <div className="mx-auto max-w-2xl px-4 pt-1 pb-5">
-            <p className="text-xs font-bold uppercase tracking-widest text-white/80">
-              {eyebrow}
-            </p>
-            <h1 className="mt-0.5 text-2xl font-bold">{place}</h1>
-            {fromPlace && toPlace && (
-              <RouteSummary from={fromPlace} to={toPlace} here={place} />
-            )}
-          </div>
-        </header>
+        <PageBand
+          as="header"
+          rounded
+          className="text-white"
+          style={{ backgroundColor: color }}
+          innerClassName="px-4 pt-1 pb-5"
+        >
+          <p className="text-xs font-bold uppercase tracking-widest text-white/80">
+            {eyebrow}
+          </p>
+          <h1 className="mt-0.5 text-2xl font-bold">{place}</h1>
+          {fromPlace && toPlace && (
+            <RouteSummary from={fromPlace} to={toPlace} here={place} />
+          )}
+        </PageBand>
       )}
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-safe">
+      <main className={cn(PAGE_CONTENT_WIDTH, "space-y-4 px-4 pt-4 pb-safe")}>
         {place && (
           <SectionCard className="flex gap-3 p-4">
             <FromToColumn
@@ -152,6 +164,7 @@ function PlaceFrame({
           )}
           {children}
         </SectionCard>
+        {details}
         <div className="h-4" aria-hidden="true" />
       </main>
     </div>

@@ -1,9 +1,6 @@
 {
   "common": {
-    "free": "Gratis",
-    "zone": "zona",
-    "zones": "zonas",
-    "oneWay": "Solo ida"
+    "free": "Gratis"
   },
   "header": {
     "planYourTrip": "Planifica Tu Viaje",
@@ -62,7 +59,6 @@
     "liveDataUnavailable": "Datos en vivo no disponibles"
   },
   "fare": {
-    "fareInformation": "Tarifas",
     "selectYourFare": "Elige tarifa",
     "change": "Cambiar",
     "adult": "Adulto (19-64)",
@@ -70,24 +66,18 @@
     "senior": "Adulto Mayor (65+) - Gratis",
     "disabled": "Discapacitado/Medicare -50%",
     "clipperStart": "Clipper START -50%",
-    "faresZoneBased": "Las tarifas se basan en zonas (${{price}} por zona para adultos)",
-    "youthSeniorsFree": "Jóvenes (0-18) y adultos mayores (65+) viajan gratis en el tren",
-    "discountsAvailable": "Descuentos para discapacitados/Medicare y bajos ingresos",
-    "paymentOptions": "Para pago y pases, visita",
-    "and": "y",
-    "trainPlusFerry": "Tren {{train}} + ferry {{ferry}}",
-    "ferryFares": "Los precios incluyen el Golden Gate Ferry: ${{adult}} para adultos con Clipper (${{ticket}} con boleto de papel), ${{reduced}} para jóvenes, adultos mayores y personas con discapacidad. Niños de 4 años o menos viajan gratis",
-    "transferDiscount": "Pagar ambos con Clipper puede darte un descuento por transbordo",
     "ferry": {
       "youth": "Joven (5-18)",
       "senior": "Adulto Mayor (65+)",
       "disabled": "Discapacitado/Medicare"
-    }
+    },
+    "yourFare": "Tu tarifa",
+    "ticketsRow": "{{price}} solo ida",
+    "ticketsRowDetail": "Boletos y cómo pagar"
   },
   "bottomInfo": {
     "dataProvidedBy": "Datos proporcionados por",
     "communityProject": "Proyecto comunitario de código abierto. No es una app oficial de SMART.",
-    "linksIntro": "Ayuda y legal:",
     "supportLink": "Soporte",
     "privacyHostedLink": "Política de privacidad",
     "scheduleUpdatedToday": "Horario actualizado hoy",
@@ -129,14 +119,12 @@
   "theme": {
     "light": "Claro",
     "dark": "Oscuro",
-    "system": "Sistema",
-    "toggleTheme": "Cambiar tema"
+    "system": "Sistema"
   },
   "language": {
     "english": "English",
     "spanish": "Español",
-    "system": "Sistema",
-    "toggle": "Cambiar idioma"
+    "system": "Sistema"
   },
   "ferry": {
     "arrives": "llega",
@@ -524,5 +512,243 @@
     "sendFeedback": "Enviar comentarios",
     "joinBeta": "Únete a la beta de Android",
     "dismiss": "Descartar"
+  },
+  "menu": {
+    "open": "Abrir menú",
+    "title": "Menú",
+    "close": "Cerrar menú",
+    "tickets": "Boletos",
+    "stations": "Estaciones"
+  },
+  "tickets": {
+    "title": "Boletos",
+    "subtitle": "Cómo pagar tu viaje",
+    "answer": {
+      "tap": {
+        "title": "Toca con tu teléfono o tarjeta",
+        "body": "Acerca Apple Pay, Google Pay o una tarjeta de crédito o débito sin contacto al lector Clipper del andén. No necesitas boleto ni app."
+      },
+      "free": {
+        "title": "Viajas gratis",
+        "body": "Los jóvenes de 18 años o menos y los adultos mayores de 65 o más no necesitan boleto. Solo sube al tren.",
+        "ferry": "Tu viaje en tren es gratis, pero el Golden Gate Ferry sí cobra tarifa."
+      },
+      "discount": {
+        "title": "Mitad de precio con Clipper",
+        "body": "Usa una tarjeta Clipper con el descuento para personas con discapacidad o con tarjeta de Medicare. Si tocas con una tarjeta bancaria o teléfono, se cobra la tarifa completa de adulto."
+      },
+      "start": {
+        "title": "Mitad de precio con Clipper START",
+        "body": "Usa tu tarjeta Clipper START. Si tocas con una tarjeta bancaria o teléfono, se cobra la tarifa completa de adulto.",
+        "link": "Solicita Clipper START"
+      }
+    },
+    "steps": {
+      "title": "Toca dos veces en cada viaje",
+      "onLead": "Antes de abordar",
+      "onBody": "Toca el lector Clipper del andén.",
+      "offLead": "Al bajar",
+      "offBody": "Toca el lector de ese andén con la misma tarjeta o teléfono.",
+      "warning": "Si olvidas tocar al bajar, pagas la tarifa más alta desde la estación donde empezaste."
+    },
+    "other": {
+      "title": "Otras formas de pagar",
+      "clipperLead": "Tarjeta Clipper",
+      "clipperBody": "Una tarjeta física, o Clipper en Apple Wallet o Google Wallet. La necesitas para el pase de 31 días. Las máquinas de cada estación venden tarjetas y recargan saldo.",
+      "eticketsLead": "App SMART eTickets",
+      "eticketsBody": "Compra un boleto y actívalo justo antes de abordar, sin tocar el lector. Es el único lugar donde se vende el pase de fin de semana (Weekend Day Pass)."
+    },
+    "clipperLink": "Sitio de Clipper",
+    "noCash": "El tren no acepta efectivo."
+  },
+  "tips": {
+    "title": "Consejos",
+    "subtitle": "Bicis, mascotas y a bordo",
+    "bikes": {
+      "title": "Bicicletas y scooters",
+      "space": {
+        "lead": "Espacio para 12 bicis por vagón",
+        "body": "Por orden de llegada. Una bicicleta o scooter por persona."
+      },
+      "boarding": {
+        "lead": "Deja pasar primero",
+        "body": "Espera a que bajen y suban los demás; luego sube tu bici y cuélgala o asegúrala con correas."
+      },
+      "seat": {
+        "lead": "Quédate con tu bici",
+        "body": "Siéntate en el mismo vagón. Los adultos mayores y las personas con discapacidad tienen prioridad en los asientos."
+      },
+      "ebikes": {
+        "lead": "Las bicis eléctricas necesitan pedales",
+        "body": "No se pueden cargar a bordo. No se permiten tándems, remolques ni bicis compartidas."
+      },
+      "platform": {
+        "lead": "Camina en el andén",
+        "body": "Pliega los scooters plegables antes de abordar."
+      },
+      "parking": {
+        "lead": "Estacionamiento de bicis",
+        "body": "Portabicis gratis y casilleros BikeLink en todas las estaciones."
+      }
+    },
+    "pets": {
+      "title": "Mascotas",
+      "carrier": {
+        "lead": "Las mascotas pequeñas viajan en transportador",
+        "body": "Sobre tus piernas o en el piso a tus pies, no en un asiento ni en el pasillo."
+      },
+      "service": {
+        "lead": "Los animales de servicio son bienvenidos"
+      }
+    },
+    "onBoard": {
+      "title": "A bordo",
+      "restroom": {
+        "lead": "Baños y enchufes",
+        "body": "Cada tren tiene baño, y cada grupo de asientos tiene enchufes."
+      },
+      "wifi": {
+        "lead": "Wi-Fi solo en el andén",
+        "body": "No hay Wi-Fi en el tren."
+      },
+      "food": {
+        "lead": "Puedes comer y beber",
+        "body": "No se permite alcohol."
+      },
+      "manners": {
+        "lead": "Usa audífonos",
+        "body": "Para llamadas y música. No pongas los pies en los asientos."
+      }
+    }
+  },
+  "stationList": {
+    "title": "Estaciones",
+    "subtitle": "Toca una estación para ver sus próximos trenes",
+    "parking": {
+      "title": "Estacionamiento",
+      "dayLead": "Gratis de día",
+      "dayBody": "En la mayoría de las estaciones, de 4 a.m. a medianoche.",
+      "nightLead": "De noche cuesta $5",
+      "nightBody": "De medianoche a 4 a.m., con pago por ParkMobile."
+    }
+  },
+  "settings": {
+    "language": "Idioma",
+    "theme": "Tema"
+  },
+  "about": {
+    "title": "Acerca de SMART trip",
+    "sourceLink": "Código fuente en GitHub"
+  },
+  "stationDetails": {
+    "title": "Detalles de la estación",
+    "openInMaps": "Abrir en Mapas",
+    "parking": {
+      "lotLead": "Estacionamiento gratis de día",
+      "lotBody": "De noche (de medianoche a 4 a.m.) cuesta $5 con ParkMobile, zona {{zone}}.",
+      "parkAndRideLead": "Estacionamiento Park & Ride",
+      "noneLead": "Sin estacionamiento de SMART",
+      "nearbyPublic": "Hay estacionamiento público cerca.",
+      "novatoLead": "Estacionamiento gratis",
+      "novatoBody": "De día y de noche en el estacionamiento compartido con la Ciudad de Novato, hasta 72 horas.",
+      "civicLead": "Estacionamiento en la calle",
+      "civicBody": "Gratis en McInnis Parkway y Merrydale Road. No se puede estacionar en el Civic Center."
+    },
+    "bikesLead": "Portabicis y casilleros",
+    "bikeShare": "Hay Redwood Bikeshare en esta estación.",
+    "shuttle": {
+      "airportLead": "Shuttle al aeropuerto",
+      "airportBody": "SMART Connect va al aeropuerto y a negocios cercanos.",
+      "larkspurFerryLead": "Shuttle al ferry",
+      "larkspurFerryBody": "El shuttle Connect Larkspur va a la terminal del ferry de Larkspur."
+    },
+    "connectionsLead": "Autobuses de conexión",
+    "accessible": "Accesible en silla de ruedas"
+  },
+  "support": {
+    "title": "Soporte",
+    "subtitle": "Pide ayuda o dinos qué mejorar",
+    "email": "Escribe a {{email}}",
+    "suggest": "Comentarios",
+    "report": {
+      "title": "Al reportar un problema, incluye",
+      "device": "Tu teléfono o navegador, y su versión",
+      "version": "La versión de la app (en Acerca de SMART trip, más abajo)",
+      "route": "La ruta que buscaste",
+      "time": "Más o menos cuándo pasó",
+      "screenshot": "Una captura de pantalla, si puedes"
+    },
+    "questions": {
+      "title": "Preguntas frecuentes",
+      "official": {
+        "q": "¿Es la app oficial de SMART?",
+        "a": "No. SMART trip es un proyecto comunitario y no está afiliado con Sonoma-Marin Area Rail Transit."
+      },
+      "delay": {
+        "q": "¿Por qué un viaje no muestra retraso o cancelación?",
+        "a": "La información en vivo no siempre está disponible para todos los viajes. Cuando falta, la app muestra el horario programado."
+      },
+      "alerts": {
+        "q": "¿Dónde veo los avisos de servicio?",
+        "a": "Aparecen como tarjetas arriba en la pantalla de inicio. Toca Más para leer los detalles."
+      },
+      "feature": {
+        "q": "¿Pueden agregar una función?",
+        "a": "Sí. Sugiérela en GitHub o envíanos un correo."
+      }
+    }
+  },
+  "privacy": {
+    "title": "Política de privacidad",
+    "effective": "Vigente desde el 24 de junio de 2026",
+    "summaryTitle": "Resumen",
+    "summary": {
+      "account": "No necesitas una cuenta para usar la app.",
+      "sell": "No vendemos información personal.",
+      "location": "La app puede pedir permiso de ubicación para la estación más cercana y los detalles del viaje.",
+      "onDevice": "La ubicación se procesa en tu dispositivo y no se envía con las solicitudes de datos de tránsito.",
+      "analytics": "La app web usa Cloudflare Web Analytics (enfocado en la privacidad, sin cookies) para medir el uso de forma agregada.",
+      "storage": "La app guarda algunas preferencias en tu dispositivo."
+    },
+    "sections": {
+      "collect": {
+        "title": "Información que recopilamos",
+        "body": "SMART trip no requiere que crees una cuenta ni que des tu nombre, correo electrónico u otros datos de identificación directa para usar la app."
+      },
+      "location": {
+        "title": "Datos de ubicación",
+        "body": "Si das permiso, la app puede usar la ubicación de tu dispositivo para sugerir la estación de SMART más cercana, mostrar tu distancia a la próxima parada, mejorar el seguimiento del viaje y saber si estás cerca de la ruta del tren. La ubicación se procesa completamente en tu dispositivo para estas funciones. No se envía a ningún servidor ni se incluye en las solicitudes de horarios o datos de tránsito en vivo de la app."
+      },
+      "storage": {
+        "title": "Almacenamiento en el dispositivo",
+        "body": "La app guarda algunos ajustes en tu dispositivo, como el tema, el idioma, la tarifa y los avisos de servicio leídos o descartados."
+      },
+      "analytics": {
+        "title": "Analítica",
+        "body": "La app web usa Cloudflare Web Analytics, un servicio enfocado en la privacidad y sin cookies que recopila métricas agregadas de visitas y rendimiento sin cookies, huellas digitales ni seguimiento entre sitios. Las apps de iOS y Android cargan su contenido localmente y no incluyen esta analítica web."
+      },
+      "use": {
+        "title": "Cómo usamos la información",
+        "body": "Usamos esta información solo para ofrecer funciones basadas en la ubicación cuando las pides, recordar tus ajustes, medir el uso y rendimiento web de forma agregada, y mejorar la confiabilidad y facilidad de uso de la app."
+      },
+      "sharing": {
+        "title": "Compartir datos",
+        "body": "No vendemos información personal. No compartimos información personal con fines publicitarios."
+      },
+      "thirdParty": {
+        "title": "Servicios de terceros",
+        "body": "La app obtiene horarios y datos de tránsito en vivo de servicios alojados que usan datos de 511.org. Las solicitudes web normales a la app o su API pueden incluir datos de red, como tu dirección IP, en los registros del servidor, como es habitual en el alojamiento web."
+      },
+      "children": {
+        "title": "Privacidad de menores",
+        "body": "Esta app no está dirigida a menores de 13 años y no recopilamos a sabiendas información personal de menores."
+      },
+      "changes": {
+        "title": "Cambios a esta política",
+        "body": "Esta política puede actualizarse de vez en cuando. Cualquier cambio se publicará aquí con una nueva fecha de vigencia."
+      }
+    },
+    "contactTitle": "Contacto",
+    "contactBody": "¿Preguntas sobre esta política? Escribe a"
   }
 }

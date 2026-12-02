@@ -53,6 +53,10 @@ export function openTripViewOnLaunch(): void {
  * entry.
  */
 export function hasInAppHistory(): boolean {
-  const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-  return idx > 0 || launchedIntoTripView;
+  return historyIndex() > 0 || launchedIntoTripView;
+}
+
+/** React Router's index of the current history entry. */
+export function historyIndex(): number {
+  return (window.history.state as { idx?: number } | null)?.idx ?? 0;
 }

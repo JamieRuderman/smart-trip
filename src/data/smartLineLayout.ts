@@ -113,10 +113,14 @@ export const BRAND_LINE_COLOR = "hsl(var(--smart-train-green))";
 /** Fare-zone track colors, sourced from the Tailwind `zone.*` palette in
  *  tailwind.config.ts. Any tweak to a zone's hue happens in the CSS custom
  *  property, not here. */
-export const ZONE_TRACK_COLORS: Record<number, string> = {
-  1: "hsl(var(--zone-1))",
-  2: "hsl(var(--smart-train-green))",
-  3: "hsl(var(--smart-gold))",
-  4: "hsl(var(--zone-4))",
-  5: "hsl(var(--zone-5))",
+export const ZONE_HSL_CHANNELS: Record<number, string> = {
+  1: "var(--zone-1)",
+  2: "var(--smart-train-green)",
+  3: "var(--smart-gold)",
+  4: "var(--zone-4)",
+  5: "var(--zone-5)",
 };
+
+export const ZONE_TRACK_COLORS: Record<number, string> = Object.fromEntries(
+  Object.entries(ZONE_HSL_CHANNELS).map(([zone, channels]) => [zone, `hsl(${channels})`]),
+);

@@ -1,9 +1,6 @@
 {
   "common": {
-    "free": "Free",
-    "zone": "zone",
-    "zones": "zones",
-    "oneWay": "One-way"
+    "free": "Free"
   },
   "header": {
     "planYourTrip": "Plan Your Trip",
@@ -62,7 +59,6 @@
     "liveDataUnavailable": "Live data unavailable"
   },
   "fare": {
-    "fareInformation": "Fare Information",
     "selectYourFare": "Select your fare",
     "change": "Change",
     "adult": "Adult (19-64)",
@@ -70,24 +66,18 @@
     "senior": "Senior (65+) - Free",
     "disabled": "Disabled/Medicare - 50% off",
     "clipperStart": "Clipper START - 50% off",
-    "faresZoneBased": "Fares are zone-based (${{price}} per zone for adults)",
-    "youthSeniorsFree": "Youth (0-18) and seniors (65+) ride the train free",
-    "discountsAvailable": "Discounts for disabled / Medicare and low-income riders",
-    "paymentOptions": "For payment options and passes, visit",
-    "and": "and",
-    "trainPlusFerry": "Train {{train}} + ferry {{ferry}}",
-    "ferryFares": "Prices include the Golden Gate Ferry: ${{adult}} for adults with Clipper (${{ticket}} paper ticket), ${{reduced}} for youth, seniors and riders with disabilities. Kids 4 and under ride free",
-    "transferDiscount": "Paying for both with Clipper may earn a transfer discount",
     "ferry": {
       "youth": "Youth (5-18)",
       "senior": "Senior (65+)",
       "disabled": "Disabled/Medicare"
-    }
+    },
+    "yourFare": "Your fare",
+    "ticketsRow": "{{price}} one-way",
+    "ticketsRowDetail": "Tickets and how to pay"
   },
   "bottomInfo": {
     "dataProvidedBy": "Data provided by",
     "communityProject": "This is an open-source community project and is not an official SMART app.",
-    "linksIntro": "Help and legal:",
     "supportLink": "Support",
     "privacyHostedLink": "Privacy Policy",
     "scheduleUpdatedToday": "Schedule updated today",
@@ -129,14 +119,12 @@
   "theme": {
     "light": "Light",
     "dark": "Dark",
-    "system": "System",
-    "toggleTheme": "Toggle theme"
+    "system": "System"
   },
   "language": {
     "english": "English",
     "spanish": "Español",
-    "system": "System",
-    "toggle": "Toggle language"
+    "system": "System"
   },
   "ferry": {
     "arrives": "arrives",
@@ -524,5 +512,243 @@
     "sendFeedback": "Send feedback",
     "joinBeta": "Join the Android beta",
     "dismiss": "Dismiss"
+  },
+  "menu": {
+    "open": "Open menu",
+    "title": "Menu",
+    "close": "Close menu",
+    "tickets": "Tickets",
+    "stations": "Stations"
+  },
+  "tickets": {
+    "title": "Tickets",
+    "subtitle": "How to pay for your ride",
+    "answer": {
+      "tap": {
+        "title": "Tap your phone or card",
+        "body": "Hold Apple Pay, Google Pay or a contactless credit or debit card to the Clipper reader on the platform. No ticket or app needed."
+      },
+      "free": {
+        "title": "You ride free",
+        "body": "Youth 18 and under and seniors 65 and over don't need a ticket. Just get on the train.",
+        "ferry": "Your train ride is free, but the Golden Gate Ferry still charges a fare."
+      },
+      "discount": {
+        "title": "Half price with Clipper",
+        "body": "Use a Clipper card with the discount for riders with disabilities or a Medicare card. Tapping a bank card or phone charges the full adult fare."
+      },
+      "start": {
+        "title": "Half price with Clipper START",
+        "body": "Use your Clipper START card. Tapping a bank card or phone charges the full adult fare.",
+        "link": "Apply for Clipper START"
+      }
+    },
+    "steps": {
+      "title": "Tap twice every ride",
+      "onLead": "Before you board",
+      "onBody": "Tap the Clipper reader on the platform.",
+      "offLead": "When you get off",
+      "offBody": "Tap the reader on that platform with the same card or phone.",
+      "warning": "Forget to tap off and you pay the highest fare from the station where you started."
+    },
+    "other": {
+      "title": "Other ways to pay",
+      "clipperLead": "Clipper card",
+      "clipperBody": "A plastic card, or Clipper in Apple Wallet or Google Wallet. You need it for the 31-Day Pass. Fare machines at every station sell cards and add value.",
+      "eticketsLead": "SMART eTickets app",
+      "eticketsBody": "Buy a ticket and activate it just before you board, with no tapping. It's the only place to buy the Weekend Day Pass."
+    },
+    "clipperLink": "Clipper website",
+    "noCash": "The train doesn't take cash."
+  },
+  "tips": {
+    "title": "Tips",
+    "subtitle": "Bikes, pets and on board",
+    "bikes": {
+      "title": "Bikes and scooters",
+      "space": {
+        "lead": "Room for 12 bikes per car",
+        "body": "First come, first served. One bike or scooter per person."
+      },
+      "boarding": {
+        "lead": "Let others go first",
+        "body": "Wait for riders to get off and on, then lift your bike aboard and hang it or strap it in."
+      },
+      "seat": {
+        "lead": "Stay with your bike",
+        "body": "Sit in the same car. Seniors and riders with disabilities get the priority seats."
+      },
+      "ebikes": {
+        "lead": "E-bikes need working pedals",
+        "body": "No charging on board. No tandems, trailers or share bikes."
+      },
+      "platform": {
+        "lead": "Walk on the platform",
+        "body": "Fold folding scooters before you board."
+      },
+      "parking": {
+        "lead": "Bike parking",
+        "body": "Free racks and BikeLink lockers at every station."
+      }
+    },
+    "pets": {
+      "title": "Pets",
+      "carrier": {
+        "lead": "Small pets ride in a carrier",
+        "body": "On your lap or on the floor at your feet, not on a seat or in the aisle."
+      },
+      "service": {
+        "lead": "Service animals are welcome"
+      }
+    },
+    "onBoard": {
+      "title": "On board",
+      "restroom": {
+        "lead": "Restrooms and outlets",
+        "body": "Every train has a restroom, and each group of seats has power outlets."
+      },
+      "wifi": {
+        "lead": "Wi-Fi is on the platform only",
+        "body": "There's no Wi-Fi on the train."
+      },
+      "food": {
+        "lead": "Food and drinks are fine",
+        "body": "Alcohol isn't allowed."
+      },
+      "manners": {
+        "lead": "Use headphones",
+        "body": "For calls and music. Keep your feet off the seats."
+      }
+    }
+  },
+  "stationList": {
+    "title": "Stations",
+    "subtitle": "Tap a station to see its next trains",
+    "parking": {
+      "title": "Parking",
+      "dayLead": "Free during the day",
+      "dayBody": "At most stations, from 4 a.m. to midnight.",
+      "nightLead": "Overnight is $5",
+      "nightBody": "From midnight to 4 a.m., paid through ParkMobile."
+    }
+  },
+  "settings": {
+    "language": "Language",
+    "theme": "Theme"
+  },
+  "about": {
+    "title": "About SMART trip",
+    "sourceLink": "Source code on GitHub"
+  },
+  "stationDetails": {
+    "title": "Station details",
+    "openInMaps": "Open in Maps",
+    "parking": {
+      "lotLead": "Free parking by day",
+      "lotBody": "Overnight (midnight to 4 a.m.) is $5 through ParkMobile, zone {{zone}}.",
+      "parkAndRideLead": "Park & Ride lot",
+      "noneLead": "No SMART parking lot",
+      "nearbyPublic": "Public parking is nearby.",
+      "novatoLead": "Free parking",
+      "novatoBody": "Day and overnight in the lot shared with the City of Novato, up to 72 hours.",
+      "civicLead": "Street parking",
+      "civicBody": "Free on McInnis Parkway and Merrydale Road. Riders can't park on Civic Center property."
+    },
+    "bikesLead": "Bike racks and lockers",
+    "bikeShare": "Redwood Bikeshare is at this station.",
+    "shuttle": {
+      "airportLead": "Airport shuttle",
+      "airportBody": "SMART Connect runs to the airport and nearby businesses.",
+      "larkspurFerryLead": "Ferry shuttle",
+      "larkspurFerryBody": "The Connect Larkspur shuttle runs to the Larkspur Ferry Terminal."
+    },
+    "connectionsLead": "Connecting buses",
+    "accessible": "Wheelchair accessible"
+  },
+  "support": {
+    "title": "Support",
+    "subtitle": "Get help or tell us what to improve",
+    "email": "Email {{email}}",
+    "suggest": "Feedback",
+    "report": {
+      "title": "When reporting a problem, include",
+      "device": "Your phone or browser, and its version",
+      "version": "The app version (in About SMART trip below)",
+      "route": "The route you searched",
+      "time": "About when it happened",
+      "screenshot": "A screenshot, if you can"
+    },
+    "questions": {
+      "title": "Common questions",
+      "official": {
+        "q": "Is this the official SMART app?",
+        "a": "No. SMART trip is a community project and isn't affiliated with Sonoma-Marin Area Rail Transit."
+      },
+      "delay": {
+        "q": "Why doesn't a trip show a delay or cancellation?",
+        "a": "Live info isn't available for every trip at all times. When it's missing, the app shows scheduled times."
+      },
+      "alerts": {
+        "q": "Where do I see service alerts?",
+        "a": "They appear as cards at the top of the home screen. Tap More to read the details."
+      },
+      "feature": {
+        "q": "Can you add a feature?",
+        "a": "Yes. Suggest it on GitHub or send us an email."
+      }
+    }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "effective": "Effective June 24, 2026",
+    "summaryTitle": "Summary",
+    "summary": {
+      "account": "No account is required to use the app.",
+      "sell": "We do not sell personal information.",
+      "location": "The app can ask for location permission for closest-station and trip-detail features.",
+      "onDevice": "Location is processed on your device and is not sent with transit data requests.",
+      "analytics": "The web app uses Cloudflare Web Analytics (privacy-first, cookieless) for aggregated usage measurement.",
+      "storage": "The app stores limited preferences on your device."
+    },
+    "sections": {
+      "collect": {
+        "title": "Information we collect",
+        "body": "SMART trip does not require you to create an account or provide your name, email address or other direct identifiers to use the app."
+      },
+      "location": {
+        "title": "Location data",
+        "body": "If you grant permission, the app may use your device location to suggest the closest SMART station, show your distance to the next stop, improve trip progress tracking and tell whether you're near the train route. Location is processed entirely on your device for these features. It is not sent to any server and is not included in the app's schedule or live transit data requests."
+      },
+      "storage": {
+        "title": "Local device storage",
+        "body": "The app stores limited settings on your device, such as theme, language, fare preference, and read or dismissed service alerts."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "body": "The web app uses Cloudflare Web Analytics, a privacy-first, cookieless service that collects aggregated page-view and performance metrics without cookies, fingerprinting or cross-site tracking. The iOS and Android apps load their content locally and do not include this web analytics."
+      },
+      "use": {
+        "title": "How we use information",
+        "body": "We use this information only to provide location-based features when you ask for them, remember your app settings, monitor aggregated web usage and performance, and improve the app's reliability and usability."
+      },
+      "sharing": {
+        "title": "Data sharing",
+        "body": "We do not sell personal information. We do not share personal information for advertising."
+      },
+      "thirdParty": {
+        "title": "Third-party services",
+        "body": "The app gets schedule and live transit data from hosted endpoints backed by 511.org data. Standard web requests to the app or its API may include network details such as your IP address in server logs, as is typical for web hosting."
+      },
+      "children": {
+        "title": "Children's privacy",
+        "body": "This app is not directed to children under 13, and we do not knowingly collect personal information from children."
+      },
+      "changes": {
+        "title": "Changes to this policy",
+        "body": "This policy may be updated from time to time. Any changes will be posted here with an updated effective date."
+      }
+    },
+    "contactTitle": "Contact",
+    "contactBody": "Questions about this policy? Email"
   }
 }

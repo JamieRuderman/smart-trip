@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, insetFocusRing } from "@/lib/utils";
 
 /**
  * SectionCard wraps Card with the standard page-section layout:
@@ -24,4 +24,26 @@ const SectionCard = React.forwardRef<
 ));
 SectionCard.displayName = "SectionCard";
 
-export { SectionCard };
+/** A SectionCard with the subtle green fill used for highlighted cards. */
+function TintedCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <SectionCard className={cn("overflow-hidden bg-smart-train-green/5", className)} {...props} />;
+}
+
+/** A whole-card button on the green tint. */
+function ButtonCard({ className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <TintedCard className="hover:bg-smart-train-green/10 transition-colors">
+      <button
+        type="button"
+        className={cn(
+          "flex w-full items-center gap-3 rounded-[inherit] px-5 py-4 md:px-6 text-left",
+          insetFocusRing,
+          className,
+        )}
+        {...props}
+      />
+    </TintedCard>
+  );
+}
+
+export { ButtonCard, SectionCard, TintedCard };

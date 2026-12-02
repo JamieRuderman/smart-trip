@@ -18,7 +18,7 @@ import { MapLiveDataChip } from "@/components/MapLiveDataChip";
 import { MapHeader } from "@/components/MapHeader";
 import { useTheme } from "@/components/theme-context";
 import { useGeolocation } from "@/hooks/useGeolocation";
-import { useGoBack, useOpenMapTrain } from "@/hooks/useTripViewNavigation";
+import { useGoUp, useOpenMapTrain } from "@/hooks/useTripViewNavigation";
 import {
   MARKER_COLOR,
   createStationElement,
@@ -42,7 +42,7 @@ function resolveTheme(theme: "dark" | "light" | "system"): "dark" | "light" {
 /** Thin wrapper that swaps in a configuration-help screen when the Mapbox
  *  token is missing. Keeps MapContents' hooks out of a conditional branch. */
 export default function Map() {
-  const backToSchedule = useGoBack("/");
+  const goUp = useGoUp();
   if (!mapboxToken) {
     return (
       <div className="fixed inset-0 z-50 bg-background flex items-center justify-center p-6">
@@ -53,7 +53,7 @@ export default function Map() {
           </p>
           <button
             type="button"
-            onClick={backToSchedule}
+            onClick={goUp}
             className="text-sm font-medium text-smart-train-green"
           >
             ← Back to schedule
@@ -327,7 +327,7 @@ function MapContents() {
         };
 
   return (
-    <div className="w-full h-screen overflow-hidden flex flex-col">
+    <div className="mx-auto w-full max-w-screen-xl h-screen overflow-hidden flex flex-col">
       <MapHeader view="geo" trainsCount={trains.length} onTrainsCountClick={handleFitTrains} />
       <div className="relative flex-1 min-h-0">
         {/* Map container — leave room for the Android nav bar so the map and

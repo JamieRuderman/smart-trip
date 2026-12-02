@@ -26,6 +26,21 @@ import MyTrip from "./pages/MyTrip";
 import SharedTrip from "./pages/SharedTrip";
 import { PLACE_PATH } from "@/lib/places";
 import NotFound from "./pages/NotFound";
+import TicketsPage from "./pages/Tickets";
+import RidingTipsPage from "./pages/RidingTips";
+import StationListPage from "./pages/StationList";
+import SupportPage from "./pages/Support";
+import PrivacyPage from "./pages/Privacy";
+import { AppMenuSheet } from "./components/menu/AppMenuSheet";
+import { recordHistoryPath } from "./lib/sitemap";
+import {
+  INFO_PAGE_PATHS,
+  PRIVACY_PATH,
+  STATION_LIST_PATH,
+  SUPPORT_PATH,
+  TICKETS_PATH,
+  TIPS_PATH,
+} from "@/lib/infoPages";
 // Map routes are code-split (the /map route pulls in mapbox-gl, ~1.7 MB) so
 // schedule-only users never pay that cost. The home screen preloads these
 // chunks while idle — see lazyPages / MapDiagramPreviewCard.
@@ -60,10 +75,15 @@ const RoutedApp = () => {
     const onAppOnlyRoute =
       location.pathname.startsWith("/map") ||
       matchPath(PLACE_PATH, location.pathname) != null ||
+      INFO_PAGE_PATHS.includes(location.pathname.replace(/\/+$/, "")) ||
       location.pathname === TRIP_VIEW_PATH ||
       isSharedTripPath(location.pathname);
     document.body.classList.toggle("seo-sitelinks-hidden", onAppOnlyRoute);
   }, [location.pathname]);
+
+  useEffect(() => {
+    recordHistoryPath(location.pathname);
+  }, [location.key, location.pathname]);
 
   return (
     <ErrorBoundary resetKeys={[location.pathname]}>
@@ -92,6 +112,11 @@ const RoutedApp = () => {
             <Route path={TRIP_VIEW_PATH} element={<MyTrip />} />
             <Route path={SHARED_TRIP_PATH} caseSensitive element={<SharedTrip />} />
             <Route path={PLACE_PATH} element={<PlacePage />} />
+            <Route path={TICKETS_PATH} element={<TicketsPage />} />
+            <Route path={TIPS_PATH} element={<RidingTipsPage />} />
+            <Route path={STATION_LIST_PATH} element={<StationListPage />} />
+            <Route path={SUPPORT_PATH} element={<SupportPage />} />
+            <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
             <Route path="/map" element={<Map />} />
             {/* Per-route fallback: the line-diagram frame (green bar + blank
                 container) renders instantly while the code chunk loads, so the
@@ -108,6 +133,7 @@ const RoutedApp = () => {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        <AppMenuSheet />
       </StationSelectionProvider>
     </ErrorBoundary>
   );

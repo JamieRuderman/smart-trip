@@ -9,6 +9,7 @@ import { type HeaderHeights } from "@/hooks/useHeaderHeights";
 import { ShrinkingContainer } from "./ShrinkingContainer";
 import { StationSelector } from "./StationSelector";
 import { useTranslation } from "react-i18next";
+import { MenuButton } from "./menu/MenuButton";
 
 export type StickyHeaderProps = {
   fromStation: Place | "";
@@ -48,13 +49,17 @@ export const StickyHeader = memo(function StickyHeader({
         <ShrinkingContainer
           heightVar="--header-logo-height"
           maxHeight={headerHeights.logo}
+          className="w-full max-w-4xl"
         >
-          <img
-            src={smartLogo}
-            alt="Sonoma-Marin Area Rail Transit Logo"
-            className="h-auto w-64 sm:w-96 max-w-full mb-3"
-          />
-          <h1 className="sr-only">SMART Train Schedule Application</h1>
+          <div className="relative flex justify-center">
+            <img
+              src={smartLogo}
+              alt="Sonoma-Marin Area Rail Transit Logo"
+              className="h-auto w-64 sm:w-96 max-w-full mb-3"
+            />
+            <h1 className="sr-only">SMART Train Schedule Application</h1>
+            <MenuButton className="absolute right-0 top-0" />
+          </div>
         </ShrinkingContainer>
       </header>
 

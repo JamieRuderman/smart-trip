@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode } from "react";
+import { useLayoutEffect, type CSSProperties, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ChevronLeft, Flag, MapPin, Ship, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,7 @@ import {
   inboundFerryTrain,
   upcomingFerries,
 } from "@/lib/scheduleUtils";
-import { stationTrackColor, stationZoneMap } from "@/lib/stationUtils";
+import { stationHslChannels, stationZoneMap } from "@/lib/stationUtils";
 import { minutesOfDay, parseTimeToMinutes } from "@/lib/timeUtils";
 import {
   cardTripState,
@@ -50,7 +50,7 @@ export default function PlacePage() {
 
   if (!place) {
     return (
-      <PlaceFrame color="hsl(var(--smart-train-green))" onBack={goBack} eyebrow="" place={null}>
+      <PlaceFrame accent="var(--smart-train-green)" onBack={goBack} eyebrow="" place={null}>
         <p className="py-6 text-center text-sm text-muted-foreground">
           {t("stationInfo.noUpcoming")}
         </p>
@@ -60,7 +60,7 @@ export default function PlacePage() {
 
   return place === SAN_FRANCISCO ? (
     <PlaceFrame
-      color={stationTrackColor(FERRY_CONSTANTS.FERRY_STATION)}
+      accent={stationHslChannels(FERRY_CONSTANTS.FERRY_STATION)}
       onBack={goBack}
       eyebrow={t("stationInfo.ferryLabel")}
       place={place}
@@ -70,7 +70,7 @@ export default function PlacePage() {
     </PlaceFrame>
   ) : (
     <PlaceFrame
-      color={stationTrackColor(place)}
+      accent={stationHslChannels(place)}
       onBack={goBack}
       eyebrow={t("stationInfo.zoneLabel", { zone: stationZoneMap[place] })}
       place={place}
@@ -83,7 +83,7 @@ export default function PlacePage() {
 }
 
 function PlaceFrame({
-  color,
+  accent,
   onBack,
   eyebrow,
   place,
@@ -91,7 +91,7 @@ function PlaceFrame({
   details,
   children,
 }: {
-  color: string;
+  accent: string;
   onBack: () => void;
   eyebrow: string;
   place: Place | null;
@@ -101,9 +101,13 @@ function PlaceFrame({
 }) {
   const { t } = useTranslation();
   const { fromPlace, toPlace, setFromStation, setToStation } = useStationSelection();
+  const color = `hsl(${accent})`;
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div
+      className="min-h-[100dvh] bg-background"
+      style={{ "--primary": accent } as CSSProperties}
+    >
       <PageBand
         className="sticky top-0 z-20 text-white"
         style={{ backgroundColor: color, paddingTop: "calc(8px + var(--safe-area-top))" }}

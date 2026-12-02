@@ -6,7 +6,7 @@ import {
   type PlatformInfo,
   type TrainDirection,
 } from "@/data/generated/stationPlatforms.generated";
-import { BRAND_LINE_COLOR, ZONE_TRACK_COLORS } from "@/data/smartLineLayout";
+import { BRAND_LINE_COLOR, ZONE_HSL_CHANNELS, ZONE_TRACK_COLORS } from "@/data/smartLineLayout";
 
 /**
  * Maps GTFS platform stop IDs (from SMART's stops.txt) to a station + direction.
@@ -38,6 +38,11 @@ export const stationZoneMap: Record<Station, number> = stationZones.reduce(
  *  brand green for a station without one. */
 export function stationTrackColor(station: Station): string {
   return ZONE_TRACK_COLORS[stationZoneMap[station]] ?? BRAND_LINE_COLOR;
+}
+
+/** Bare HSL channels of the station's zone color, for overriding `--primary`. */
+export function stationHslChannels(station: Station): string {
+  return ZONE_HSL_CHANNELS[stationZoneMap[station]] ?? "var(--smart-train-green)";
 }
 
 // Pre-computed station index lookup (derived from stations data)

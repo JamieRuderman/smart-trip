@@ -24,10 +24,15 @@ const SectionCard = React.forwardRef<
 ));
 SectionCard.displayName = "SectionCard";
 
-/** A whole-card button with the home page's subtle green fill. */
+/** A SectionCard with the subtle green fill used for highlighted cards. */
+function TintedCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <SectionCard className={cn("overflow-hidden bg-smart-train-green/5", className)} {...props} />;
+}
+
+/** A whole-card button on the green tint. */
 function ButtonCard({ className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <SectionCard className="overflow-hidden bg-smart-train-green/5 hover:bg-smart-train-green/10 transition-colors">
+    <TintedCard className="hover:bg-smart-train-green/10 transition-colors">
       <button
         type="button"
         className={cn(
@@ -36,8 +41,8 @@ function ButtonCard({ className, ...props }: React.ButtonHTMLAttributes<HTMLButt
         )}
         {...props}
       />
-    </SectionCard>
+    </TintedCard>
   );
 }
 
-export { ButtonCard, SectionCard };
+export { ButtonCard, SectionCard, TintedCard };

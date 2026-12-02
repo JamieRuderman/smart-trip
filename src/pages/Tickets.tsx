@@ -6,7 +6,7 @@ import { useRouteFare } from "@/hooks/useRouteFare";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
 import { formatFarePrice } from "@/lib/fareConstants";
 import { isFerryLeg } from "@/lib/places";
-import { SectionCard } from "@/components/ui/section-card";
+import { SectionCard, TintedCard } from "@/components/ui/section-card";
 import { FareSelect } from "@/components/FareSelect";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
 import { ExternalLink } from "@/components/info/infoParts";
@@ -32,11 +32,11 @@ function RouteFare() {
   if (price == null) return null;
 
   return (
-    <p className="mt-4 flex items-baseline justify-between gap-3 border-t border-white/25 pt-4">
-      <span className="text-sm text-white/85">
+    <p className="mt-4 flex items-baseline justify-between gap-3 border-t border-border pt-4">
+      <span className="text-sm text-muted-foreground">
         {fromPlace} → {toPlace}
       </span>
-      <span className="text-2xl font-bold">
+      <span className="text-2xl font-bold text-foreground">
         {formatFarePrice(price, t("common.free"))}
       </span>
     </p>
@@ -129,24 +129,24 @@ export default function TicketsPage() {
     <InfoPageFrame title={t("tickets.title")} subtitle={t("tickets.subtitle")}>
       <FareSelect surface="card" />
 
-      <section className="rounded-2xl bg-smart-train-green p-5 text-white">
-        <h2 className="text-2xl font-bold leading-tight">{t(`tickets.answer.${answer}.title`)}</h2>
-        <p className="mt-2 leading-relaxed text-white/90">{t(`tickets.answer.${answer}.body`)}</p>
+      <TintedCard className="p-5">
+        <h2 className="text-2xl font-bold leading-tight text-foreground">{t(`tickets.answer.${answer}.title`)}</h2>
+        <p className="mt-2 leading-relaxed text-muted-foreground">{t(`tickets.answer.${answer}.body`)}</p>
         {answer === "start" && (
           <a
             href="https://www.clipperstartcard.com/s/"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-block font-semibold underline underline-offset-2"
+            className="mt-3 inline-block font-semibold text-primary underline underline-offset-2"
           >
             {t("tickets.answer.start.link")}
           </a>
         )}
         {freeTrainPaidFerry && (
-          <p className="mt-2 leading-relaxed text-white/90">{t("tickets.answer.free.ferry")}</p>
+          <p className="mt-2 leading-relaxed text-muted-foreground">{t("tickets.answer.free.ferry")}</p>
         )}
         {(answer !== "free" || freeTrainPaidFerry) && <RouteFare />}
-      </section>
+      </TintedCard>
 
       {answer !== "free" && <TapSteps />}
       {answer === "tap" && <OtherWays />}

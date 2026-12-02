@@ -31,6 +31,7 @@ const rowClass =
 export function LinkRow({
   leading,
   label,
+  detail,
   trailing,
   href,
   onClick,
@@ -38,6 +39,7 @@ export function LinkRow({
 }: {
   leading: ReactNode;
   label: string;
+  detail?: string;
   trailing?: ReactNode;
   href?: string;
   onClick?: () => void;
@@ -47,7 +49,10 @@ export function LinkRow({
   const content = (
     <>
       {leading}
-      <span className="flex-1 min-w-0 text-base font-medium text-foreground">{label}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-base font-medium text-foreground">{label}</span>
+        {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
+      </span>
       {trailing}
       <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
     </>

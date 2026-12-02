@@ -72,8 +72,8 @@
       "disabled": "Discapacitado/Medicare"
     },
     "yourFare": "Tu tarifa",
-    "ticketsRow": "{{price}} solo ida · Boletos y cómo pagar",
-    "ticketsRowFree": "Gratis · Boletos y cómo pagar"
+    "ticketsRow": "{{price}} solo ida",
+    "ticketsRowDetail": "Boletos y cómo pagar"
   },
   "bottomInfo": {
     "dataProvidedBy": "Datos proporcionados por",

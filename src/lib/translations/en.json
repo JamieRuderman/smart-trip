@@ -72,8 +72,8 @@
       "disabled": "Disabled/Medicare"
     },
     "yourFare": "Your fare",
-    "ticketsRow": "{{price}} one-way · Tickets and how to pay",
-    "ticketsRowFree": "Free · Tickets and how to pay"
+    "ticketsRow": "{{price}} one-way",
+    "ticketsRowDetail": "Tickets and how to pay"
   },
   "bottomInfo": {
     "dataProvidedBy": "Data provided by",

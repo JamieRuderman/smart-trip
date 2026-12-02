@@ -20,9 +20,10 @@ export function FareSection({ from, to }: { from: Place; to: Place }) {
         leading={<Ticket className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
         label={
           price === 0
-            ? t("fare.ticketsRowFree")
+            ? t("common.free")
             : t("fare.ticketsRow", { price: formatFarePrice(price, t("common.free")) })
         }
+        detail={t("fare.ticketsRowDetail")}
         onClick={() => navigate({ pathname: TICKETS_PATH, search: location.search })}
       />
     </LinkList>

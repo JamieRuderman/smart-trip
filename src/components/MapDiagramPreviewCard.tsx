@@ -62,12 +62,9 @@ export function MapDiagramPreviewCard() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold bg-smart-train-green text-white rounded-full px-2.5 py-0.5 whitespace-nowrap">
-            {t("mapDiagram.trainsCount", { count: activeCount })}
-          </span>
-          <span className="text-smart-train-green text-lg">→</span>
-        </div>
+        <span className="text-xs font-semibold bg-smart-train-green text-white rounded-full px-2.5 py-0.5 whitespace-nowrap">
+          {t("mapDiagram.trainsCount", { count: activeCount })}
+        </span>
       </button>
     </SectionCard>
   );

@@ -14,6 +14,7 @@ import { BRAND_LINE_COLOR } from "@/data/smartLineLayout";
 import { SectionCard } from "@/components/ui/section-card";
 import { TOKEN } from "./SmartLineDiagram/tokens";
 import { TrainGlyph } from "./SmartLineDiagram/TrainGlyph";
+import { ENDPOINT_DOT_PX, StopDot, TRACK_PX } from "./StopLine";
 import { TimeDisplay } from "./TimeDisplay";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
 import type { TripProgressResult } from "@/hooks/useTripProgress";
@@ -33,9 +34,6 @@ const MILES_PRECISION = 1;
 // beyond the leg, the whole leg in its fare-zone colors, hollow station rings
 // (the rider's two stations enlarged with a filled core) and the map's train
 // marker, whose place on the line shows how far along the trip is.
-const TRACK_PX = 6;
-const STOP_DOT_PX = 12;
-const ENDPOINT_DOT_PX = 16;
 /** Card px per line-map viewBox unit for the train marker. */
 const MARKER_SCALE = 0.68;
 /** Half-size, in map units, of the box holding the marker's halo and pointer. */
@@ -262,37 +260,15 @@ export function TripPositionCard({
               (displayStops.length > 1
                 ? (LEG_SPAN_PCT * i) / (displayStops.length - 1)
                 : 0);
-            const isEndpoint = i === 0 || i === displayStops.length - 1;
-            const color = stationTrackColor(station);
-            const size = isEndpoint ? ENDPOINT_DOT_PX : STOP_DOT_PX;
-            // The map's station geometry (stroke-centered radius + stroke)
-            // scaled so the ring's outer edge is `size` across.
-            const r = isEndpoint ? TOKEN.terminalR : TOKEN.stationR;
-            const unit = size / (2 * r + TOKEN.stationStroke);
             return (
-              <span
+              <StopDot
                 key={station}
-                className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-card"
-                style={{
-                  left: `${pct}%`,
-                  width: size,
-                  height: size,
-                  border: `${TOKEN.stationStroke * unit}px solid ${color}`,
-                }}
+                color={stationTrackColor(station)}
+                endpoint={i === 0 || i === displayStops.length - 1}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card"
+                style={{ left: `${pct}%` }}
                 title={station}
-                aria-hidden="true"
-              >
-                {isEndpoint && (
-                  <span
-                    className="rounded-full"
-                    style={{
-                      width: 2 * r * TOKEN.terminalCoreRatio * unit,
-                      height: 2 * r * TOKEN.terminalCoreRatio * unit,
-                      backgroundColor: color,
-                    }}
-                  />
-                )}
-              </span>
+              />
             );
           })}
           {markerPct != null && (

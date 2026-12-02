@@ -157,12 +157,9 @@ export default function TicketsPage() {
       {answer !== "free" && <TapSteps />}
       {answer === "tap" && <OtherWays />}
 
-      <div className="space-y-2 px-1 text-sm text-muted-foreground">
-        {answer !== "free" && <p>{t("tickets.noCash")}</p>}
-        <ExternalLink href="https://www.sonomamarintrain.org/fares">
-          {t("tickets.moreInfo")}
-        </ExternalLink>
-      </div>
+      {answer !== "free" && (
+        <p className="px-1 text-sm text-muted-foreground">{t("tickets.noCash")}</p>
+      )}
     </InfoPageFrame>
   );
 }

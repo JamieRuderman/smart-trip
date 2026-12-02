@@ -168,31 +168,19 @@ export function FareSection({ from, to }: FareSectionProps) {
                   <p>• {t("fare.transferDiscount")}</p>
                 </>
               )}
-              <p>
-                • {t("fare.paymentOptions")}{" "}
-                <a
-                  href="https://sonomamarintrain.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={linkClass}
-                >
-                  sonomamarintrain.org
-                </a>
-                {viaFerry && (
-                  <>
-                    {" "}
-                    {t("fare.and")}{" "}
-                    <a
-                      href={FERRY_CONSTANTS.FARES_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={linkClass}
-                    >
-                      goldengate.org
-                    </a>
-                  </>
-                )}
-              </p>
+              {viaFerry && (
+                <p>
+                  • {t("fare.ferryPaymentOptions")}{" "}
+                  <a
+                    href={FERRY_CONSTANTS.FARES_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                  >
+                    goldengate.org
+                  </a>
+                </p>
+              )}
             </div>
           </>
         )}

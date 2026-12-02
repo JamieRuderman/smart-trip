@@ -73,8 +73,7 @@
     "faresZoneBased": "Fares are zone-based (${{price}} per zone for adults)",
     "youthSeniorsFree": "Youth (0-18) and seniors (65+) ride the train free",
     "discountsAvailable": "Discounts for disabled / Medicare and low-income riders",
-    "paymentOptions": "For payment options and passes, visit",
-    "and": "and",
+    "ferryPaymentOptions": "For ferry payment options and passes, visit",
     "trainPlusFerry": "Train {{train}} + ferry {{ferry}}",
     "ferryFares": "Prices include the Golden Gate Ferry: ${{adult}} for adults with Clipper (${{ticket}} paper ticket), ${{reduced}} for youth, seniors and riders with disabilities. Kids 4 and under ride free",
     "transferDiscount": "Paying for both with Clipper may earn a transfer discount",
@@ -571,15 +570,13 @@
       "eticketsBody": "Buy a ticket and activate it just before you board, with no tapping. It's the only place to buy the Weekend Day Pass."
     },
     "clipperLink": "Clipper website",
-    "noCash": "The train doesn't take cash.",
-    "moreInfo": "All fares and passes on sonomamarintrain.org"
+    "noCash": "The train doesn't take cash."
   },
   "tips": {
     "title": "Tips",
     "subtitle": "Bikes, pets and on board",
     "bikes": {
       "title": "Bikes and scooters",
-      "link": "SMART bike policy",
       "space": {
         "lead": "Room for 12 bikes per car",
         "body": "First come, first served. One bike or scooter per person."
@@ -617,7 +614,6 @@
     },
     "onBoard": {
       "title": "On board",
-      "link": "SMART rider's guide",
       "restroom": {
         "lead": "Restrooms and outlets",
         "body": "Every train has a restroom, and each group of seats has power outlets."

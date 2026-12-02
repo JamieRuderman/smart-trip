@@ -11,16 +11,22 @@ import {
   ArrowUpDown,
   MapPin,
   CornerDownRight,
-  CornerUpRight,
   Ship,
   LocateFixed,
   Loader2,
 } from "lucide-react";
-import { getAllStations, getStationIndex } from "@/lib/stationUtils";
+import {
+  getAllStations,
+  getStationIndex,
+  stationTrackColor,
+} from "@/lib/stationUtils";
 import { SAN_FRANCISCO, placeStation, type Place } from "@/lib/places";
 import type { Station } from "@/types/smartSchedule";
 import { PillBadge } from "./PillBadge";
+import { TOKEN } from "./SmartLineDiagram/tokens";
+import { StopLineSlice } from "./StopLine";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 
 export type StationSelectorProps = {
   fromStation: Place | "";
@@ -44,21 +50,14 @@ const PlaceSelectItem = ({
   place,
   ferryHint,
   badge,
-  gutterIcon,
   ...props
 }: {
   place: Place;
   /** Subtitle under San Francisco. */
   ferryHint: string;
   badge?: React.ReactNode;
-  gutterIcon?: React.ReactNode;
 } & Omit<React.ComponentProps<typeof SelectItem>, "value">) => (
   <SelectItem value={place} {...props}>
-    {gutterIcon && (
-      <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-        {gutterIcon}
-      </span>
-    )}
     <div className="flex items-center w-full">
       {place === SAN_FRANCISCO ? (
         <span className="flex flex-col">
@@ -88,64 +87,60 @@ export function StationSelector({
   const { t } = useTranslation();
   const places: Place[] = getAllStations();
   const ferryHint = t("header.viaLarkspurFerry");
-  const lineIndex = (place: Place | "") =>
-    place ? getStationIndex(placeStation(place)) : -1;
+  const lastIndex = places.length - 1;
 
   const item = (
     place: Place,
+    selected: Place | "",
     other: Place | "",
     otherLabel: string,
-    otherIcon: React.ReactNode,
-  ) => (
-    <PlaceSelectItem
-      key={place}
-      place={place}
-      ferryHint={ferryHint}
-      role="option"
-      className={place === other ? "text-primary" : ""}
-      gutterIcon={place === other ? otherIcon : undefined}
-      badge={
-        <>
-          {place === other && (
-            <PillBadge label={otherLabel} color="ontime" className="ml-2" />
-          )}
-          {place === closestStation && (
-            <PillBadge
-              label={t("header.nearYou")}
-              color="ontime"
-              className="ml-2"
-            />
-          )}
-        </>
-      }
-    />
-  );
+  ) => {
+    const sf = place === SAN_FRANCISCO;
+    const station = placeStation(place);
+    const index = getStationIndex(station);
+    const endpoint = place === selected || place === other;
+    return (
+      <PlaceSelectItem
+        key={place}
+        place={place}
+        ferryHint={ferryHint}
+        role="option"
+        className={cn("pl-10", place === other && "font-bold")}
+        gutter={
+          <StopLineSlice
+            color={
+              sf && !endpoint ? TOKEN.detailStroke : stationTrackColor(station)
+            }
+            isFirst={sf || index === 0}
+            isLast={sf || index === lastIndex}
+            endpoint={endpoint}
+            halo={place === selected}
+            className="left-0 w-10"
+          />
+        }
+        badge={
+          <>
+            {place === other && (
+              <PillBadge label={otherLabel} color="ontime" className="ml-2" />
+            )}
+            {place === closestStation && (
+              <PillBadge
+                label={t("header.nearYou")}
+                color="ontime"
+                className="ml-2"
+              />
+            )}
+          </>
+        }
+      />
+    );
+  };
 
   const fromItem = (place: Place) =>
-    item(
-      place,
-      toStation,
-      t("header.endStation"),
-      lineIndex(toStation) > lineIndex(fromStation) ? (
-        <CornerDownRight
-          className="mt-1 ml-1 h-3 w-3 flex-shrink-0"
-          style={{ strokeWidth: 3 }}
-        />
-      ) : (
-        <CornerUpRight
-          className="mt-2 ml-1 h-3 w-3 flex-shrink-0"
-          style={{ strokeWidth: 3 }}
-        />
-      ),
-    );
+    item(place, fromStation, toStation, t("header.endStation"));
 
   const toItem = (place: Place) =>
-    item(
-      place,
-      fromStation,
-      t("header.startStation"),
-      <MapPin className="mt-1 ml-1.5 h-5 w-5 mr-1.5 flex-shrink-0" />,
-    );
+    item(place, toStation, fromStation, t("header.startStation"));
 
   return (
     <div className="flex items-center gap-3 mb-2">

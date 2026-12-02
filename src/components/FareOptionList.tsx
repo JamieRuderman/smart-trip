@@ -11,12 +11,12 @@ export function FareOptionList({
   from,
   to,
   onPick,
-  surface = "muted",
+  surface = "tint",
 }: {
   from: Place | "" | null;
   to: Place | "" | null;
   onPick: (fareType: FareType) => void;
-  surface?: "muted" | "card";
+  surface?: "tint" | "card";
 }) {
   const { t } = useTranslation();
   const { preferences, updateSelectedFareType } = useUserPreferences();

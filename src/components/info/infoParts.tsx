@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ExternalLink as ExternalLinkIcon, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
-import { cn } from "@/lib/utils";
+import { cn, insetFocusRing } from "@/lib/utils";
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -26,7 +26,7 @@ export function LinkList({ children }: { children: ReactNode }) {
 }
 
 const rowClass =
-  "flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted active:bg-muted";
 
 export function LinkRow({
   leading,
@@ -43,7 +43,7 @@ export function LinkRow({
   onClick?: () => void;
   className?: string;
 }) {
-  const rowClassName = cn(rowClass, className);
+  const rowClassName = cn(rowClass, insetFocusRing, className);
   const content = (
     <>
       {leading}

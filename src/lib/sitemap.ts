@@ -14,7 +14,9 @@ const pathsByIndex = new Map<number, string>();
 
 /** Remembers which path each history entry holds, so going up can pop back to the parent. */
 export function recordHistoryPath(pathname: string): void {
-  pathsByIndex.set(historyIndex(), pathname);
+  const index = historyIndex();
+  for (const key of pathsByIndex.keys()) if (key > index) pathsByIndex.delete(key);
+  pathsByIndex.set(index, pathname);
 }
 
 /** How many entries back `pathname` sits in this session's history, or null if it isn't below. */

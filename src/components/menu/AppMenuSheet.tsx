@@ -50,7 +50,7 @@ const GROUPS: Item[][] = [
   [
     { path: TICKETS_PATH, labelKey: "menu.tickets", icon: Ticket },
     { path: STATION_LIST_PATH, labelKey: "menu.stations", icon: MapPin },
-    { path: TIPS_PATH, labelKey: "menu.tips", icon: Lightbulb },
+    { path: TIPS_PATH, labelKey: "tips.title", icon: Lightbulb },
   ],
   [
     { path: SUPPORT_PATH, labelKey: "support.title", icon: LifeBuoy },

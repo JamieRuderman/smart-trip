@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bug, Code, Mail, MessageSquare, Shield, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataCredit } from "@/components/DataCredit";
 import { ScheduleFreshnessLabel } from "@/components/ScheduleFreshnessLabel";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
 import { LinkList, LinkRow, TipCard } from "@/components/info/infoParts";
@@ -71,16 +72,7 @@ export default function SupportPage() {
         <h2 className="text-lg font-semibold text-foreground">{t("about.title")}</h2>
         <p className="text-base text-foreground">{t("bottomInfo.communityProject")}</p>
         <p>
-          {t("bottomInfo.dataProvidedBy")}{" "}
-          <a
-            href="https://511.org"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-foreground underline-offset-2 hover:underline"
-          >
-            511.org
-          </a>
-          .
+          <DataCredit />
         </p>
         <ScheduleFreshnessLabel />
         {appVersion && <p>{t("bottomInfo.appVersion", { version: appVersion })}</p>}

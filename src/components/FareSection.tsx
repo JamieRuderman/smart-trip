@@ -13,15 +13,14 @@ export function FareSection({ from, to }: { from: Place; to: Place }) {
   const location = useLocation();
   const price = useRouteFare(from, to);
   if (price == null) return null;
+  const free = t("common.free");
 
   return (
     <ButtonCard onClick={() => navigate({ pathname: TICKETS_PATH, search: location.search })}>
       <Ticket className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
       <span className="min-w-0">
         <span className="block text-base font-medium text-foreground">
-          {price === 0
-            ? t("common.free")
-            : t("fare.ticketsRow", { price: formatFarePrice(price, t("common.free")) })}
+          {price === 0 ? free : t("fare.ticketsRow", { price: formatFarePrice(price, free) })}
         </span>
         <span className="block text-sm text-muted-foreground">{t("fare.ticketsRowDetail")}</span>
       </span>

@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { DataCredit } from "./DataCredit";
 import { ScheduleFreshnessLabel } from "./ScheduleFreshnessLabel";
 import { useTranslation } from "react-i18next";
 import { APP_STORE_URL } from "@/seo/constants";
@@ -31,16 +32,7 @@ export function BottomInfoBar() {
           </a>
         )}
         <p className="mt-3 text-xs">
-          {t("bottomInfo.dataProvidedBy")}{" "}
-          <a
-            href="https://511.org"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-foreground underline-offset-2 hover:underline"
-          >
-            511.org
-          </a>
-          . {t("bottomInfo.communityProject")}
+          <DataCredit /> {t("bottomInfo.communityProject")}
         </p>
         <ScheduleFreshnessLabel className="mt-2" />
         {appVersion && (

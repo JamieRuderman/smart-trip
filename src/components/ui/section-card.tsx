@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, insetFocusRing } from "@/lib/utils";
 
 /**
  * SectionCard wraps Card with the standard page-section layout:
@@ -36,7 +36,8 @@ function ButtonCard({ className, ...props }: React.ButtonHTMLAttributes<HTMLButt
       <button
         type="button"
         className={cn(
-          "flex w-full items-center gap-3 px-5 py-4 md:px-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex w-full items-center gap-3 px-5 py-4 md:px-6 text-left",
+          insetFocusRing,
           className,
         )}
         {...props}

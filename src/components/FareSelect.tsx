@@ -45,7 +45,7 @@ export function FareSelect({ surface = "tint" }: { surface?: "tint" | "card" }) 
           from={fromPlace}
           to={toPlace}
           onPick={() => setOpen(false)}
-          surface={surface === "card" ? "card" : "muted"}
+          surface={surface}
         />
       )}
     </div>

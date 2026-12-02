@@ -1,7 +1,14 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, matchPath, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  matchPath,
+  useLocation,
+  useNavigationType,
+} from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import NativeUiManager from "@/components/NativeUiManager";
@@ -85,6 +92,16 @@ const RoutedApp = () => {
   useEffect(() => {
     recordHistoryPath(location.pathname);
   }, [location.key, location.pathname]);
+
+  // A new page opens at the top; back/forward (POP) is left to the browser's
+  // scroll restoration so returning lands where the rider left off.
+  const navigationType = useNavigationType();
+  const lastPathname = useRef(location.pathname);
+  useLayoutEffect(() => {
+    if (location.pathname === lastPathname.current) return;
+    lastPathname.current = location.pathname;
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [location.pathname, navigationType]);
 
   return (
     <ErrorBoundary resetKeys={[location.pathname]}>

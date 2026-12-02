@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGoUp } from "@/hooks/useTripViewNavigation";
 import { MAP_DIAGRAM_PATH, MAP_PATH } from "@/lib/mapPages";
 
-interface MapHeaderProps {
+export interface MapHeaderProps {
   /** The map this header sits on; its button switches to the other one. */
   view: "line" | "geo";
   /** Live train count. Omit/null for the loading shell so no stale "0 trains"

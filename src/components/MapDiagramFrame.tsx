@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MapHeader } from "./MapHeader";
+import { MapPageFrame } from "./MapPageFrame";
 
 interface MapDiagramFrameProps {
   /** Live train count for the header badge. Omit/null for the loading shell so
@@ -29,21 +29,14 @@ export function MapDiagramFrame({
   children,
 }: MapDiagramFrameProps) {
   return (
-    <div className="relative mx-auto w-full max-w-screen-xl h-screen overflow-hidden bg-background flex flex-col">
-      <MapHeader view="line" trainsCount={trainsCount} />
-
+    <MapPageFrame view="line" trainsCount={trainsCount}>
       {/* Background tap clears the train selection; inner station/train clicks
           stopPropagation so they don't also clear it. pb-safe reserves the iOS
           home-indicator space so the diagram's bottom (ferry label) clears it. */}
-      <div className="relative flex-1 min-h-0">
-        <div
-          className="h-full overflow-auto pb-safe"
-          onClick={onBackground}
-        >
-          {children}
-        </div>
-        {overlay}
+      <div className="h-full overflow-auto pb-safe" onClick={onBackground}>
+        {children}
       </div>
-    </div>
+      {overlay}
+    </MapPageFrame>
   );
 }

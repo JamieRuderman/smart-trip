@@ -1,11 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  Github,
   Info,
+  LifeBuoy,
   Lightbulb,
   MapPin,
-  Settings,
+  Monitor,
+  Moon,
+  Sun,
   Ticket,
   X,
   type LucideIcon,
@@ -13,27 +17,80 @@ import {
 import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
 import { FareSelect } from "@/components/FareSelect";
-import { LinkRow } from "@/components/info/infoParts";
+import { ChoiceGroup, LinkRow } from "@/components/info/infoParts";
+import { useTheme, type Theme } from "@/components/theme-context";
 import {
   ABOUT_PATH,
-  SETTINGS_PATH,
+  FEEDBACK_ISSUES_URL,
   STATION_LIST_PATH,
+  SUPPORT_PATH,
   TICKETS_PATH,
   TIPS_PATH,
 } from "@/lib/infoPages";
+import {
+  currentLanguageChoice,
+  setLanguageChoice,
+  type LanguageChoice,
+} from "@/lib/languagePreference";
 import {
   isMenuOpen,
   searchWithMenu,
   type MenuHistoryState,
 } from "./useAppMenu";
 
-const ITEMS: { path: string; labelKey: string; icon: LucideIcon }[] = [
-  { path: TICKETS_PATH, labelKey: "menu.tickets", icon: Ticket },
-  { path: STATION_LIST_PATH, labelKey: "menu.stations", icon: MapPin },
-  { path: TIPS_PATH, labelKey: "menu.tips", icon: Lightbulb },
-  { path: SETTINGS_PATH, labelKey: "menu.settings", icon: Settings },
-  { path: ABOUT_PATH, labelKey: "menu.about", icon: Info },
+interface Item {
+  labelKey: string;
+  icon: LucideIcon;
+  path?: string;
+  href?: string;
+}
+
+const GROUPS: Item[][] = [
+  [
+    { path: TICKETS_PATH, labelKey: "menu.tickets", icon: Ticket },
+    { path: STATION_LIST_PATH, labelKey: "menu.stations", icon: MapPin },
+    { path: TIPS_PATH, labelKey: "menu.tips", icon: Lightbulb },
+  ],
+  [
+    { path: SUPPORT_PATH, labelKey: "support.title", icon: LifeBuoy },
+    { href: FEEDBACK_ISSUES_URL, labelKey: "support.suggest", icon: Github },
+    { path: ABOUT_PATH, labelKey: "menu.about", icon: Info },
+  ],
 ];
+
+function Preferences() {
+  const { t, i18n } = useTranslation();
+  const { theme, setTheme } = useTheme();
+  const [language, setLanguage] = useState(() => currentLanguageChoice(i18n));
+
+  return (
+    <div className="mt-6 space-y-5">
+      <ChoiceGroup<LanguageChoice>
+        label={t("settings.language")}
+        value={language}
+        onChange={(choice) => {
+          setLanguage(choice);
+          void setLanguageChoice(i18n, choice);
+        }}
+        choices={[
+          { value: "system", label: t("language.system") },
+          { value: "en", label: t("language.english") },
+          { value: "es", label: t("language.spanish") },
+        ]}
+      />
+      <ChoiceGroup<Theme>
+        label={t("settings.theme")}
+        value={theme}
+        onChange={setTheme}
+        choices={[
+          { value: "system", label: t("theme.system"), icon: Monitor },
+          { value: "light", label: t("theme.light"), icon: Sun },
+          { value: "dark", label: t("theme.dark"), icon: Moon },
+        ]}
+      />
+    </div>
+  );
+}
 
 /** The home screen menu, open while the URL has `?menu`. */
 export function AppMenuSheet() {
@@ -91,21 +148,28 @@ export function AppMenuSheet() {
             <X />
           </Button>
         </div>
-        <ul className="mt-3 -mx-5 divide-y divide-border border-y border-border">
-          {ITEMS.map(({ path, labelKey, icon: Icon }) => (
-            <LinkRow
-              key={path}
-              onClick={() => openPage(path)}
-              leading={
-                <Icon
-                  className="h-5 w-5 text-primary shrink-0"
-                  aria-hidden="true"
-                />
-              }
-              label={t(labelKey)}
-            />
-          ))}
-        </ul>
+        {GROUPS.map((items, index) => (
+          <ul
+            key={index}
+            className="mt-3 -mx-5 divide-y divide-border border-y border-border"
+          >
+            {items.map(({ path, href, labelKey, icon: Icon }) => (
+              <LinkRow
+                key={labelKey}
+                href={href}
+                onClick={path ? () => openPage(path) : undefined}
+                leading={
+                  <Icon
+                    className="h-5 w-5 text-primary shrink-0"
+                    aria-hidden="true"
+                  />
+                }
+                label={t(labelKey)}
+              />
+            ))}
+          </ul>
+        ))}
+        <Preferences />
       </div>
     </AppSheet>
   );

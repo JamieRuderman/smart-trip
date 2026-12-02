@@ -529,9 +529,8 @@
     "title": "Menú",
     "close": "Cerrar menú",
     "tickets": "Boletos",
-    "tips": "Consejos para viajar",
+    "tips": "Consejos",
     "stations": "Estaciones",
-    "settings": "Ajustes",
     "about": "Acerca de"
   },
   "tickets": {
@@ -577,7 +576,7 @@
     "moreInfo": "Todas las tarifas y pases en sonomamarintrain.org"
   },
   "tips": {
-    "title": "Consejos para viajar",
+    "title": "Consejos",
     "subtitle": "Bicis, mascotas y a bordo",
     "bikes": {
       "title": "Bicicletas y scooters",
@@ -650,7 +649,6 @@
     }
   },
   "settings": {
-    "title": "Ajustes",
     "language": "Idioma",
     "theme": "Tema"
   },

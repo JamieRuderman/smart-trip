@@ -529,9 +529,8 @@
     "title": "Menu",
     "close": "Close menu",
     "tickets": "Tickets",
-    "tips": "Riding tips",
+    "tips": "Tips",
     "stations": "Stations",
-    "settings": "Settings",
     "about": "About"
   },
   "tickets": {
@@ -577,7 +576,7 @@
     "moreInfo": "All fares and passes on sonomamarintrain.org"
   },
   "tips": {
-    "title": "Riding tips",
+    "title": "Tips",
     "subtitle": "Bikes, pets and on board",
     "bikes": {
       "title": "Bikes and scooters",
@@ -650,7 +649,6 @@
     }
   },
   "settings": {
-    "title": "Settings",
     "language": "Language",
     "theme": "Theme"
   },

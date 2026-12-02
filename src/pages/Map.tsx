@@ -12,7 +12,6 @@ import {
 } from "@/lib/mapConstants";
 import { STATION_COORDINATES } from "@/data/stations";
 import { useMapTrains, type MapTrain } from "@/hooks/useMapTrains";
-import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { MapLiveDataChip } from "@/components/MapLiveDataChip";
 import { MapPageFrame } from "@/components/MapPageFrame";
@@ -68,7 +67,6 @@ export default function Map() {
 function MapContents() {
   const { theme } = useTheme();
   const { trains, lastUpdated, isUpstreamDown } = useMapTrains();
-  const isOnline = useOnlineStatus();
   const { lat: userLat, lng: userLng } = useGeolocation({
     watch: true,
     autoRequestOnNative: true,
@@ -351,15 +349,10 @@ function MapContents() {
           over to the map. Only renders when we have a feed timestamp. */}
       <MapLiveDataChip lastUpdated={lastUpdated} isUpstreamDown={isUpstreamDown} />
 
-      {/* Offline banner overlay — only renders when offline */}
-      {!isOnline && (
-        <div
-          className="absolute left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-1.5rem)] px-3"
-          style={{ top: 52 }}
-        >
-          <OfflineBanner className="shadow-md" />
-        </div>
-      )}
+      <OfflineBanner
+        onMap
+        className="absolute left-1/2 top-[52px] -translate-x-1/2"
+      />
     </MapPageFrame>
   );
 }

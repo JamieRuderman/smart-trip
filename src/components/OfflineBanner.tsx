@@ -10,7 +10,14 @@ import { cn } from "@/lib/utils";
  * Sits at the top of the main content (above service alerts) so it can't be
  * scrolled past — once the network returns the banner disappears on its own.
  */
-export function OfflineBanner({ className }: { className?: string }) {
+export function OfflineBanner({
+  onMap = false,
+  className,
+}: {
+  /** Narrower, shadowed card for the map pages, below the header. */
+  onMap?: boolean;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const isOnline = useOnlineStatus();
 
@@ -22,6 +29,7 @@ export function OfflineBanner({ className }: { className?: string }) {
       aria-live="polite"
       className={cn(
         "flex items-start gap-2.5 bg-muted px-5 py-4 md:px-6 text-sm",
+        onMap && "w-[calc(100%-1.5rem)] max-w-md shadow-md",
         className,
       )}
     >

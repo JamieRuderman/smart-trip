@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { MapPageFrame } from "./MapPageFrame";
 import { OfflineBanner } from "./OfflineBanner";
 
@@ -30,18 +29,12 @@ export function MapDiagramFrame({
   overlay,
   children,
 }: MapDiagramFrameProps) {
-  const isOnline = useOnlineStatus();
-
   return (
     <MapPageFrame view="line" trainsCount={trainsCount}>
       <div className="flex h-full flex-col">
         {/* In flow above the diagram, not floating over it: the diagram fits
             to the viewport, so an overlay would cover Windsor and the top stations. */}
-        {!isOnline && (
-          <div className="mx-auto w-[calc(100%-1.5rem)] max-w-md shrink-0 px-3 pt-3">
-            <OfflineBanner className="shadow-md" />
-          </div>
-        )}
+        <OfflineBanner onMap className="mt-3 shrink-0" />
         {/* Background tap clears the train selection; inner station/train clicks
             stopPropagation so they don't also clear it. pb-safe reserves the iOS
             home-indicator space so the diagram's bottom (ferry label) clears it. */}

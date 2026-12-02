@@ -15,14 +15,18 @@ import {
   LocateFixed,
   Loader2,
 } from "lucide-react";
-import { getAllStations, stationTrackColor } from "@/lib/stationUtils";
-import { FERRY_CONSTANTS } from "@/lib/fareConstants";
-import { SAN_FRANCISCO, type Place } from "@/lib/places";
+import {
+  getAllStations,
+  getStationIndex,
+  stationTrackColor,
+} from "@/lib/stationUtils";
+import { SAN_FRANCISCO, placeStation, type Place } from "@/lib/places";
 import type { Station } from "@/types/smartSchedule";
 import { PillBadge } from "./PillBadge";
 import { TOKEN } from "./SmartLineDiagram/tokens";
-import { StopDot, StopLineSlice } from "./StopLine";
+import { StopLineSlice } from "./StopLine";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 
 export type StationSelectorProps = {
   fromStation: Place | "";
@@ -91,38 +95,28 @@ export function StationSelector({
     other: Place | "",
     otherLabel: string,
   ) => {
-    const index = places.indexOf(place);
+    const sf = place === SAN_FRANCISCO;
+    const station = placeStation(place);
+    const index = getStationIndex(station);
     const endpoint = place === selected || place === other;
-    const halo = place === selected;
     return (
       <PlaceSelectItem
         key={place}
         place={place}
         ferryHint={ferryHint}
         role="option"
-        className={place === other ? "text-primary" : ""}
+        className={cn("pl-10", place === other && "text-primary")}
         gutter={
-          place === SAN_FRANCISCO ? (
-            <StopDot
-              color={
-                endpoint
-                  ? stationTrackColor(FERRY_CONSTANTS.FERRY_STATION)
-                  : TOKEN.detailStroke
-              }
-              endpoint={endpoint}
-              halo={halo}
-              className="absolute left-4 top-1/2 -translate-x-1/2 -translate-y-1/2"
-            />
-          ) : (
-            <StopLineSlice
-              color={stationTrackColor(place)}
-              isFirst={index === 0}
-              isLast={index === lastIndex}
-              endpoint={endpoint}
-              halo={halo}
-              className="left-0 w-8"
-            />
-          )
+          <StopLineSlice
+            color={
+              sf && !endpoint ? TOKEN.detailStroke : stationTrackColor(station)
+            }
+            isFirst={sf || index === 0}
+            isLast={sf || index === lastIndex}
+            endpoint={endpoint}
+            halo={place === selected}
+            className="left-0 w-10"
+          />
         }
         badge={
           <>

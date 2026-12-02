@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { TOKEN } from "./SmartLineDiagram/tokens";
 
 export const TRACK_PX = 6;
-export const STOP_DOT_PX = 12;
+const STOP_DOT_PX = 12;
 export const ENDPOINT_DOT_PX = 16;
 
 /** The train marker's halo-to-ring ratio, so a highlighted stop glows like it. */

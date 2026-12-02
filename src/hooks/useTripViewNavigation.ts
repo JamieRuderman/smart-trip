@@ -14,7 +14,7 @@ import { SAN_FRANCISCO } from "@/lib/places";
 import stations from "@/data/stations";
 import type { MapTrain } from "@/hooks/useMapTrains";
 import { hasInAppHistory, TRIP_VIEW_PATH } from "@/lib/tripView";
-import { parentPath, stepsUp } from "@/lib/sitemap";
+import { upTarget } from "@/lib/sitemap";
 
 /** Open the trip page — My Trip, or `preview`'s train — keeping the current
  *  query params (the selected leg) like the other in-app links. The train goes
@@ -51,9 +51,9 @@ export function useGoUp(): () => void {
   const navigate = useNavigate();
   const location = useLocation();
   return useCallback(() => {
-    const steps = stepsUp(location.pathname);
+    const { path, steps } = upTarget(location.pathname);
     if (steps != null) navigate(-steps);
-    else navigate({ pathname: parentPath(location.pathname), search: location.search }, { replace: true });
+    else navigate({ pathname: path, search: location.search }, { replace: true });
   }, [navigate, location.pathname, location.search]);
 }
 

@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, GitCommitVertical, Hand, Map as MapIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useGoUp } from "@/hooks/useTripViewNavigation";
+import { MAP_DIAGRAM_PATH, MAP_PATH } from "@/lib/mapPages";
 
 interface MapHeaderProps {
   /** The map this header sits on; its button switches to the other one. */
@@ -23,7 +24,7 @@ export function MapHeader({ view, trainsCount = null, onTrainsCountClick }: MapH
 
   const switchView = () =>
     navigate(
-      { pathname: view === "line" ? "/map" : "/map-diagram", search: location.search },
+      { pathname: view === "line" ? MAP_PATH : MAP_DIAGRAM_PATH, search: location.search },
       { replace: true },
     );
 

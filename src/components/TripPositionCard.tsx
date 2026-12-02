@@ -21,6 +21,7 @@ import type { TripProgressResult } from "@/hooks/useTripProgress";
 import type { TripDetailModel } from "@/hooks/useTripDetailModel";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import type { Station } from "@/types/smartSchedule";
+import { MAP_DIAGRAM_PATH } from "@/lib/mapPages";
 
 /** Width (% of the track) of the lead-in before the origin — where a train
  *  that hasn't reached the rider's station yet is drawn. */
@@ -351,7 +352,7 @@ export function TripPositionCard({
       <button
         type="button"
         onClick={() =>
-          navigate({ pathname: "/map-diagram", search: location.search })
+          navigate({ pathname: MAP_DIAGRAM_PATH, search: location.search })
         }
         onPointerEnter={warmMapDiagram}
         onFocus={warmMapDiagram}

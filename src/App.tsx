@@ -45,6 +45,7 @@ import {
 // schedule-only users never pay that cost. The home screen preloads these
 // chunks while idle — see lazyPages / MapDiagramPreviewCard.
 import { Map, MapDiagram, PlacePage } from "./pages/lazyPages";
+import { MAP_DIAGRAM_PATH, MAP_PATH } from "./lib/mapPages";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -73,7 +74,7 @@ const RoutedApp = () => {
   // for /es/ — keep the links as a way into the site.)
   useEffect(() => {
     const onAppOnlyRoute =
-      location.pathname.startsWith("/map") ||
+      location.pathname.startsWith(MAP_PATH) ||
       matchPath(PLACE_PATH, location.pathname) != null ||
       INFO_PAGE_PATHS.includes(location.pathname.replace(/\/+$/, "")) ||
       location.pathname === TRIP_VIEW_PATH ||
@@ -117,12 +118,12 @@ const RoutedApp = () => {
             <Route path={STATION_LIST_PATH} element={<StationListPage />} />
             <Route path={SUPPORT_PATH} element={<SupportPage />} />
             <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
-            <Route path="/map" element={<Map />} />
+            <Route path={MAP_PATH} element={<Map />} />
             {/* Per-route fallback: the line-diagram frame (green bar + blank
                 container) renders instantly while the code chunk loads, so the
                 page shell appears the moment you navigate. */}
             <Route
-              path="/map-diagram"
+              path={MAP_DIAGRAM_PATH}
               element={
                 <Suspense fallback={<MapDiagramFrame />}>
                   <MapDiagram />

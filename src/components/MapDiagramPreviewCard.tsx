@@ -6,6 +6,7 @@ import { ButtonCard } from "@/components/ui/section-card";
 import { useVehiclePositions } from "@/hooks/useVehiclePositions";
 import { useTripUpdates } from "@/hooks/useTripUpdates";
 import { warmMapDiagram } from "@/pages/lazyPages";
+import { MAP_DIAGRAM_PATH } from "@/lib/mapPages";
 
 export function MapDiagramPreviewCard() {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ export function MapDiagramPreviewCard() {
   return (
     <ButtonCard
       onClick={() =>
-        navigate({ pathname: "/map-diagram", search: location.search })
+        navigate({ pathname: MAP_DIAGRAM_PATH, search: location.search })
       }
       // Backstop the idle preload: warm the chunk the moment the user shows
       // intent, covering a tap that lands before requestIdleCallback fired.

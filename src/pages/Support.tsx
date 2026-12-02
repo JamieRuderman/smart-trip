@@ -34,7 +34,7 @@ export default function SupportPage() {
         )}
         <LinkRow
           leading={<RowIcon icon={Github} />}
-          label={t("support.suggest")}
+          label={t("support.suggestGithub")}
           href={FEEDBACK_ISSUES_URL}
         />
       </LinkList>

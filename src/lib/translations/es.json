@@ -688,7 +688,8 @@
     "title": "Soporte",
     "subtitle": "Pide ayuda o dinos qué mejorar",
     "email": "Escribe a {{email}}",
-    "suggest": "Sugiere una función o reporta un error",
+    "suggest": "Comentarios",
+    "suggestGithub": "Comentarios en GitHub",
     "report": {
       "title": "Al reportar un problema, incluye",
       "device": "Tu teléfono o navegador, y su versión",

@@ -688,7 +688,8 @@
     "title": "Support",
     "subtitle": "Get help or tell us what to improve",
     "email": "Email {{email}}",
-    "suggest": "Suggest a feature or report a bug",
+    "suggest": "Feedback",
+    "suggestGithub": "Feedback on GitHub",
     "report": {
       "title": "When reporting a problem, include",
       "device": "Your phone or browser, and its version",

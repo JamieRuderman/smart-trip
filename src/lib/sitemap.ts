@@ -1,7 +1,7 @@
 import { matchPath } from "react-router-dom";
 import { PRIVACY_PATH, STATION_LIST_PATH, SUPPORT_PATH } from "@/lib/infoPages";
 import { PLACE_PATH } from "@/lib/places";
-import { historyIndex } from "@/lib/tripView";
+import { historyIndex, TRIP_VIEW_PATH } from "@/lib/tripView";
 
 /** The page a sub page's back button goes up to. Anything not listed sits under home. */
 export function parentPath(pathname: string): string {
@@ -9,6 +9,9 @@ export function parentPath(pathname: string): string {
   if (matchPath(PLACE_PATH, pathname)) return STATION_LIST_PATH;
   return "/";
 }
+
+/** Pages that send riders off to related pages and should get them back: a trip and the maps. */
+const OPENER_PATHS = [TRIP_VIEW_PATH, "/map", "/map-diagram"];
 
 // Session storage, like history.state's idx, survives a reload; module memory alone didn't.
 const STORAGE_KEY = "history-paths";
@@ -42,4 +45,14 @@ export function stepsBackTo(pathname: string): number | null {
     if (pathsByIndex.get(index) === pathname) return current - index;
   }
   return null;
+}
+
+/**
+ * How many entries back going up from `pathname` should pop: to the trip or map page
+ * just below that opened it, else to its sitemap parent. Null means the parent isn't in history.
+ */
+export function stepsUp(pathname: string): number | null {
+  const opener = pathsByIndex.get(historyIndex() - 1);
+  if (opener && opener !== pathname && OPENER_PATHS.some((path) => matchPath(path, opener))) return 1;
+  return stepsBackTo(parentPath(pathname));
 }

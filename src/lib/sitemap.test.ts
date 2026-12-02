@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { parentPath, recordHistoryPath, stepsBackTo } from "./sitemap";
+import { parentPath, recordHistoryPath, stepsBackTo, stepsUp } from "./sitemap";
 
 describe("parentPath", () => {
   it("puts station pages under the station list", () => {
@@ -41,5 +41,43 @@ describe("stepsBackTo", () => {
     visit(1, "/tickets");
     visit(2, "/privacy-policy");
     expect(stepsBackTo("/help")).toBeNull();
+  });
+});
+
+describe("stepsUp", () => {
+  const visit = (idx: number, pathname: string) => {
+    window.history.replaceState({ idx }, "");
+    recordHistoryPath(pathname);
+  };
+
+  it("goes back to the trip that opened a station or map", () => {
+    visit(0, "/");
+    visit(1, "/trip");
+    visit(2, "/station/Cotati");
+    expect(stepsUp("/station/Cotati")).toBe(1);
+    visit(2, "/map-diagram");
+    expect(stepsUp("/map-diagram")).toBe(1);
+  });
+
+  it("goes back to the map that opened a station", () => {
+    visit(0, "/");
+    visit(1, "/map");
+    visit(2, "/station/Windsor");
+    expect(stepsUp("/station/Windsor")).toBe(1);
+  });
+
+  it("goes up the sitemap when not opened from a trip or map", () => {
+    visit(0, "/");
+    visit(1, "/station");
+    visit(2, "/station/Cotati");
+    expect(stepsUp("/station/Cotati")).toBe(1);
+    visit(1, "/tickets");
+    visit(2, "/station/Cotati");
+    expect(stepsUp("/station/Cotati")).toBeNull();
+  });
+
+  it("falls back to the sitemap without history below", () => {
+    visit(0, "/station/Cotati");
+    expect(stepsUp("/station/Cotati")).toBeNull();
   });
 });

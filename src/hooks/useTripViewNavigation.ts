@@ -14,7 +14,7 @@ import { SAN_FRANCISCO } from "@/lib/places";
 import stations from "@/data/stations";
 import type { MapTrain } from "@/hooks/useMapTrains";
 import { hasInAppHistory, TRIP_VIEW_PATH } from "@/lib/tripView";
-import { parentPath, stepsBackTo } from "@/lib/sitemap";
+import { parentPath, stepsUp } from "@/lib/sitemap";
 
 /** Open the trip page — My Trip, or `preview`'s train — keeping the current
  *  query params (the selected leg) like the other in-app links. The train goes
@@ -44,17 +44,16 @@ export function useOpenTripView(): (
 }
 
 /**
- * Go up to the page's parent in the sitemap: pop back to the parent's entry when
- * it's in the history below, else replace this entry so system Back doesn't bounce.
+ * Go up: back to the trip or map page that opened this one, else to the sitemap parent.
+ * Pops when that page is in the history below, else replaces this entry so system Back doesn't bounce.
  */
 export function useGoUp(): () => void {
   const navigate = useNavigate();
   const location = useLocation();
   return useCallback(() => {
-    const parent = parentPath(location.pathname);
-    const steps = stepsBackTo(parent);
+    const steps = stepsUp(location.pathname);
     if (steps != null) navigate(-steps);
-    else navigate({ pathname: parent, search: location.search }, { replace: true });
+    else navigate({ pathname: parentPath(location.pathname), search: location.search }, { replace: true });
   }, [navigate, location.pathname, location.search]);
 }
 

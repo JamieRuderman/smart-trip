@@ -11,8 +11,6 @@
  * them here.
  */
 
-import type { Station } from "@/types/smartSchedule";
-
 export const FONT_FAMILY = "Inter, sans-serif";
 
 export const TOKEN = {
@@ -109,8 +107,3 @@ export const TRAIN_COLORS = {
 /** Re-render cadence for schedule-driven train motion. 1s keeps station-to-
  *  station segments (several minutes) visually smooth. */
 export const MOTION_TICK_MS = 1000;
-
-/** Labels too long for one line are split into two stacked tspans. */
-export const MULTILINE_LABELS: Partial<Record<Station, [string, string]>> = {
-  "Sonoma County Airport": ["Sonoma County", "Airport"],
-};

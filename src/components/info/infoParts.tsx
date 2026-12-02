@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronRight, ExternalLink as ExternalLinkIcon, type LucideIcon } from "lucide-react";
+import { ExternalLink as ExternalLinkIcon, type LucideIcon } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function LinkList({ children }: { children: ReactNode }) {
 }
 
 const rowClass =
-  "flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-muted transition-colors";
+  "flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 export function LinkRow({
   leading,
@@ -54,7 +54,6 @@ export function LinkRow({
         {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
       </span>
       {trailing}
-      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
     </>
   );
   return (

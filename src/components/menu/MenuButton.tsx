@@ -11,15 +11,15 @@ export function MenuButton({ className }: { className?: string }) {
   return (
     <Button
       variant="ghost"
-      size="icon"
       onClick={openMenu}
+      aria-haspopup="dialog"
       className={cn(
-        "rounded-full text-white hover:bg-white/15 hover:text-white active:bg-white/25 [&_svg]:size-6",
+        "h-11 shrink-0 gap-2 rounded-full bg-white/15 px-4 text-base font-semibold text-white hover:bg-white/25 hover:text-white active:bg-white/30 [&_svg]:size-5",
         className,
       )}
-      aria-label={t("menu.open")}
     >
       <Menu aria-hidden="true" />
+      {t("menu.title")}
     </Button>
   );
 }

@@ -51,14 +51,14 @@ export const StickyHeader = memo(function StickyHeader({
           maxHeight={headerHeights.logo}
           className="w-full max-w-4xl"
         >
-          <div className="relative flex justify-center">
+          <div className="flex h-full items-center justify-between gap-3">
             <img
               src={smartLogo}
               alt="Sonoma-Marin Area Rail Transit Logo"
-              className="h-auto w-64 sm:w-96 max-w-full mb-3"
+              className="h-[calc(100%-12px)] min-w-0 object-contain object-left"
             />
             <h1 className="sr-only">SMART Train Schedule Application</h1>
-            <MenuButton className="absolute right-0 top-0" />
+            <MenuButton />
           </div>
         </ShrinkingContainer>
       </header>

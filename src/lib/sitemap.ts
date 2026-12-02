@@ -2,6 +2,7 @@ import { matchPath } from "react-router-dom";
 import { PRIVACY_PATH, STATION_LIST_PATH, SUPPORT_PATH } from "@/lib/infoPages";
 import { PLACE_PATH } from "@/lib/places";
 import { MAP_DIAGRAM_PATH, MAP_PATH } from "@/lib/mapPages";
+import { SHARED_TRIP_PATH } from "@/lib/sharedTrip";
 import { historyIndex, TRIP_VIEW_PATH } from "@/lib/tripView";
 
 /** The page a sub page's back button goes up to. Anything not listed sits under home. */
@@ -12,7 +13,7 @@ export function parentPath(pathname: string): string {
 }
 
 /** Pages that get riders back from the pages they open, ahead of the sitemap parent. */
-const OPENER_PATHS = [TRIP_VIEW_PATH, MAP_PATH, MAP_DIAGRAM_PATH];
+const OPENER_PATHS = [TRIP_VIEW_PATH, SHARED_TRIP_PATH, MAP_PATH, MAP_DIAGRAM_PATH];
 
 // Session storage, like history.state's idx, survives a reload; module memory alone didn't.
 const STORAGE_KEY = "history-paths";

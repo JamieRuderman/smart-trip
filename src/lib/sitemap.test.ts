@@ -33,6 +33,12 @@ describe("upTarget", () => {
     expect(upTarget("/map-diagram")).toEqual({ path: "/trip", steps: 1 });
   });
 
+  it("goes back to the shared trip that opened the line map", () => {
+    visit(0, "/share/trip");
+    visit(1, "/map-diagram");
+    expect(upTarget("/map-diagram")).toEqual({ path: "/share/trip", steps: 1 });
+  });
+
   it("goes back to the map that opened a station", () => {
     visit(0, "/");
     visit(1, "/map");

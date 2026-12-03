@@ -504,13 +504,10 @@
       "larkspurLink": "Horario de la estación SMART de Larkspur"
     }
   },
-  "androidBeta": {
-    "testerTitle": "Estás probando SMART trip para Android",
-    "testerBody": "Gracias por ayudar. Cuéntanos qué funciona, qué es confuso y qué falla. Cada comentario nos ayuda a publicar la app en Google Play.",
-    "recruitTitle": "Ayuda a probar SMART trip para Android",
-    "recruitBody": "Obtén la app de Android antes que nadie y ayúdanos a publicarla en Google Play. No necesitas viajar en tren para probarla.",
-    "sendFeedback": "Enviar comentarios",
-    "joinBeta": "Únete a la beta de Android",
+  "googlePlay": {
+    "title": "SMART trip ya está en Google Play",
+    "body": "Descarga la app gratis para Android y pon alarmas de salida y para bajar del tren.",
+    "getIt": "Disponible en Google Play",
     "dismiss": "Descartar"
   },
   "menu": {

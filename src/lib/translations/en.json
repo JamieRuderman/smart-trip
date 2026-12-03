@@ -504,13 +504,10 @@
       "larkspurLink": "Larkspur SMART station schedule"
     }
   },
-  "androidBeta": {
-    "testerTitle": "You're testing SMART trip for Android",
-    "testerBody": "Thanks for helping. Tell us what works, what's confusing and what's broken. Every report helps get the app onto Google Play.",
-    "recruitTitle": "Help test SMART trip for Android",
-    "recruitBody": "Get the Android app early and help us get it onto Google Play. You don't need to ride a train to test it.",
-    "sendFeedback": "Send feedback",
-    "joinBeta": "Join the Android beta",
+  "googlePlay": {
+    "title": "SMART trip is on Google Play",
+    "body": "Get the free Android app to set leave and exit alarms for your trip.",
+    "getIt": "Get it on Google Play",
     "dismiss": "Dismiss"
   },
   "menu": {

@@ -4,12 +4,12 @@ import { Smartphone, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TintedCard } from "@/components/ui/section-card";
 import { PLAY_STORE_URL } from "@/seo/constants";
-import { storePlatform } from "@/lib/storePlatform";
+import { browserStorePlatform } from "@/lib/storePlatform";
 
 const DISMISS_KEY = "smart-train-google-play-dismissed";
 
 function isAndroidBrowser(): boolean {
-  return !Capacitor.isNativePlatform() && storePlatform(navigator.userAgent) === "android";
+  return !Capacitor.isNativePlatform() && browserStorePlatform() === "android";
 }
 
 function isDismissed(): boolean {

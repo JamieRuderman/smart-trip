@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { storePlatform } from "@/lib/storePlatform";
+import { browserStorePlatform } from "@/lib/storePlatform";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/seo/constants";
 
 const BADGES = [
@@ -9,7 +9,7 @@ const BADGES = [
 
 export function StoreBadges() {
   const { t } = useTranslation();
-  const platform = storePlatform(navigator.userAgent);
+  const platform = browserStorePlatform();
 
   return (
     <div className="flex flex-wrap items-center gap-3">

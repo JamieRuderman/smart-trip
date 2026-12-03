@@ -21,6 +21,13 @@ describe("storePlatform", () => {
     ).toBe("android");
   });
 
+  it("treats iPadOS desktop-mode Safari as iOS but a Mac as desktop", () => {
+    const macUa =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15";
+    expect(storePlatform(macUa, 5)).toBe("ios");
+    expect(storePlatform(macUa, 0)).toBe("desktop");
+  });
+
   it("treats Mac and Windows browsers as desktop", () => {
     expect(
       storePlatform(

@@ -1,4 +1,4 @@
-export type StorePlatform = "ios" | "android" | "desktop";
+type StorePlatform = "ios" | "android" | "desktop";
 
 export const IOS_UA = /iPhone|iPod|iPad/i;
 export const ANDROID_UA = /Android/i;

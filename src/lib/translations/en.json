@@ -376,8 +376,7 @@
       },
       "android": {
         "title": "Get the SMART trip Android app",
-        "subtitle": "Live departures, trip planning, and service alerts on your Android phone.",
-        "googlePlay": "Get it on Google Play"
+        "subtitle": "Live departures, trip planning, and service alerts on your Android phone."
       },
       "desktop": {
         "title": "Open the live map and schedule",

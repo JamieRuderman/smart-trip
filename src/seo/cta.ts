@@ -64,20 +64,19 @@ export function renderCta({ lang, webappQuery, position }: CtaProps): string {
   // guidelines (the Play PNG only has its transparent padding trimmed). The
   // gap-3 between badges keeps their required clear space. Both stores ship
   // English badges globally, so Spanish pages use them too.
-  const badgeLinkClass =
-    "inline-flex items-center gap-3 hover:opacity-90 transition no-underline";
+  const badgeLinkClass = "inline-block hover:opacity-90 transition no-underline";
   const badgeRowClass = "flex flex-wrap items-center gap-3";
   const appsLabelClass = "mt-6 mb-3 text-sm text-muted-foreground";
   const appIconClass = "h-11 w-11 rounded-[10px] block";
   const badgeImgClass = "h-[44px] w-auto block";
 
-  const appStoreBadge = `<a class="${badgeLinkClass}" href="${escapeHtml(APP_STORE_URL)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(t("seo.cta.ios.appStore"))}">
-      <img src="/badges/app-store-en.svg" alt="${escapeHtml(t("seo.cta.ios.appStore"))}" class="${badgeImgClass}" width="132" height="44" />
+  const appStoreBadge = `<a class="${badgeLinkClass}" href="${escapeHtml(APP_STORE_URL)}" target="_blank" rel="noopener noreferrer">
+      <img src="/badges/app-store-en.svg" alt="${escapeHtml(t("seo.cta.ios.appStore"))}" class="${badgeImgClass}" width="132" height="44" loading="lazy" />
     </a>`;
-  const googlePlayBadge = `<a class="${badgeLinkClass}" href="${escapeHtml(PLAY_STORE_URL)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(t("seo.cta.android.googlePlay"))}">
-      <img src="/badges/google-play-en.png" alt="${escapeHtml(t("seo.cta.android.googlePlay"))}" class="${badgeImgClass}" width="148" height="44" />
+  const googlePlayBadge = `<a class="${badgeLinkClass}" href="${escapeHtml(PLAY_STORE_URL)}" target="_blank" rel="noopener noreferrer">
+      <img src="/badges/google-play-en.png" alt="${escapeHtml(t("googlePlay.getIt"))}" class="${badgeImgClass}" width="148" height="44" loading="lazy" />
     </a>`;
-  const appIcon = `<img src="/apple-touch-icon.png" alt="" class="${appIconClass}" width="44" height="44" />`;
+  const appIcon = `<img src="/apple-touch-icon.png" alt="" class="${appIconClass}" width="44" height="44" loading="lazy" />`;
 
   return `<aside class="${blockClass}" data-cta-position="${position}" aria-label="${escapeHtml(t("seo.cta.aria"))}">
   <div data-cta="ios" hidden>

@@ -368,16 +368,22 @@
       "lastUpdated": "Schedule data updated {{date}}."
     },
     "cta": {
-      "aria": "Get the SMART train iOS app or open the live web app",
+      "aria": "Get the SMART trip app or open the live web app",
       "ios": {
         "title": "Get the SMART trip iOS app",
         "subtitle": "Live departures, trip planning, and service alerts on your iPhone.",
         "appStore": "Download on the App Store"
       },
+      "android": {
+        "title": "Get the SMART trip Android app",
+        "subtitle": "Live departures, trip planning, and service alerts on your Android phone.",
+        "googlePlay": "Get it on Google Play"
+      },
       "desktop": {
         "title": "Open the live map and schedule",
         "subtitle": "See where every train is right now and plan your next trip.",
-        "button": "Launch SMART trip"
+        "button": "Launch SMART trip",
+        "apps": "Also on iPhone and Android"
       }
     },
     "station": {

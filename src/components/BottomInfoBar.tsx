@@ -2,7 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { DataCredit } from "./DataCredit";
 import { ScheduleFreshnessLabel } from "./ScheduleFreshnessLabel";
 import { useTranslation } from "react-i18next";
-import { APP_STORE_URL } from "@/seo/constants";
+import { StoreBadges } from "./StoreBadges";
 import { useAppVersionLabel } from "@/hooks/useAppVersionLabel";
 
 export function BottomInfoBar() {
@@ -15,22 +15,7 @@ export function BottomInfoBar() {
   return (
     <div className="container max-w-4xl mx-auto px-3 md:px-0 pb-safe space-y-3">
       <div className="pt-12 mt-6 md:px-8 md:py-4 text-sm text-muted-foreground border-t md:border-t-0">
-        {showAppPrompt && (
-          <a
-            href={APP_STORE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block hover:opacity-90 transition"
-          >
-            <img
-              src="/badges/app-store-en.svg"
-              alt={t("seo.cta.ios.appStore")}
-              width={120}
-              height={40}
-              className="h-10 w-auto block"
-            />
-          </a>
-        )}
+        {showAppPrompt && <StoreBadges />}
         <p className="mt-3 text-xs">
           <DataCredit /> {t("bottomInfo.communityProject")}
         </p>

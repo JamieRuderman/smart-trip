@@ -29,6 +29,7 @@ import {
 import { agencyClockHHMM, agencyDateKey, parseServiceDate } from "@/lib/timeUtils";
 import { hasInAppHistory, TRIP_VIEW_PATH } from "@/lib/tripView";
 import { bandPrimaryButtonStyle } from "@/lib/tripTheme";
+import { browserStorePlatform } from "@/lib/storePlatform";
 
 export default function SharedTrip() {
   const { t } = useTranslation();
@@ -94,7 +95,7 @@ function SharedItinerary({ shared, trip, onBack }: {
   const live = today ? findRealtimeStatus(statusMap, trip) : null;
   const arrivalAt = sharedTripArrival(run.serviceDate, tripEnds(trip), tripEnds(trip, live).end);
   const alreadyTaking = sameFocusIdentity(focusedTrip, run);
-  const android = !Capacitor.isNativePlatform() && /Android/i.test(navigator.userAgent);
+  const android = !Capacitor.isNativePlatform() && browserStorePlatform() === "android";
 
   // Pacific clock fields even outside the service area: now on today's run, the
   // end of a past run's day, or Pacific today (read as a later day) for a later run.

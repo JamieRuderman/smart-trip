@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { logger } from "./logger";
+import { browserStorePlatform } from "./storePlatform";
 
 /** A single OS/browser notification to fire at an absolute time. */
 export interface ScheduledNotification {
@@ -24,7 +25,7 @@ export function isReminderSupported(): boolean {
 export function isIOSWebBrowser(): boolean {
   if (Capacitor.isNativePlatform()) return false;
   if (typeof navigator === "undefined") return false;
-  return /iPhone|iPod|iPad/i.test(navigator.userAgent);
+  return browserStorePlatform() === "ios";
 }
 
 export async function ensureNotificationPermission(): Promise<boolean> {

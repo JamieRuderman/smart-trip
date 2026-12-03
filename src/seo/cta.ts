@@ -1,17 +1,14 @@
 // CTA block for prerendered static SEO pages.
 //
-// Each page renders BOTH the iOS-app and webapp CTAs in the HTML so search
-// engines see both messages, then a tiny inline script unhides the one that
-// matches the visitor's user-agent.
-//
-// Detection rule: only iOS (iPhone / iPod / iPad pre-iPadOS-13) sees the
-// App Store CTA. Everyone else — Android phones, Android tablets, desktop
-// browsers, and iPadOS desktop-mode — gets the "Open SMART trip" webapp CTA
-// because (a) there's no Android app yet, and (b) the webapp is the better
-// experience for Android until that ships. With no JS, the desktop CTA is
-// the default, which is also what crawlers will see.
+// Each page renders the iOS, Android and desktop CTAs in the HTML so search
+// engines see every message, then a tiny inline script unhides the one that
+// matches the visitor's user-agent. iPhone/iPad visitors get the App Store
+// badge, Android visitors get the Google Play badge, and everyone else gets
+// the webapp CTA with both store badges. With no JS, the desktop CTA is the
+// default, which is also what crawlers will see.
 
-import { APP_STORE_URL } from "./constants";
+import { APP_STORE_URL, PLAY_STORE_URL } from "./constants";
+import { ANDROID_UA, IOS_UA, IPADOS_DESKTOP_UA } from "@/lib/storePlatform";
 import { translator, type Lang } from "./i18n";
 
 // SMART train icon SVG, mirrored from src/components/icons/TripIcon.tsx.
@@ -63,25 +60,30 @@ export function renderCta({ lang, webappQuery, position }: CtaProps): string {
   const buttonClass =
     "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground hover:opacity-90 transition no-underline";
 
-  // iOS CTA: app icon + Apple's official App Store badge in one tap target.
-  // The badge artwork is used unmodified per Apple's marketing guidelines;
-  // its minimum 1/10-of-height clear space is respected via the gap-3
-  // (12px) between icon and badge, well above the ~4.4px minimum at h-[44px].
-  // We use the English badge in both languages because Apple distributes
-  // it that way globally and the mark is internationally recognized.
-  const badgeLinkClass =
-    "inline-flex items-center gap-3 hover:opacity-90 transition no-underline";
+  // Store badge artwork must stay unmodified (the Play PNG only has its transparent
+  // padding trimmed); gap-3 keeps each badge's required clear space.
+  const badgeLinkClass = "inline-flex items-center gap-3 hover:opacity-90 transition no-underline";
+  const badgeRowClass = "flex flex-wrap items-center gap-3";
+  const appsLabelClass = "mt-6 mb-3 text-sm text-muted-foreground";
   const appIconClass = "h-11 w-11 rounded-[10px] block";
   const badgeImgClass = "h-[44px] w-auto block";
+
+  const appIcon = `<img src="/apple-touch-icon.png" alt="" class="${appIconClass}" width="44" height="44" loading="lazy" />`;
+  const appStoreImg = `<img src="/badges/app-store-en.svg" alt="${escapeHtml(t("seo.cta.ios.appStore"))}" class="${badgeImgClass}" width="132" height="44" loading="lazy" />`;
+  const googlePlayImg = `<img src="/badges/google-play-en.png" alt="${escapeHtml(t("googlePlay.getIt"))}" class="${badgeImgClass}" width="148" height="44" loading="lazy" />`;
+  const storeLink = (href: string, content: string) =>
+    `<a class="${badgeLinkClass}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${content}</a>`;
 
   return `<aside class="${blockClass}" data-cta-position="${position}" aria-label="${escapeHtml(t("seo.cta.aria"))}">
   <div data-cta="ios" hidden>
     <h2 class="${headingClass}">${escapeHtml(t("seo.cta.ios.title"))}</h2>
     <p class="${subtitleClass}">${escapeHtml(t("seo.cta.ios.subtitle"))}</p>
-    <a class="${badgeLinkClass}" href="${escapeHtml(APP_STORE_URL)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(t("seo.cta.ios.appStore"))}">
-      <img src="/apple-touch-icon.png" alt="" class="${appIconClass}" width="44" height="44" />
-      <img src="/badges/app-store-en.svg" alt="${escapeHtml(t("seo.cta.ios.appStore"))}" class="${badgeImgClass}" width="132" height="44" />
-    </a>
+    ${storeLink(APP_STORE_URL, appIcon + appStoreImg)}
+  </div>
+  <div data-cta="android" hidden>
+    <h2 class="${headingClass}">${escapeHtml(t("seo.cta.android.title"))}</h2>
+    <p class="${subtitleClass}">${escapeHtml(t("seo.cta.android.subtitle"))}</p>
+    ${storeLink(PLAY_STORE_URL, appIcon + googlePlayImg)}
   </div>
   <div data-cta="desktop">
     <h2 class="${headingClass}">${escapeHtml(t("seo.cta.desktop.title"))}</h2>
@@ -90,22 +92,21 @@ export function renderCta({ lang, webappQuery, position }: CtaProps): string {
       ${TRAIN_ICON_SVG}
       ${escapeHtml(t("seo.cta.desktop.button"))}
     </a>
+    <p class="${appsLabelClass}">${escapeHtml(t("seo.cta.desktop.apps"))}</p>
+    <div class="${badgeRowClass}">
+      ${storeLink(APP_STORE_URL, appStoreImg)}
+      ${storeLink(PLAY_STORE_URL, googlePlayImg)}
+    </div>
   </div>
 </aside>`;
 }
 
 /**
  * Inline script body (minus the <script> wrapper) that swaps CTA visibility
- * based on user-agent. Kept tiny — under 200 bytes — so it doesn't move
- * Lighthouse Performance off 100. Runs synchronously in <body> after the CTA
- * markup, so it can't FOUC.
- *
- * Only matches iOS devices (iPhone / iPod / pre-iPadOS-13 iPad). Android and
- * everything else falls through to the desktop/webapp CTA — because there's
- * no Android app yet and the webapp is the better Android experience.
- * iPadOS 13+ in desktop mode (no "iPad" in UA) also gets the desktop CTA,
- * which is fine: those users explicitly opted out of mobile sites.
+ * based on user-agent. Kept tiny so it doesn't move Lighthouse Performance
+ * off 100. Runs synchronously in <body> after the CTA markup, so it can't
+ * FOUC. Mirrors storePlatform() in src/lib/storePlatform.ts.
  */
 export function ctaScript(): string {
-  return `(function(){var i=/iPhone|iPod|iPad/i.test(navigator.userAgent);document.querySelectorAll('[data-cta]').forEach(function(el){el.hidden=el.getAttribute('data-cta')!==(i?'ios':'desktop');});})();`;
+  return `(function(){var u=navigator.userAgent,k=${IOS_UA}.test(u)||${IPADOS_DESKTOP_UA}.test(u)&&navigator.maxTouchPoints>1?'ios':${ANDROID_UA}.test(u)?'android':'desktop';document.querySelectorAll('[data-cta]').forEach(function(el){el.hidden=el.getAttribute('data-cta')!==k;});})();`;
 }

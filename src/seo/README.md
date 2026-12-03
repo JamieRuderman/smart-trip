@@ -62,13 +62,14 @@ to the SPA homepage with a 200 status, which search engines index as a soft 404.
 
 - `SITE_URL` — production domain (currently `https://smarttraintrip.com`)
 - `APP_STORE_URL` — iOS listing
+- `PLAY_STORE_URL` — Android listing
 - `LANGUAGES` — add a new lang here + a matching `LANG_PATH_PREFIX` entry +
   a translation JSON under `src/lib/translations/`
 
-There's no Android Play Store URL by design — the CTA only targets iOS;
-Android falls through to the desktop webapp CTA. When the Android app ships,
-add `PLAY_STORE_URL` + a third `data-cta="android"` block in `src/seo/cta.ts`
-+ extend the UA regex in `ctaScript()`.
+The CTA in `cta.ts` shows the App Store badge on iPhone/iPad, the Google
+Play badge on Android, and the webapp button plus both badges everywhere
+else. The user-agent rules live in `src/lib/storePlatform.ts`, shared with
+the SPA's footer badges.
 
 ## Auto-update cadence
 

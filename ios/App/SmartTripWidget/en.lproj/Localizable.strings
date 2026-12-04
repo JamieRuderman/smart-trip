@@ -1,0 +1,16 @@
+"NOW" = "NOW";
+"Arrived" = "Arrived";
+"On time" = "On time";
+"Delayed" = "Delayed";
+"Cancelled" = "Cancelled";
+"Stop skipped" = "Stop skipped";
+"Leave" = "Leave";
+"Departs" = "Departs";
+"Arrives" = "Arrives";
+"Leave in" = "Leave in";
+"Departs in" = "Departs in";
+"Arrives in" = "Arrives in";
+"· Delayed %lld min" = "· Delayed %lld min";
+"at" = "at";
+"Trip progress: alarm, walk, and train" = "Trip progress: alarm, walk, and train";
+"Train trip progress" = "Train trip progress";

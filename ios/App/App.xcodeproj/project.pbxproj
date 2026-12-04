@@ -57,6 +57,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A15E5A0000000000000000A4 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A15E5A0000000000000000B4 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A15E5A0000000000000000B2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A15E5A0000000000000000A2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		10BECD21E46085A195BE3149 /* GenericAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GenericAttributes.swift; sourceTree = "<group>"; };
@@ -397,6 +399,7 @@
 		A15E5A0000000000000000A3 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
+				A15E5A0000000000000000A4 /* en */,
 				A15E5A0000000000000000A2 /* es */,
 			);
 			name = InfoPlist.strings;
@@ -405,6 +408,7 @@
 		A15E5A0000000000000000B3 /* Localizable.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
+				A15E5A0000000000000000B4 /* en */,
 				A15E5A0000000000000000B2 /* es */,
 			);
 			name = Localizable.strings;

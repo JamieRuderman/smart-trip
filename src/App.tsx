@@ -19,6 +19,7 @@ import { bootFocusedTrip, FOCUSED_TRIP_CHANGED_EVENT } from "@/lib/focusedTrip";
 import { reconcileTripActivities } from "@/lib/liveActivityController";
 import { LiveActivitySync } from "@/components/LiveActivitySync";
 import { FocusedTripAutoClear } from "@/components/FocusedTripAutoClear";
+import { ReviewPromptSync } from "@/components/ReviewPromptSync";
 import { StationsUpdatedHost } from "@/components/StationsUpdatedNotice";
 import { ReminderDriftSync } from "@/components/ReminderDriftSync";
 import { GetOffAlarmSync } from "@/components/GetOffAlarmSync";
@@ -114,6 +115,7 @@ const RoutedApp = () => {
             after (live-aware) arrival — the My Trip view exists on
             web/Android too, where LiveActivitySync doesn't run. */}
         <FocusedTripAutoClear />
+        <ReviewPromptSync />
         {/* Likewise for the location fix's "stations updated" notice. */}
         <StationsUpdatedHost />
         {/* Keeps an armed leave-reminder's fire time tracking live departure

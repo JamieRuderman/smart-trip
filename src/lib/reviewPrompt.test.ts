@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requestReview = vi.fn();
 let native = true;
+let active = true;
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native } }));
+vi.mock("@capacitor/app", () => ({ App: { getState: async () => ({ isActive: active }) } }));
 vi.mock("@capawesome/capacitor-app-review", () => ({ AppReview: { requestReview: () => requestReview() } }));
 
 import {
@@ -61,6 +63,7 @@ describe("requestReviewIfDue", () => {
     localStorage.clear();
     requestReview.mockReset().mockResolvedValue(undefined);
     native = true;
+    active = true;
   });
 
   it("asks once after the third trip and remembers it", async () => {
@@ -79,6 +82,22 @@ describe("requestReviewIfDue", () => {
     for (let i = 0; i < 3; i++) recordCompletedTrip(T0);
     expect(await requestReviewIfDue(T0)).toBe(false);
     expect(requestReview).not.toHaveBeenCalled();
+  });
+
+  it("waits while the app is in the background", async () => {
+    active = false;
+    for (let i = 0; i < 3; i++) recordCompletedTrip(T0);
+    expect(await requestReviewIfDue(T0)).toBe(false);
+    active = true;
+    expect(await requestReviewIfDue(T0)).toBe(true);
+    expect(requestReview).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores fields it cannot read", () => {
+    localStorage.setItem("smart-train-review-prompt", JSON.stringify({ completedTrips: 4, lastCompletedAt: "x" }));
+    expect(loadReviewPromptState()).toEqual({ completedTrips: 4 });
+    localStorage.setItem("smart-train-review-prompt", "{not json");
+    expect(loadReviewPromptState()).toEqual({ completedTrips: 0 });
   });
 
   it("does not ask again after a failed request", async () => {

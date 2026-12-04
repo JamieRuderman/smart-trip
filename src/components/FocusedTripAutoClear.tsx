@@ -116,13 +116,18 @@ function FocusedTripAutoClearInner({
   });
 
   const smooth = isSmoothTrip(live);
+  const roughRef = useRef(false);
+  useEffect(() => {
+    if (!smooth) roughRef.current = true;
+  }, [smooth]);
+
   const recordedRef = useRef(false);
   useEffect(() => {
     if (clearAt == null || now < clearAt) return;
-    if (!recordedRef.current && smooth) recordCompletedTrip();
+    if (!recordedRef.current && !roughRef.current) recordCompletedTrip();
     recordedRef.current = true;
     void clearFocusedTrip();
-  }, [now, clearAt, clearFocusedTrip, smooth]);
+  }, [now, clearAt, clearFocusedTrip]);
 
   return null;
 }

@@ -1,3 +1,4 @@
+import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { AppReview } from "@capawesome/capacitor-app-review";
 import { logger } from "@/lib/logger";
@@ -33,14 +34,22 @@ export function isReviewDue(state: ReviewPromptState, now: number): boolean {
   return daysSince >= DAYS_BETWEEN_ASKS && tripsSince >= TRIPS_BETWEEN_ASKS;
 }
 
+const finite = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
 export function loadReviewPromptState(): ReviewPromptState {
+  let parsed: Record<string, unknown> | null;
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (typeof parsed?.completedTrips === "number") return parsed as ReviewPromptState;
+    parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
   } catch {
-    // Unreadable state starts the count over rather than blocking the trip flow.
+    return { completedTrips: 0 };
   }
-  return { completedTrips: 0 };
+  return {
+    completedTrips: finite(parsed?.completedTrips) ?? 0,
+    lastCompletedAt: finite(parsed?.lastCompletedAt),
+    lastAskedAt: finite(parsed?.lastAskedAt),
+    tripsAtLastAsk: finite(parsed?.tripsAtLastAsk),
+  };
 }
 
 function saveReviewPromptState(state: ReviewPromptState) {
@@ -58,6 +67,12 @@ export function recordCompletedTrip(now = Date.now()) {
 
 export async function requestReviewIfDue(now = Date.now()): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
+  if (!isReviewDue(loadReviewPromptState(), now)) return false;
+  try {
+    if (!(await App.getState()).isActive) return false;
+  } catch {
+    return false;
+  }
   const state = loadReviewPromptState();
   if (!isReviewDue(state, now)) return false;
   saveReviewPromptState({ ...state, lastAskedAt: now, tripsAtLastAsk: state.completedTrips });

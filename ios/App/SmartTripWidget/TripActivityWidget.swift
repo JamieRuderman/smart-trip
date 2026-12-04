@@ -666,12 +666,12 @@ private struct ActiveEventTimingRow: View {
         HStack(alignment: .center, spacing: 6) {
             Group {
                 if model.isCanceled {
-                    Text(model.statusText)
+                    Text(LocalizedStringKey(model.statusText))
                 } else if isArrived(model) {
                     Text("Arrived")
                 } else {
                     HStack(spacing: 4) {
-                        Text(showsRelativeWords ? activeEventLabel : "\(activeEventLabel) in")
+                        Text(activeEventLabel)
                             .foregroundStyle(secondaryColor)
                             .layoutPriority(1)
                         // Timer text takes whatever width it's offered. fixedSize asked for its
@@ -715,11 +715,15 @@ private struct ActiveEventTimingRow: View {
         }
     }
 
-    private var activeEventLabel: String {
-        switch countdownStage(model) {
-        case .alarm: return "Leave"
-        case .departure: return "Departs"
-        case .arrival: return "Arrives"
+    /// In Always-On the relative format supplies its own "in" ("in 5 minutes").
+    private var activeEventLabel: LocalizedStringKey {
+        switch (countdownStage(model), showsRelativeWords) {
+        case (.alarm, true): return "Leave"
+        case (.alarm, false): return "Leave in"
+        case (.departure, true): return "Departs"
+        case (.departure, false): return "Departs in"
+        case (.arrival, true): return "Arrives"
+        case (.arrival, false): return "Arrives in"
         }
     }
 }
@@ -916,11 +920,11 @@ private struct TripProgressTrack: View {
                 milestoneIcon(.arrival, x: totalWidth, totalWidth: totalWidth, completed: false)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(
+            .accessibilityLabel(
                 legs.alarm != nil
-                    ? "Trip progress: alarm, walk, and train"
-                    : "Train trip progress"
-            ))
+                    ? Text("Trip progress: alarm, walk, and train")
+                    : Text("Train trip progress")
+            )
         }
         .frame(height: trackHeight)
         .environment(\.colorScheme, style.trackColorScheme)

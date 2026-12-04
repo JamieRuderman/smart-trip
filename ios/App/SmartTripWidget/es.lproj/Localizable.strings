@@ -1,0 +1,16 @@
+"NOW" = "AHORA";
+"Arrived" = "Llegó";
+"On time" = "A tiempo";
+"Delayed" = "Con demora";
+"Cancelled" = "Cancelado";
+"Stop skipped" = "Parada omitida";
+"Leave" = "Salir";
+"Departs" = "Sale";
+"Arrives" = "Llega";
+"Leave in" = "Salir en";
+"Departs in" = "Sale en";
+"Arrives in" = "Llega en";
+"· Delayed %lld min" = "· %lld min de demora";
+"at" = "a las";
+"Trip progress: alarm, walk, and train" = "Progreso del viaje: alarma, caminata y tren";
+"Train trip progress" = "Progreso del viaje en tren";

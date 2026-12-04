@@ -16,6 +16,7 @@ import {
 } from "@/lib/tripProgress";
 import { isSouthbound } from "@/lib/stationUtils";
 import { TRIP_ENDED_THRESHOLD_MIN } from "@/lib/tripConstants";
+import { isSmoothTrip, markRoughTrip, recordCompletedTrip } from "@/lib/reviewPrompt";
 
 /** How far before the scheduled arrival the vehicle-position veto starts
  *  polling. The time-based clear can't fire before scheduled arrival + grace,
@@ -114,10 +115,19 @@ function FocusedTripAutoClearInner({
     vehicleShortOfDestination,
   });
 
+  const tripKey = focusedTripKey(focusedTrip);
+  const smooth = isSmoothTrip(live);
+  useEffect(() => {
+    if (!smooth) markRoughTrip(tripKey);
+  }, [smooth, tripKey]);
+
+  const recordedRef = useRef(false);
   useEffect(() => {
     if (clearAt == null || now < clearAt) return;
+    if (!recordedRef.current) recordCompletedTrip(tripKey);
+    recordedRef.current = true;
     void clearFocusedTrip();
-  }, [now, clearAt, clearFocusedTrip]);
+  }, [now, clearAt, clearFocusedTrip, tripKey]);
 
   return null;
 }

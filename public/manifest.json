@@ -15,6 +15,14 @@
   "lang": "en-US",
   "dir": "ltr",
   "scope": "/",
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=smart.trip",
+      "id": "smart.trip"
+    }
+  ],
+  "prefer_related_applications": true,
   "icons": [
     {
       "src": "../icons/icon-48.webp",

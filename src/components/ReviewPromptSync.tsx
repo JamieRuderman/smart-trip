@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
-import { Capacitor } from "@capacitor/core";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { requestReviewIfDue } from "@/lib/reviewPrompt";
 
 const SETTLE_DELAY_MS = 10_000;
 
-function isVisible() {
-  return typeof document === "undefined" || document.visibilityState === "visible";
-}
+const isVisible = () => document.visibilityState === "visible";
 
 export function ReviewPromptSync() {
   const { focusedTrip } = useStationSelection();
@@ -20,7 +17,7 @@ export function ReviewPromptSync() {
   }, []);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || focusedTrip || !visible) return;
+    if (focusedTrip || !visible) return;
     const timer = setTimeout(() => void requestReviewIfDue(), SETTLE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [focusedTrip, visible]);

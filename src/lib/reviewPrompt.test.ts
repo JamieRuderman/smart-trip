@@ -29,6 +29,8 @@ describe("isSmoothTrip", () => {
   it("skips canceled and late trips", () => {
     expect(isSmoothTrip({ isCanceled: true })).toBe(false);
     expect(isSmoothTrip({ isCanceled: false, arrivalDelayMinutes: 6 })).toBe(false);
+    expect(isSmoothTrip({ isCanceled: false, delayMinutes: 8 })).toBe(false);
+    expect(isSmoothTrip({ isCanceled: false, delayMinutes: 3, arrivalDelayMinutes: 9 })).toBe(false);
   });
 });
 

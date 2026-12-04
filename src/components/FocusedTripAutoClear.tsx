@@ -115,13 +115,14 @@ function FocusedTripAutoClearInner({
     vehicleShortOfDestination,
   });
 
+  const smooth = isSmoothTrip(live);
   const recordedRef = useRef(false);
   useEffect(() => {
     if (clearAt == null || now < clearAt) return;
-    if (!recordedRef.current && isSmoothTrip(live)) recordCompletedTrip();
+    if (!recordedRef.current && smooth) recordCompletedTrip();
     recordedRef.current = true;
     void clearFocusedTrip();
-  }, [now, clearAt, clearFocusedTrip, live]);
+  }, [now, clearAt, clearFocusedTrip, smooth]);
 
   return null;
 }

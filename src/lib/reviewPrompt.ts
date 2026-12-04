@@ -1,13 +1,14 @@
 import { Capacitor } from "@capacitor/core";
 import { AppReview } from "@capawesome/capacitor-app-review";
 import { logger } from "@/lib/logger";
+import type { TripRealtimeStatus } from "@/types/gtfsRt";
 
 const STORAGE_KEY = "smart-train-review-prompt";
 
-export const TRIPS_BEFORE_FIRST_ASK = 3;
-export const TRIPS_BETWEEN_ASKS = 5;
+const TRIPS_BEFORE_FIRST_ASK = 3;
+const TRIPS_BETWEEN_ASKS = 5;
 export const DAYS_BETWEEN_ASKS = 120;
-export const MAX_ARRIVAL_DELAY_MIN = 5;
+const MAX_DELAY_MIN = 5;
 export const HOURS_AFTER_TRIP_TO_ASK = 6;
 
 export interface ReviewPromptState {
@@ -17,9 +18,9 @@ export interface ReviewPromptState {
   tripsAtLastAsk?: number;
 }
 
-export function isSmoothTrip(live: { isCanceled: boolean; arrivalDelayMinutes?: number } | null): boolean {
+export function isSmoothTrip(live: TripRealtimeStatus | null): boolean {
   if (!live) return true;
-  return !live.isCanceled && (live.arrivalDelayMinutes ?? 0) <= MAX_ARRIVAL_DELAY_MIN;
+  return !live.isCanceled && Math.max(live.delayMinutes ?? 0, live.arrivalDelayMinutes ?? 0) <= MAX_DELAY_MIN;
 }
 
 export function isReviewDue(state: ReviewPromptState, now: number): boolean {
@@ -34,9 +35,8 @@ export function isReviewDue(state: ReviewPromptState, now: number): boolean {
 
 export function loadReviewPromptState(): ReviewPromptState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<ReviewPromptState>) : null;
-    if (parsed && typeof parsed.completedTrips === "number") return parsed as ReviewPromptState;
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    if (typeof parsed?.completedTrips === "number") return parsed as ReviewPromptState;
   } catch {
     // Unreadable state starts the count over rather than blocking the trip flow.
   }

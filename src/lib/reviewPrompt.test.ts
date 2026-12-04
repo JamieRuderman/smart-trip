@@ -14,6 +14,7 @@ import {
   isReviewDue,
   isSmoothTrip,
   loadReviewPromptState,
+  markRoughTrip,
   recordCompletedTrip,
   requestReviewIfDue,
 } from "./reviewPrompt";
@@ -67,10 +68,10 @@ describe("requestReviewIfDue", () => {
   });
 
   it("asks once after the third trip and remembers it", async () => {
-    recordCompletedTrip(T0);
-    recordCompletedTrip(T0);
+    recordCompletedTrip("a", T0);
+    recordCompletedTrip("b", T0);
     expect(await requestReviewIfDue(T0)).toBe(false);
-    recordCompletedTrip(T0);
+    recordCompletedTrip("c", T0);
     expect(await requestReviewIfDue(T0 + HOUR)).toBe(true);
     expect(await requestReviewIfDue(T0 + HOUR)).toBe(false);
     expect(requestReview).toHaveBeenCalledTimes(1);
@@ -79,18 +80,27 @@ describe("requestReviewIfDue", () => {
 
   it("never asks on the web", async () => {
     native = false;
-    for (let i = 0; i < 3; i++) recordCompletedTrip(T0);
+    for (let i = 0; i < 3; i++) recordCompletedTrip(`trip-${i}`, T0);
     expect(await requestReviewIfDue(T0)).toBe(false);
     expect(requestReview).not.toHaveBeenCalled();
   });
 
   it("waits while the app is in the background", async () => {
     active = false;
-    for (let i = 0; i < 3; i++) recordCompletedTrip(T0);
+    for (let i = 0; i < 3; i++) recordCompletedTrip(`trip-${i}`, T0);
     expect(await requestReviewIfDue(T0)).toBe(false);
     active = true;
     expect(await requestReviewIfDue(T0)).toBe(true);
     expect(requestReview).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not count a trip that was ever late or canceled", () => {
+    markRoughTrip("late");
+    recordCompletedTrip("late", T0);
+    expect(loadReviewPromptState()).toEqual({ completedTrips: 0 });
+    markRoughTrip("late");
+    recordCompletedTrip("on-time", T0);
+    expect(loadReviewPromptState()).toMatchObject({ completedTrips: 1, roughTripKey: undefined });
   });
 
   it("ignores fields it cannot read", () => {
@@ -102,7 +112,7 @@ describe("requestReviewIfDue", () => {
 
   it("does not ask again after a failed request", async () => {
     requestReview.mockRejectedValue(new Error("unavailable"));
-    for (let i = 0; i < 3; i++) recordCompletedTrip(T0);
+    for (let i = 0; i < 3; i++) recordCompletedTrip(`trip-${i}`, T0);
     expect(await requestReviewIfDue(T0)).toBe(false);
     expect(await requestReviewIfDue(T0)).toBe(false);
     expect(requestReview).toHaveBeenCalledTimes(1);

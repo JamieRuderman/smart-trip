@@ -17,6 +17,7 @@ export interface ReviewPromptState {
   lastCompletedAt?: number;
   lastAskedAt?: number;
   tripsAtLastAsk?: number;
+  roughTripKey?: string;
 }
 
 export function isSmoothTrip(live: TripRealtimeStatus | null): boolean {
@@ -49,6 +50,7 @@ export function loadReviewPromptState(): ReviewPromptState {
     lastCompletedAt: finite(parsed?.lastCompletedAt),
     lastAskedAt: finite(parsed?.lastAskedAt),
     tripsAtLastAsk: finite(parsed?.tripsAtLastAsk),
+    roughTripKey: typeof parsed?.roughTripKey === "string" ? parsed.roughTripKey : undefined,
   };
 }
 
@@ -60,8 +62,17 @@ function saveReviewPromptState(state: ReviewPromptState) {
   }
 }
 
-export function recordCompletedTrip(now = Date.now()) {
+export function markRoughTrip(tripKey: string) {
   const state = loadReviewPromptState();
+  if (state.roughTripKey !== tripKey) saveReviewPromptState({ ...state, roughTripKey: tripKey });
+}
+
+export function recordCompletedTrip(tripKey: string, now = Date.now()) {
+  const { roughTripKey, ...state } = loadReviewPromptState();
+  if (roughTripKey === tripKey) {
+    saveReviewPromptState(state);
+    return;
+  }
   saveReviewPromptState({ ...state, completedTrips: state.completedTrips + 1, lastCompletedAt: now });
 }
 

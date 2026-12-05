@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { Maximize2 } from "lucide-react";
 import type { MapTrain } from "@/hooks/useMapTrains";
 import type { Station } from "@/types/smartSchedule";
-import { SAN_FRANCISCO, placeStation, type Place } from "@/lib/places";
+import { SAN_FRANCISCO, tripRange, type Place } from "@/lib/places";
 import { useSvgScreenScale } from "@/hooks/useSvgScreenScale";
 import { usePanZoom } from "@/hooks/usePanZoom";
 import {
@@ -112,18 +112,14 @@ export function SmartLineDiagram({
     return selected.size > 0 ? selected : null;
   }, [fromStation, toStation]);
 
-  const fromTrainStation = fromStation ? placeStation(fromStation) : null;
-  const toTrainStation = toStation ? placeStation(toStation) : null;
   const ferrySelected = fromStation === SAN_FRANCISCO || toStation === SAN_FRANCISCO;
 
   // Index range of the user's selected from→to span. When both endpoints are
   // set, stations outside this range render in the muted track color.
-  const selectedRange = useMemo(() => {
-    if (!fromTrainStation || !toTrainStation) return null;
-    const a = stationIndexMap[fromTrainStation];
-    const b = stationIndexMap[toTrainStation];
-    return { min: Math.min(a, b), max: Math.max(a, b) };
-  }, [fromTrainStation, toTrainStation]);
+  const selectedRange = useMemo(
+    () => tripRange(fromStation, toStation),
+    [fromStation, toStation],
+  );
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
@@ -238,8 +234,7 @@ export function SmartLineDiagram({
               pathD={ROUTE_PATH_D}
               totalLength={snap.totalLength}
               stationArcs={snap.arcs}
-              fromStation={fromTrainStation}
-              toStation={toTrainStation}
+              range={selectedRange}
             />
           )}
 

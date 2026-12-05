@@ -15,15 +15,11 @@ import {
   LocateFixed,
   Loader2,
 } from "lucide-react";
-import {
-  getAllStations,
-  getStationIndex,
-  stationTrackColor,
-} from "@/lib/stationUtils";
+import { getAllStations, getStationIndex } from "@/lib/stationUtils";
+import { stopLineColors } from "@/lib/stopLineColors";
 import { SAN_FRANCISCO, placeStation, type Place } from "@/lib/places";
 import type { Station } from "@/types/smartSchedule";
 import { PillBadge } from "./PillBadge";
-import { TOKEN } from "./SmartLineDiagram/tokens";
 import { StopLineSlice } from "./StopLine";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -108,9 +104,7 @@ export function StationSelector({
         className={cn("pl-10", place === other && "font-bold")}
         gutter={
           <StopLineSlice
-            color={
-              sf && !endpoint ? TOKEN.detailStroke : stationTrackColor(station)
-            }
+            colors={stopLineColors(place, selected, other)}
             isFirst={sf || index === 0}
             isLast={sf || index === lastIndex}
             endpoint={endpoint}

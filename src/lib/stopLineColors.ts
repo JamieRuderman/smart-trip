@@ -1,5 +1,5 @@
 import { TOKEN } from "@/components/SmartLineDiagram/tokens";
-import { SAN_FRANCISCO, placeStation, validPlace, type Place } from "./places";
+import { SAN_FRANCISCO, isFerryLeg, placeStation, tripRange, type Place } from "./places";
 import { getStationIndex, stationTrackColor } from "./stationUtils";
 
 /** A stop's piece of the line: the track toward the previous stop, its ring,
@@ -21,21 +21,17 @@ export function stopLineColors(
   to: Place | "",
 ): StopLineColors {
   const zone = stationTrackColor(placeStation(place));
-  const a = validPlace(from);
-  const b = validPlace(to);
-  const trip = a && b;
+  const trip = tripRange(from, to);
   const uniform = (color: string) => ({ above: color, dot: color, below: color });
 
   if (place === SAN_FRANCISCO) {
-    if (place === a || place === b) return uniform(zone);
+    if (isFerryLeg(from, to)) return uniform(zone);
     return uniform(trip ? TOKEN.mutedTrack : TOKEN.detailStroke);
   }
   if (!trip) return uniform(zone);
 
   const i = getStationIndex(place);
-  const ends = [getStationIndex(placeStation(a)), getStationIndex(placeStation(b))];
-  const min = Math.min(...ends);
-  const max = Math.max(...ends);
+  const { min, max } = trip;
   const paint = (inTrip: boolean) => (inTrip ? zone : TOKEN.mutedTrack);
   return {
     above: paint(i > min && i <= max),

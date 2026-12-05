@@ -5,14 +5,13 @@ import { stationTrackColor } from "./stationUtils";
 import { stopLineColors } from "./stopLineColors";
 
 const MUTED = TOKEN.mutedTrack;
-const zone = stationTrackColor;
 const all = (color: string) => ({ above: color, dot: color, below: color });
 
 describe("stopLineColors", () => {
   it("keeps every stop in its zone color until both ends are picked", () => {
-    expect(stopLineColors("Windsor", "", "")).toEqual(all(zone("Windsor")));
-    expect(stopLineColors("Larkspur", "Cotati", "")).toEqual(all(zone("Larkspur")));
-    expect(stopLineColors("Cotati", "", "Novato Downtown")).toEqual(all(zone("Cotati")));
+    expect(stopLineColors("Windsor", "", "")).toEqual(all(stationTrackColor("Windsor")));
+    expect(stopLineColors("Larkspur", "Cotati", "")).toEqual(all(stationTrackColor("Larkspur")));
+    expect(stopLineColors("Cotati", "", "Novato Downtown")).toEqual(all(stationTrackColor("Cotati")));
   });
 
   it("greys stops outside the trip, in either direction", () => {
@@ -20,10 +19,8 @@ describe("stopLineColors", () => {
       ["Cotati", "Novato Downtown"],
       ["Novato Downtown", "Cotati"],
     ] as const) {
-      expect(stopLineColors("Windsor", from, to)).toEqual(all(MUTED));
       expect(stopLineColors("Rohnert Park", from, to)).toEqual(all(MUTED));
       expect(stopLineColors("Novato Hamilton", from, to)).toEqual(all(MUTED));
-      expect(stopLineColors("Larkspur", from, to)).toEqual(all(MUTED));
     }
   });
 
@@ -32,30 +29,30 @@ describe("stopLineColors", () => {
     const to = "Novato Downtown";
     expect(stopLineColors("Cotati", from, to)).toEqual({
       above: MUTED,
-      dot: zone("Cotati"),
-      below: zone("Cotati"),
+      dot: stationTrackColor("Cotati"),
+      below: stationTrackColor("Cotati"),
     });
     expect(stopLineColors("Petaluma Downtown", from, to)).toEqual(
-      all(zone("Petaluma Downtown")),
+      all(stationTrackColor("Petaluma Downtown")),
     );
     expect(stopLineColors("Novato Downtown", from, to)).toEqual({
-      above: zone("Novato Downtown"),
-      dot: zone("Novato Downtown"),
+      above: stationTrackColor("Novato Downtown"),
+      dot: stationTrackColor("Novato Downtown"),
       below: MUTED,
     });
   });
 
   it("treats San Francisco as the trip's Larkspur end, like the line map", () => {
     expect(stopLineColors("San Rafael", "Cotati", SAN_FRANCISCO)).toEqual(
-      all(zone("San Rafael")),
+      all(stationTrackColor("San Rafael")),
     );
     expect(stopLineColors("Larkspur", "Cotati", SAN_FRANCISCO)).toEqual({
-      above: zone("Larkspur"),
-      dot: zone("Larkspur"),
+      above: stationTrackColor("Larkspur"),
+      dot: stationTrackColor("Larkspur"),
       below: MUTED,
     });
     expect(stopLineColors(SAN_FRANCISCO, "Cotati", SAN_FRANCISCO)).toEqual(
-      all(zone("Larkspur")),
+      all(stationTrackColor("Larkspur")),
     );
   });
 

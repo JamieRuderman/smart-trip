@@ -4,6 +4,7 @@ import {
   isFerryLeg,
   legPlaces,
   placeStation,
+  tripRange,
   validPlace,
   type Place,
 } from "./places";
@@ -41,5 +42,13 @@ describe("places", () => {
       from: "Larkspur",
       to: "Petaluma Downtown",
     });
+  });
+
+  it("spans a trip's line indexes once both ends are picked, ferry at Larkspur", () => {
+    expect(tripRange("Novato Downtown", "Cotati")).toEqual({ min: 5, max: 9 });
+    expect(tripRange("Cotati", SAN_FRANCISCO)).toEqual({ min: 5, max: 13 });
+    expect(tripRange("Cotati", "")).toBeNull();
+    expect(tripRange(null, "Cotati")).toBeNull();
+    expect(tripRange("Cotati", "Oakland" as Place)).toBeNull();
   });
 });

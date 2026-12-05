@@ -92,8 +92,7 @@ export function StationSelector({
     otherLabel: string,
   ) => {
     const sf = place === SAN_FRANCISCO;
-    const station = placeStation(place);
-    const index = getStationIndex(station);
+    const index = getStationIndex(placeStation(place));
     const endpoint = place === selected || place === other;
     return (
       <PlaceSelectItem

@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "SMART trip uses your location to highlight the nearest station and improve trip progress tracking.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "SMART trip uses your location to highlight the nearest station and improve trip progress tracking.";
+"NSAlarmKitUsageDescription" = "SMART Trip uses alarms to remind you when it is time to leave for your train.";

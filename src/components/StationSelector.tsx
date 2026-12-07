@@ -111,7 +111,7 @@ export function StationSelector({
     const sf = place === SAN_FRANCISCO;
     const index = getStationIndex(placeStation(place));
     const endpoint = place === selected || place === other;
-    const end = highlighted && highlighted !== other ? highlighted : selected;
+    const end = highlighted ?? selected;
     return (
       <PlaceSelectItem
         key={place}

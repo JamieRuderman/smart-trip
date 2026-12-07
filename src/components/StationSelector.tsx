@@ -93,9 +93,17 @@ export function StationSelector({
     keyboardNav.current = false;
     setHighlighted(null);
   };
+  const pointAt = (place: Place) => {
+    keyboardNav.current = false;
+    setHighlighted(place);
+  };
   const listHighlight = {
-    onPointerLeave: () => {
-      if (!keyboardNav.current) setHighlighted(null);
+    // A touch leaves the list before its click picks the row, so clearing on a
+    // touch leave would blink the preview off just as the rider chooses.
+    onPointerLeave: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" && !keyboardNav.current) {
+        setHighlighted(null);
+      }
     },
     onKeyDown: () => {
       keyboardNav.current = true;
@@ -118,11 +126,13 @@ export function StationSelector({
         place={place}
         ferryHint={ferryHint}
         role="option"
-        onPointerMove={(e) => {
-          if (e.pointerType !== "mouse") return;
-          keyboardNav.current = false;
-          setHighlighted(place);
+        onPointerDown={(e) => {
+          if (e.pointerType !== "mouse") pointAt(place);
         }}
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse") pointAt(place);
+        }}
+        onPointerCancel={() => setHighlighted(null)}
         onFocus={() => {
           if (keyboardNav.current) setHighlighted(place);
         }}

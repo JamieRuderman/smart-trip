@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -84,6 +85,22 @@ export function StationSelector({
   const places: Place[] = getAllStations();
   const ferryHint = t("header.viaLarkspurFerry");
   const lastIndex = places.length - 1;
+  const [highlighted, setHighlighted] = useState<Place | null>(null);
+  // Radix focuses the first row when a list opens with nothing chosen, so only
+  // follow focus once the rider navigates with keys.
+  const keyboardNav = useRef(false);
+  const resetHighlight = () => {
+    keyboardNav.current = false;
+    setHighlighted(null);
+  };
+  const listHighlight = {
+    onPointerLeave: () => {
+      if (!keyboardNav.current) setHighlighted(null);
+    },
+    onKeyDown: () => {
+      keyboardNav.current = true;
+    },
+  };
 
   const item = (
     place: Place,
@@ -94,16 +111,25 @@ export function StationSelector({
     const sf = place === SAN_FRANCISCO;
     const index = getStationIndex(placeStation(place));
     const endpoint = place === selected || place === other;
+    const end = highlighted && highlighted !== other ? highlighted : selected;
     return (
       <PlaceSelectItem
         key={place}
         place={place}
         ferryHint={ferryHint}
         role="option"
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse") return;
+          keyboardNav.current = false;
+          setHighlighted(place);
+        }}
+        onFocus={() => {
+          if (keyboardNav.current) setHighlighted(place);
+        }}
         className={cn("pl-10", place === other && "font-bold")}
         gutter={
           <StopLineSlice
-            colors={stopLineColors(place, selected, other)}
+            colors={stopLineColors(place, end, other)}
             isFirst={sf || index === 0}
             isLast={sf || index === lastIndex}
             endpoint={endpoint}
@@ -149,7 +175,11 @@ export function StationSelector({
 
       {/* Station Selectors */}
       <div className="flex-1 min-w-0 space-y-3">
-        <Select value={fromStation} onValueChange={onFromStationChange}>
+        <Select
+          value={fromStation}
+          onValueChange={onFromStationChange}
+          onOpenChange={resetHighlight}
+        >
           <SelectTrigger
             className="h-11"
             aria-label={t("header.selectDepartureStation")}
@@ -163,6 +193,7 @@ export function StationSelector({
           <SelectContent
             role="listbox"
             aria-label={t("header.availableStations")}
+            {...listHighlight}
           >
             {places.map(fromItem)}
             <SelectSeparator />
@@ -170,7 +201,11 @@ export function StationSelector({
           </SelectContent>
         </Select>
 
-        <Select value={toStation} onValueChange={onToStationChange}>
+        <Select
+          value={toStation}
+          onValueChange={onToStationChange}
+          onOpenChange={resetHighlight}
+        >
           <SelectTrigger
             className="h-11"
             aria-label={t("header.selectArrivalStation")}
@@ -184,6 +219,7 @@ export function StationSelector({
           <SelectContent
             role="listbox"
             aria-label={t("header.availableStations")}
+            {...listHighlight}
           >
             {places.map(toItem)}
             <SelectSeparator />

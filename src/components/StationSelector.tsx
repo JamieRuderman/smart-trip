@@ -69,6 +69,8 @@ const PlaceSelectItem = ({
   </SelectItem>
 );
 
+const TAP_SLOP_PX = 10;
+
 export function StationSelector({
   fromStation,
   toStation,
@@ -89,8 +91,15 @@ export function StationSelector({
   // Radix focuses the first row when a list opens with nothing chosen, so only
   // follow focus once the rider navigates with keys.
   const keyboardNav = useRef(false);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
   const resetHighlight = () => {
     keyboardNav.current = false;
+    pressStart.current = null;
+    setHighlighted(null);
+  };
+  const endPress = () => {
+    if (!pressStart.current) return;
+    pressStart.current = null;
     setHighlighted(null);
   };
   const pointAt = (place: Place) => {
@@ -108,6 +117,9 @@ export function StationSelector({
     onKeyDown: () => {
       keyboardNav.current = true;
     },
+    // The phone's WebView scrolls the list without a pointercancel, which left a
+    // scrolled-past station previewed as if it had been picked.
+    onScrollCapture: endPress,
   };
 
   const item = (
@@ -127,12 +139,20 @@ export function StationSelector({
         ferryHint={ferryHint}
         role="option"
         onPointerDown={(e) => {
-          if (e.pointerType !== "mouse") pointAt(place);
+          if (e.pointerType === "mouse") return;
+          pressStart.current = { x: e.clientX, y: e.clientY };
+          pointAt(place);
+        }}
+        onPointerUp={(e) => {
+          const start = pressStart.current;
+          if (!start) return;
+          const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+          if (moved > TAP_SLOP_PX) endPress();
         }}
         onPointerMove={(e) => {
           if (e.pointerType === "mouse") pointAt(place);
         }}
-        onPointerCancel={() => setHighlighted(null)}
+        onPointerCancel={endPress}
         onFocus={() => {
           if (keyboardNav.current) setHighlighted(place);
         }}

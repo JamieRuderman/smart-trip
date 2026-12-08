@@ -52,7 +52,11 @@ export interface StationSelection {
     departureAt: number,
     text: ReminderText,
   ) => Promise<SetReminderResult>;
-  rescheduleReminder: (departureAt: number, text: ReminderText) => Promise<void>;
+  rescheduleReminder: (
+    departureAt: number,
+    text: ReminderText,
+    feedAt?: number,
+  ) => Promise<void>;
   /** Push live departure/arrival/delay into the focused trip's iOS Live
    *  Activity (no-op when none is running — non-iOS, unsupported, off). */
   updateLiveActivity: typeof syncFocusedActivityContent;

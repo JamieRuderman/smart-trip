@@ -20,7 +20,11 @@ import {
   type FocusedTrip,
   type FocusedTripReminder,
 } from "@/lib/focusedTrip";
-import { armReplacingAlert, cancelAlertChannels } from "@/lib/alertChannel";
+import {
+  armReplacingAlert,
+  cancelAlertChannels,
+  noteBackendMove,
+} from "@/lib/alertChannel";
 import {
   buildContentState,
   endTripActivity,
@@ -44,9 +48,12 @@ import {
   isLiveActivityPushEnabled,
   registerPushActivity,
 } from "@/lib/native/liveActivityPush";
-import { alarmPushToken } from "@/lib/native/leaveAlarm";
+import { alarmFireTime, alarmPushToken } from "@/lib/native/leaveAlarm";
 import { createDedupedWriter } from "@/lib/dedupedWriter";
-import type { LiveActivityRegistration } from "@/lib/liveActivityPushTypes";
+import type {
+  AlarmRegistration,
+  LiveActivityRegistration,
+} from "@/lib/liveActivityPushTypes";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
 import { isSouthbound } from "@/lib/stationUtils";
 import { cleanTimeString } from "@/lib/timeUtils";
@@ -236,7 +243,7 @@ export function focusedActivityStartAt(focused: FocusedTrip): number | null {
 /** The push-backend registration for a focus under activity id `id`, or null
  *  when the trip can't be reconstructed. Shared by the start path and the
  *  boot-time re-registration heal. `deviceToken` is the phone's
- *  {@link alarmPushToken}, which lets the backend move the exit alarm.
+ *  {@link alarmPushToken}, which lets the backend move the focus's alarms.
  *  `activityStartEpochMs` marks a registration filed ahead of a scheduled
  *  activity, so the backend sleeps until it; it defaults to the focus's own
  *  pinned instant so the re-register/heal paths can't silently drop it and wake
@@ -254,6 +261,8 @@ function buildRegistrationForFocus(
   const ferryBoardingAt = trip.inboundFerry ? focusedBoardingInstant(saved) : null;
   const southbound = isSouthbound(saved.fromStation, saved.toStation);
   const originStartTime = originStartTimeFor(trip, southbound);
+  const leaveAlarm = alarmRegistration(saved.reminder, deviceToken);
+  const exitAlarm = alarmRegistration(saved.getOffAlarm, deviceToken);
   return {
     id,
     tripNumber: saved.tripNumber,
@@ -273,26 +282,24 @@ function buildRegistrationForFocus(
     // push would drop the "Leave in" stage back to "Departs in").
     ...(saved.reminder ? { reminderLeadMinutes: saved.reminder.leadMinutes } : {}),
     ...(activityStartEpochMs != null ? { activityStartEpochMs } : {}),
-    ...exitAlarmRegistration(saved, deviceToken),
+    ...(leaveAlarm ? { leaveAlarm } : {}),
+    ...(exitAlarm ? { exitAlarm } : {}),
   };
 }
 
-/** The exit alarm as the backend needs it to move it. Empty for an alert on
- *  the notification channel, which a background push can't re-schedule, and
- *  for an alarm armed before its lead was stored. */
-function exitAlarmRegistration(
-  saved: FocusedTrip,
+/** One of the focus's alarms as the backend needs it to move it. None for an
+ *  alert on the notification channel, which a background push can't
+ *  re-schedule, and for an exit alarm armed before its lead was stored. */
+function alarmRegistration(
+  alert: { alarmId?: string; leadMinutes?: number; reminderAt: number } | null | undefined,
   deviceToken: string | null,
-): Pick<LiveActivityRegistration, "exitAlarm"> {
-  const alarm = saved.getOffAlarm;
-  if (!alarm?.alarmId || alarm.leadMinutes == null || !deviceToken) return {};
+): AlarmRegistration | null {
+  if (!alert?.alarmId || alert.leadMinutes == null || !deviceToken) return null;
   return {
-    exitAlarm: {
-      alarmId: alarm.alarmId,
-      deviceToken,
-      leadMinutes: alarm.leadMinutes,
-      fireAtEpochMs: alarm.reminderAt,
-    },
+    alarmId: alert.alarmId,
+    deviceToken,
+    leadMinutes: alert.leadMinutes,
+    fireAtEpochMs: alert.reminderAt,
   };
 }
 
@@ -837,6 +844,36 @@ export async function armAndPersistReminder(
   // keep showing the leave-alarm countdown. Best-effort; never blocks the arm.
   await reRegisterPushForFocus(saved);
   return { ok: true };
+}
+
+/**
+ * Take up the fire time the push backend moved the leave alarm to while the app
+ * was suspended, so the app shows it and compares the live departure against
+ * it. An alarm moved to a time still ahead hasn't rung, whatever the stored
+ * time it replaces made it look like.
+ */
+export async function adoptMovedReminder(target: FocusedTrip): Promise<void> {
+  const alarmId = target.reminder?.alarmId;
+  if (!alarmId) return;
+  const fireAt = await alarmFireTime(alarmId);
+  const latest = loadFocusedTrip();
+  const reminder = latest?.reminder;
+  if (!latest || !sameFocusIdentity(latest, target) || reminder?.alarmId !== alarmId) return;
+  if (fireAt == null || fireAt === reminder.reminderAt) return;
+  noteBackendMove(alarmId);
+  const { firedAt, ...armed } = reminder;
+  const adopted: FocusedTrip = {
+    ...latest,
+    reminder: {
+      ...armed,
+      reminderAt: fireAt,
+      ...(firedAt != null && fireAt <= Date.now() ? { firedAt } : {}),
+    },
+  };
+  saveFocusedTrip(adopted);
+  notifyChange();
+  void reRegisterPushForFocus(adopted);
+  void ensureActivityForFocus(adopted);
 }
 
 /**

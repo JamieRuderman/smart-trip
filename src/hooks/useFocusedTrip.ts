@@ -7,7 +7,7 @@ import {
   type FocusedRun,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
-import { cancelAlertChannels } from "@/lib/alertChannel";
+import { backendMoveHolds, cancelAlertChannels } from "@/lib/alertChannel";
 import { cancelNotification } from "@/lib/notificationScheduler";
 import { reminderIdFor } from "@/lib/notificationId";
 import {
@@ -122,12 +122,15 @@ export function useFocusedTrip() {
     [],
   );
 
-  /** Reschedule the armed reminder when the live departure drifts. No-op when
-   *  there's no reminder or the fire time/text is unchanged. */
+  /** Reschedule the armed reminder when the live departure drifts, as read from
+   *  a feed fetched at `feedAt`. No-op when there's no reminder, the fire
+   *  time/text is unchanged, or the push backend moved the alarm too recently
+   *  for that feed to be trusted over it. */
   const rescheduleReminder = useCallback(
-    async (departureAt: number, text: ReminderText): Promise<void> => {
+    async (departureAt: number, text: ReminderText, feedAt = Date.now()): Promise<void> => {
       const current = loadFocusedTrip();
       if (!current?.reminder) return;
+      if (backendMoveHolds(current.reminder.alarmId, feedAt)) return;
       // Never re-arm a reminder that already fired — its `reminderAt` is now in
       // the past, and rescheduling to a past time would either be rejected
       // (AlarmKit) or fire the fallback notification immediately.

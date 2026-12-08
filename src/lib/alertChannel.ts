@@ -111,6 +111,26 @@ export async function cancelAlertChannels(
   ]);
 }
 
+/** How long the app leaves an alarm the push backend moved alone. The move can
+ *  rest on a newer feed than the app holds: on return from the background the
+ *  app's copy predates it, and each edge location caches the feed for up to
+ *  45 s. Re-arming from the older copy would undo the move. */
+const BACKEND_MOVE_HOLD_MS = 60_000;
+
+const backendMovedAt = new Map<string, number>();
+
+/** Record that the app just found alarm `alarmId` moved by the push backend. */
+export function noteBackendMove(alarmId: string): void {
+  backendMovedAt.set(alarmId, Date.now());
+}
+
+/** Whether a feed fetched at `feedAt` is still too old to overrule the push
+ *  backend's move of alarm `alarmId`. */
+export function backendMoveHolds(alarmId: string | undefined, feedAt: number): boolean {
+  const movedAt = alarmId != null ? backendMovedAt.get(alarmId) : undefined;
+  return movedAt != null && feedAt < movedAt + BACKEND_MOVE_HOLD_MS;
+}
+
 /** Whether an alert can be scheduled without a permission prompt. Where alarms
  *  exist and the rider hasn't decided on alarm access, the first alert should
  *  be the one that asks, so this says no. */

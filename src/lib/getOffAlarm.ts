@@ -3,8 +3,10 @@ import type { Station } from "@/types/smartSchedule";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import {
   armReplacingAlert,
+  backendMoveHolds,
   canAlertWithoutPrompt,
   cancelAlertChannels,
+  noteBackendMove,
 } from "@/lib/alertChannel";
 import {
   anchorLiveTime,
@@ -242,14 +244,6 @@ export function clearGetOffAlarm(target: FocusedRun): Promise<void> {
   });
 }
 
-/** How long the app leaves an alarm the push backend moved alone. The move can
- *  rest on a newer feed than the app holds: on return from the background the
- *  app's copy predates it, and each edge location caches the feed for up to
- *  45 s. Re-arming from the older copy would undo the move. */
-export const BACKEND_MOVE_HOLD_MS = 60_000;
-
-let backendMove: { alarmId: string; at: number } | null = null;
-
 /** Take up the fire time the push backend moved the alarm to while the app was
  *  suspended, so the app shows it and compares the live arrival against it. */
 export function adoptMovedGetOffAlarm(target: FocusedRun): Promise<void> {
@@ -262,7 +256,7 @@ export function adoptMovedGetOffAlarm(target: FocusedRun): Promise<void> {
     if (!latest || armed?.alarmId !== alarmId) return;
     if (fireAt == null || fireAt === armed.reminderAt) return;
     const adopted: FocusedTrip = { ...latest, getOffAlarm: { ...armed, reminderAt: fireAt } };
-    backendMove = { alarmId, at: Date.now() };
+    noteBackendMove(alarmId);
     saveFocusedTrip(adopted);
     notifyChange();
     void reRegisterPushForFocus(adopted);
@@ -285,8 +279,7 @@ export function rescheduleGetOffAlarm(
     const current = stillTargeted(target);
     const armed = current?.getOffAlarm;
     if (!current || !armed || armedLeadMinutes(current) !== leadMinutes) return;
-    const held = backendMove?.alarmId === armed.alarmId ? backendMove : null;
-    if (held && feedAt < held.at + BACKEND_MOVE_HOLD_MS) return;
+    if (backendMoveHolds(armed.alarmId, feedAt)) return;
     const now = Date.now();
     if (armed.reminderAt <= now) return;
     if (armed.reminderAt === fireAt && armed.title === text.title && armed.body === text.body) {

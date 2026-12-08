@@ -6,10 +6,15 @@ vi.mock("@capacitor/core", () => ({
 }));
 const cancelLeaveAlarm = vi.fn<(id: string) => Promise<void>>(async () => {});
 const alarmPushToken = vi.fn(async (): Promise<string | null> => null);
+const alarmFireTime = vi.fn(async (id: string): Promise<number | null> => {
+  void id;
+  return null;
+});
 vi.mock("@/lib/native/leaveAlarm", () => ({
   cancelLeaveAlarm: (id: string) => cancelLeaveAlarm(id),
   scheduleLeaveAlarm: async () => null,
   alarmPushToken: () => alarmPushToken(),
+  alarmFireTime: (id: string) => alarmFireTime(id),
 }));
 const cancelNotification = vi.fn<(id: number) => Promise<void>>(async () => {});
 vi.mock("@/lib/notificationScheduler", () => ({
@@ -68,7 +73,9 @@ vi.mock("@/lib/focusedTrip", async (importOriginal) => ({
   saveFocusedTrip: (trip: unknown) => saveFocusedTrip(trip),
 }));
 
+import { backendMoveHolds } from "@/lib/alertChannel";
 import {
+  adoptMovedReminder,
   ensureActivityForFocus,
   reRegisterPushForFocus,
   reconcileTripActivities,
@@ -275,7 +282,7 @@ describe("push registration", () => {
     );
   });
 
-  describe("exit alarm", () => {
+  describe("alarms", () => {
     const alarm = {
       reminderAt: ARRIVAL - 2 * 60_000,
       leadMinutes: 2,
@@ -284,21 +291,33 @@ describe("push registration", () => {
       body: "Get ready",
       alarmId: "alarm-a",
     };
+    const reminder = {
+      ...alarm,
+      reminderAt: DEPARTURE - 10 * 60_000,
+      leadMinutes: 10,
+      alarmId: "alarm-l",
+    };
     // An id no other test registers: the writer never re-opens a closed one.
-    const registered = (getOffAlarm: FocusedTrip["getOffAlarm"]) => {
+    const registered = (alerts: Pick<FocusedTrip, "reminder" | "getOffAlarm">) => {
       isLiveActivityPushEnabled.mockReturnValue(true);
       return reRegisterPushForFocus({
         ...FOCUS,
-        liveActivityId: "trip-7-2026-06-09-exit-alarm",
-        getOffAlarm,
+        liveActivityId: "trip-7-2026-06-09-alarms",
+        ...alerts,
       });
     };
 
-    it("tells the backend where a native alarm is set, and how to reach it", async () => {
+    it("tells the backend where each native alarm is set, and how to reach it", async () => {
       alarmPushToken.mockResolvedValue("ab12");
-      await registered(alarm);
+      await registered({ reminder, getOffAlarm: alarm });
       expect(registerPushActivity).toHaveBeenCalledWith(
         expect.objectContaining({
+          leaveAlarm: {
+            alarmId: "alarm-l",
+            deviceToken: "ab12",
+            leadMinutes: 10,
+            fireAtEpochMs: DEPARTURE - 10 * 60_000,
+          },
           exitAlarm: {
             alarmId: "alarm-a",
             deviceToken: "ab12",
@@ -311,14 +330,71 @@ describe("push registration", () => {
 
     it("leaves out an alert the backend can't move", async () => {
       alarmPushToken.mockResolvedValue("ab12");
-      await registered({ ...alarm, alarmId: undefined });
+      await registered({
+        reminder: { ...reminder, alarmId: undefined },
+        getOffAlarm: { ...alarm, alarmId: undefined },
+      });
       alarmPushToken.mockResolvedValue(null);
-      await registered(alarm);
+      await registered({ reminder, getOffAlarm: alarm });
       expect(registerPushActivity).toHaveBeenCalled();
       for (const [registration] of registerPushActivity.mock.calls) {
         expect(registration.exitAlarm).toBeUndefined();
+        expect(registration.leaveAlarm).toBeUndefined();
       }
     });
+  });
+});
+
+describe("adoptMovedReminder", () => {
+  const reminder = {
+    reminderAt: DEPARTURE - 10 * 60_000,
+    leadMinutes: 10,
+    notificationId: 5,
+    title: "Leave",
+    body: "Leave now",
+    alarmId: "alarm-moved",
+  };
+  const armed = (overrides: Partial<typeof reminder> & { firedAt?: number } = {}) => {
+    const focused: FocusedTrip = { ...FOCUS, reminder: { ...reminder, ...overrides } };
+    loadFocusedTrip.mockReturnValue(focused);
+    return focused;
+  };
+
+  it("takes up the time the backend moved the leave alarm to", async () => {
+    const focused = armed();
+    alarmFireTime.mockResolvedValueOnce(DEPARTURE - 4 * 60_000);
+    await adoptMovedReminder(focused);
+    expect(alarmFireTime).toHaveBeenCalledWith("alarm-moved");
+    expect(saveFocusedTrip).toHaveBeenCalledWith(
+      expect.objectContaining({ reminder: { ...reminder, reminderAt: DEPARTURE - 4 * 60_000 } }),
+    );
+    expect(backendMoveHolds("alarm-moved", NOW + 59_000)).toBe(true);
+    expect(backendMoveHolds("alarm-moved", NOW + 60_000)).toBe(false);
+  });
+
+  it("un-fires a reminder whose stored time passed while its alarm was moved later", async () => {
+    const focused = armed({ reminderAt: NOW - 60_000, firedAt: NOW - 1000 });
+    alarmFireTime.mockResolvedValueOnce(NOW + 5 * 60_000);
+    await adoptMovedReminder(focused);
+    const [saved] = saveFocusedTrip.mock.calls[0] as [FocusedTrip];
+    expect(saved.reminder).toEqual({ ...reminder, reminderAt: NOW + 5 * 60_000 });
+  });
+
+  it("keeps the stored reminder when its alarm hasn't moved or was replaced", async () => {
+    const focused = armed();
+    alarmFireTime.mockResolvedValueOnce(reminder.reminderAt);
+    await adoptMovedReminder(focused);
+    alarmFireTime.mockImplementationOnce(async () => {
+      armed({ alarmId: "alarm-newer" });
+      return DEPARTURE;
+    });
+    await adoptMovedReminder(focused);
+    expect(saveFocusedTrip).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to ask about a reminder on the notification channel", async () => {
+    await adoptMovedReminder({ ...FOCUS, reminder: { ...reminder, alarmId: undefined } });
+    expect(alarmFireTime).not.toHaveBeenCalled();
   });
 });
 

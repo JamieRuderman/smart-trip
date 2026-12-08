@@ -5,9 +5,11 @@ vi.mock("@capacitor/core", () => ({
   registerPlugin: () => ({}),
 }));
 const cancelLeaveAlarm = vi.fn<(id: string) => Promise<void>>(async () => {});
+const alarmPushToken = vi.fn(async (): Promise<string | null> => null);
 vi.mock("@/lib/native/leaveAlarm", () => ({
   cancelLeaveAlarm: (id: string) => cancelLeaveAlarm(id),
   scheduleLeaveAlarm: async () => null,
+  alarmPushToken: () => alarmPushToken(),
 }));
 const cancelNotification = vi.fn<(id: number) => Promise<void>>(async () => {});
 vi.mock("@/lib/notificationScheduler", () => ({
@@ -271,6 +273,52 @@ describe("push registration", () => {
     expect(registerPushActivity).toHaveBeenCalledWith(
       expect.objectContaining({ tripId: TRIP.tripId }),
     );
+  });
+
+  describe("exit alarm", () => {
+    const alarm = {
+      reminderAt: ARRIVAL - 2 * 60_000,
+      leadMinutes: 2,
+      notificationId: 5,
+      title: "Arriving",
+      body: "Get ready",
+      alarmId: "alarm-a",
+    };
+    // An id no other test registers: the writer never re-opens a closed one.
+    const registered = (getOffAlarm: FocusedTrip["getOffAlarm"]) => {
+      isLiveActivityPushEnabled.mockReturnValue(true);
+      return reRegisterPushForFocus({
+        ...FOCUS,
+        liveActivityId: "trip-7-2026-06-09-exit-alarm",
+        getOffAlarm,
+      });
+    };
+
+    it("tells the backend where a native alarm is set, and how to reach it", async () => {
+      alarmPushToken.mockResolvedValue("ab12");
+      await registered(alarm);
+      expect(registerPushActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          exitAlarm: {
+            alarmId: "alarm-a",
+            deviceToken: "ab12",
+            leadMinutes: 2,
+            fireAtEpochMs: ARRIVAL - 2 * 60_000,
+          },
+        }),
+      );
+    });
+
+    it("leaves out an alert the backend can't move", async () => {
+      alarmPushToken.mockResolvedValue("ab12");
+      await registered({ ...alarm, alarmId: undefined });
+      alarmPushToken.mockResolvedValue(null);
+      await registered(alarm);
+      expect(registerPushActivity).toHaveBeenCalled();
+      for (const [registration] of registerPushActivity.mock.calls) {
+        expect(registration.exitAlarm).toBeUndefined();
+      }
+    });
   });
 });
 

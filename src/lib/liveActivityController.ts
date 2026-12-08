@@ -44,6 +44,7 @@ import {
   isLiveActivityPushEnabled,
   registerPushActivity,
 } from "@/lib/native/liveActivityPush";
+import { alarmPushToken } from "@/lib/native/leaveAlarm";
 import { createDedupedWriter } from "@/lib/dedupedWriter";
 import type { LiveActivityRegistration } from "@/lib/liveActivityPushTypes";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
@@ -234,13 +235,16 @@ export function focusedActivityStartAt(focused: FocusedTrip): number | null {
 
 /** The push-backend registration for a focus under activity id `id`, or null
  *  when the trip can't be reconstructed. Shared by the start path and the
- *  boot-time re-registration heal. `activityStartEpochMs` marks a registration
- *  filed ahead of a scheduled activity, so the backend sleeps until it; it
- *  defaults to the focus's own pinned instant so the re-register/heal paths
- *  can't silently drop it and wake the backend into a dormant poll loop. */
+ *  boot-time re-registration heal. `deviceToken` is the phone's
+ *  {@link alarmPushToken}, which lets the backend move the exit alarm.
+ *  `activityStartEpochMs` marks a registration filed ahead of a scheduled
+ *  activity, so the backend sleeps until it; it defaults to the focus's own
+ *  pinned instant so the re-register/heal paths can't silently drop it and wake
+ *  the backend into a dormant poll loop. */
 function buildRegistrationForFocus(
   saved: FocusedTrip,
   id: string,
+  deviceToken: string | null,
   activityStartEpochMs: number | undefined = saved.liveActivityScheduledFor,
 ): LiveActivityRegistration | null {
   const trip = reconstructFocusedTrip(saved);
@@ -269,24 +273,44 @@ function buildRegistrationForFocus(
     // push would drop the "Leave in" stage back to "Departs in").
     ...(saved.reminder ? { reminderLeadMinutes: saved.reminder.leadMinutes } : {}),
     ...(activityStartEpochMs != null ? { activityStartEpochMs } : {}),
+    ...exitAlarmRegistration(saved, deviceToken),
+  };
+}
+
+/** The exit alarm as the backend needs it to move it. Empty for an alert on
+ *  the notification channel, which a background push can't re-schedule, and
+ *  for an alarm armed before its lead was stored. */
+function exitAlarmRegistration(
+  saved: FocusedTrip,
+  deviceToken: string | null,
+): Pick<LiveActivityRegistration, "exitAlarm"> {
+  const alarm = saved.getOffAlarm;
+  if (!alarm?.alarmId || alarm.leadMinutes == null || !deviceToken) return {};
+  return {
+    exitAlarm: {
+      alarmId: alarm.alarmId,
+      deviceToken,
+      leadMinutes: alarm.leadMinutes,
+      fireAtEpochMs: alarm.reminderAt,
+    },
   };
 }
 
 /**
  * Re-POST the focus's push registration so the backend learns the CURRENT
- * reminder state (armed lead, or none). The registration is otherwise written
- * only at activity start — but a reminder is armed/cleared/changed AFTER focus,
- * and the server bakes the leave-alarm countdown into every push from the
- * registered lead, so it must be refreshed whenever that lead changes. Idempotent
- * upsert keyed on the activity id; no-op off push builds, before an activity
- * has committed its id (the start path registers with the reminder included),
- * or once the user has dismissed it.
+ * reminder state (armed lead, or none) and exit alarm. The registration is
+ * otherwise written only at activity start — but a reminder is
+ * armed/cleared/changed AFTER focus, and the server bakes the leave-alarm
+ * countdown into every push from the registered lead, so it must be refreshed
+ * whenever that lead changes. Idempotent upsert keyed on the activity id; no-op
+ * off push builds, before an activity has committed its id (the start path
+ * registers with the reminder included), or once the user has dismissed it.
  */
 export async function reRegisterPushForFocus(focused: FocusedTrip): Promise<void> {
   if (!isLiveActivityPushEnabled()) return;
   const id = focused.liveActivityId;
   if (!id || focused.liveActivityDismissed) return;
-  const registration = buildRegistrationForFocus(focused, id);
+  const registration = buildRegistrationForFocus(focused, id, await alarmPushToken());
   if (registration) await postRegistrationDeduped(registration);
 }
 
@@ -337,7 +361,7 @@ async function startActivityForFocus(saved: FocusedTrip): Promise<void> {
   // countdown is corrected while the phone is locked; everything else uses the
   // local-only start. Both gate internally (off-iOS / <16.2 / disabled).
   const registration = isLiveActivityPushEnabled()
-    ? buildRegistrationForFocus(saved, id)
+    ? buildRegistrationForFocus(saved, id, await alarmPushToken())
     : null;
   let started: boolean;
   if (registration) {
@@ -405,6 +429,7 @@ async function scheduleActivityForFocus(
   // future token reach the backend. (The immediate path does the same before
   // it starts the activity.)
   if (enablePush) await configureLiveActivityTokenEndpoint();
+  const deviceToken = enablePush ? await alarmPushToken() : null;
   const { scheduled } = await scheduleTripActivity({
     id,
     attributes: attributesFor(saved, startAt),
@@ -434,7 +459,7 @@ async function scheduleActivityForFocus(
   // instead of polling through the dormant hours, and iOS POSTs the per-activity
   // token to the (natively persisted) token endpoint when the activity starts.
   if (enablePush) {
-    const registration = buildRegistrationForFocus(saved, id, startAt);
+    const registration = buildRegistrationForFocus(saved, id, deviceToken, startAt);
     if (registration) void postRegistrationDeduped(registration);
   }
 }

@@ -15,6 +15,11 @@ const cancel = vi.fn(async (opts: { id: string }) => {
   void opts;
 });
 const checkExactTiming = vi.fn(async () => ({ value: true }));
+const fireTime = vi.fn(async (opts: { id: string }): Promise<{ fireAtMs?: number }> => {
+  void opts;
+  return {};
+});
+const pushToken = vi.fn(async (): Promise<{ token?: string }> => ({}));
 
 vi.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: () => getPlatform() },
@@ -27,11 +32,15 @@ vi.mock("@capacitor/core", () => ({
       schedule(opts),
     cancel: (opts: { id: string }) => cancel(opts),
     checkExactTiming: () => checkExactTiming(),
+    fireTime: (opts: { id: string }) => fireTime(opts),
+    pushToken: () => pushToken(),
   }),
 }));
 
 import {
+  alarmFireTime,
   alarmMayRingLate,
+  alarmPushToken,
   cancelLeaveAlarm,
   checkAlarmAuth,
   decideReminderChannel,
@@ -220,5 +229,32 @@ describe("alarmMayRingLate", () => {
     checkExactTiming.mockClear();
     expect(await alarmMayRingLate()).toBe(false);
     expect(checkExactTiming).not.toHaveBeenCalled();
+  });
+});
+
+describe("alarmFireTime", () => {
+  it("reads the time the alarm is set for now", async () => {
+    fireTime.mockResolvedValueOnce({ fireAtMs: 1234 });
+    expect(await alarmFireTime("alarm-1")).toBe(1234);
+    expect(fireTime).toHaveBeenCalledWith({ id: "alarm-1" });
+  });
+
+  it("is null for an alarm the plugin has no record of, and off iOS", async () => {
+    expect(await alarmFireTime("alarm-1")).toBeNull();
+    getPlatform.mockReturnValue("android");
+    fireTime.mockClear();
+    expect(await alarmFireTime("alarm-1")).toBeNull();
+    expect(fireTime).not.toHaveBeenCalled();
+  });
+});
+
+describe("alarmPushToken", () => {
+  it("is null until iOS issues the token, then remembers it", async () => {
+    expect(await alarmPushToken()).toBeNull();
+    pushToken.mockResolvedValueOnce({ token: "ab12" });
+    expect(await alarmPushToken()).toBe("ab12");
+    pushToken.mockClear();
+    expect(await alarmPushToken()).toBe("ab12");
+    expect(pushToken).not.toHaveBeenCalled();
   });
 });

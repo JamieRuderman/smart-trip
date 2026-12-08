@@ -6,8 +6,12 @@ vi.mock("@capacitor/core", () => ({
   registerPlugin: () => ({}),
 }));
 const notifyChange = vi.fn();
+const reRegisterPushForFocus = vi.fn(async (focused: FocusedTrip) => {
+  void focused;
+});
 vi.mock("@/lib/liveActivityController", () => ({
   notifyChange: () => notifyChange(),
+  reRegisterPushForFocus: (focused: FocusedTrip) => reRegisterPushForFocus(focused),
 }));
 const scheduleLeaveAlarm = vi.fn(
   async (opts?: { prompt?: boolean }): Promise<{ scheduled: boolean; alarmId?: string }> => {
@@ -21,7 +25,12 @@ const cancelLeaveAlarm = vi.fn(async (id: string) => {
 const isAlarmAvailable = vi.fn(async () => true);
 const checkAlarmAuth = vi.fn(async () => "authorized");
 const isAlarmAuthUndecided = vi.fn(async () => true);
+const alarmFireTime = vi.fn(async (id: string): Promise<number | null> => {
+  void id;
+  return null;
+});
 vi.mock("@/lib/native/leaveAlarm", () => ({
+  alarmFireTime: (id: string) => alarmFireTime(id),
   isAlarmAvailable: () => isAlarmAvailable(),
   checkAlarmAuth: () => checkAlarmAuth(),
   isAlarmAuthUndecided: () => isAlarmAuthUndecided(),
@@ -42,6 +51,7 @@ vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
 }));
 
 import {
+  adoptMovedGetOffAlarm,
   autoArmGetOffAlarm,
   changeGetOffAlarmLead,
   loadExitAlarmLead,
@@ -84,6 +94,7 @@ function makeFocused(overrides: Partial<FocusedTrip> = {}): FocusedTrip {
 }
 
 const TEXT = { title: "Next stop", body: "Get ready" };
+const FEED_AT = 0;
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -237,13 +248,13 @@ describe("rescheduleGetOffAlarm", () => {
 
   it("does nothing when the time and text are unchanged", async () => {
     saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1, FEED_AT);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
   it("moves the alarm and retires the old one when the train runs late", async () => {
     saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1, FEED_AT);
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("old");
     expect(loadFocusedTrip()?.getOffAlarm).toMatchObject({
       reminderAt: FIRE_AT + 4 * 60_000,
@@ -255,7 +266,7 @@ describe("rescheduleGetOffAlarm", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(FIRE_AT + 60_000);
     saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1, FEED_AT);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
@@ -265,14 +276,14 @@ describe("rescheduleGetOffAlarm", () => {
       saveFocusedTrip(makeFocused());
       return { scheduled: true, alarmId: "alarm-new" };
     });
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1, FEED_AT);
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("alarm-new");
     expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
   });
 
   it("skips a re-arm worked out for a lead the rider has since changed", async () => {
     saveFocusedTrip(makeFocused({ getOffAlarm: { ...armed, leadMinutes: 3 } }));
-    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1, FEED_AT);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
 
@@ -282,8 +293,8 @@ describe("rescheduleGetOffAlarm", () => {
       .mockResolvedValueOnce({ scheduled: true, alarmId: "a1" })
       .mockResolvedValueOnce({ scheduled: true, alarmId: "a2" });
     await Promise.all([
-      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 2 * 60_000, TEXT, 1),
-      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1),
+      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 2 * 60_000, TEXT, 1, FEED_AT),
+      rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 4 * 60_000, TEXT, 1, FEED_AT),
     ]);
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("old");
     expect(cancelLeaveAlarm).toHaveBeenCalledWith("a1");
@@ -291,6 +302,83 @@ describe("rescheduleGetOffAlarm", () => {
       reminderAt: FIRE_AT + 4 * 60_000,
       alarmId: "a2",
     });
+  });
+});
+
+describe("push backend", () => {
+  const FIRE_AT = new Date(2099, 0, 1, 9, 0).getTime();
+  const armed = { reminderAt: FIRE_AT, leadMinutes: 1, notificationId: 5, ...TEXT, alarmId: "old" };
+
+  it("is told when the alarm is armed, moved or turned off", async () => {
+    saveFocusedTrip(makeFocused());
+    await setGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1);
+    expect(reRegisterPushForFocus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ getOffAlarm: expect.objectContaining({ reminderAt: FIRE_AT }) }),
+    );
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT + 3 * 60_000, TEXT, 1, FEED_AT);
+    expect(reRegisterPushForFocus).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        getOffAlarm: expect.objectContaining({ reminderAt: FIRE_AT + 3 * 60_000 }),
+      }),
+    );
+    await clearGetOffAlarm(makeFocused());
+    expect(reRegisterPushForFocus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ getOffAlarm: undefined }),
+    );
+  });
+
+  it("takes up the time the backend moved the alarm to", async () => {
+    saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
+    alarmFireTime.mockResolvedValueOnce(FIRE_AT + 5 * 60_000);
+    await adoptMovedGetOffAlarm(makeFocused());
+    expect(alarmFireTime).toHaveBeenCalledWith("old");
+    expect(loadFocusedTrip()?.getOffAlarm).toEqual({ ...armed, reminderAt: FIRE_AT + 5 * 60_000 });
+    expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
+    expect(reRegisterPushForFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("isn't undone by a feed the app fetched before the move, or just after", async () => {
+    saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
+    alarmFireTime.mockResolvedValueOnce(FIRE_AT + 5 * 60_000);
+    const before = Date.now();
+    await adoptMovedGetOffAlarm(makeFocused());
+    const after = Date.now();
+
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1, before - 20 * 60_000);
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1, before + 59_000);
+    expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.getOffAlarm?.reminderAt).toBe(FIRE_AT + 5 * 60_000);
+
+    await rescheduleGetOffAlarm(makeFocused(), FIRE_AT, TEXT, 1, after + 60_000);
+    expect(loadFocusedTrip()?.getOffAlarm).toMatchObject({
+      reminderAt: FIRE_AT,
+      alarmId: "alarm-new",
+    });
+  });
+
+  it("keeps the stored time when the alarm hasn't moved", async () => {
+    saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
+    alarmFireTime.mockResolvedValueOnce(FIRE_AT);
+    await adoptMovedGetOffAlarm(makeFocused());
+    await adoptMovedGetOffAlarm(makeFocused());
+    expect(loadFocusedTrip()?.getOffAlarm).toEqual(armed);
+    expect(notifyChange).not.toHaveBeenCalled();
+  });
+
+  it("drops a moved time for an alarm the app replaced meanwhile", async () => {
+    saveFocusedTrip(makeFocused({ getOffAlarm: armed }));
+    alarmFireTime.mockImplementationOnce(async () => {
+      saveFocusedTrip(makeFocused({ getOffAlarm: { ...armed, alarmId: "newer" } }));
+      return FIRE_AT + 5 * 60_000;
+    });
+    await adoptMovedGetOffAlarm(makeFocused());
+    expect(loadFocusedTrip()?.getOffAlarm).toMatchObject({ alarmId: "newer", reminderAt: FIRE_AT });
+  });
+
+  it("has nothing to ask about an alert on the notification channel", async () => {
+    saveFocusedTrip(makeFocused({ getOffAlarm: { ...armed, alarmId: undefined } }));
+    await adoptMovedGetOffAlarm(makeFocused());
+    expect(alarmFireTime).not.toHaveBeenCalled();
   });
 });
 

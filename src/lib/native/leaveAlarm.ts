@@ -40,6 +40,10 @@ export interface LeaveAlarmNativePlugin {
     openButtonTitle?: string;
   }): Promise<{ id: string }>;
   cancel(options: { id: string }): Promise<void>;
+  /** iOS only. */
+  fireTime(options: { id: string }): Promise<{ fireAtMs?: number }>;
+  /** iOS only. */
+  pushToken(): Promise<{ token?: string }>;
   /** Android only. */
   checkExactTiming(): Promise<{ value: boolean }>;
   /** Android only. */
@@ -194,6 +198,37 @@ export async function cancelLeaveAlarm(id: string): Promise<void> {
     await LeaveAlarm.cancel({ id });
   } catch (error) {
     logger.warn("LeaveAlarm.cancel failed", error);
+  }
+}
+
+/** When alarm `id` is set to ring, or null when unknown. On iOS the push backend
+ *  can move an alarm while the app is suspended, so this can differ from the
+ *  time the app scheduled it for. */
+export async function alarmFireTime(id: string): Promise<number | null> {
+  if (Capacitor.getPlatform() !== "ios") return null;
+  try {
+    const { fireAtMs } = await LeaveAlarm.fireTime({ id });
+    return typeof fireAtMs === "number" ? fireAtMs : null;
+  } catch (error) {
+    logger.warn("LeaveAlarm.fireTime failed", error);
+    return null;
+  }
+}
+
+let cachedPushToken: string | null = null;
+
+/** The APNs device token the push backend moves alarms through, or null where
+ *  there is none (off iOS, or before iOS has issued it). */
+export async function alarmPushToken(): Promise<string | null> {
+  if (cachedPushToken) return cachedPushToken;
+  if (Capacitor.getPlatform() !== "ios") return null;
+  try {
+    const { token } = await LeaveAlarm.pushToken();
+    cachedPushToken = token || null;
+    return cachedPushToken;
+  } catch (error) {
+    logger.warn("LeaveAlarm.pushToken failed", error);
+    return null;
   }
 }
 

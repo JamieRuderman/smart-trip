@@ -129,6 +129,9 @@ export interface TripRealtimeStatus {
   liveDepartureTime?: string;
   /** Live arrival time as "HH:MM" string at the destination station */
   liveArrivalTime?: string;
+  /** The feed predicts an arrival at the destination station, late or not.
+   *  `liveArrivalTime` is only set for a late one. */
+  hasArrivalPrediction?: boolean;
   /** How many minutes late at departure (positive = late) — only set when > 0 */
   delayMinutes?: number;
   /** How many minutes late at the destination arrival (≥ 1, whole minutes).

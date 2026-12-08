@@ -126,6 +126,7 @@ export function getDevFixture(scenario: string): DevFixture | null {
           isCanceled: false,
           liveDepartureTime: addMin(now, depOffset + delayMin),
           liveArrivalTime: addMin(now, depOffset + DURATION + delayMin),
+          hasArrivalPrediction: true,
           delayMinutes: delayMin,
           hasRealtimeStopData: true,
           allStopLiveDepartures: makeLiveDepartures(depOffset, delayMin, now),

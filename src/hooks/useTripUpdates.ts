@@ -226,7 +226,9 @@ function deriveEnRouteStatus(
 
   let liveArrivalTime: string | undefined;
   let arrivalDelayMinutes: number | undefined;
+  let hasArrivalPrediction = false;
   if (toUpdate?.arrivalTime && scheduledArrivalParam && update.startDate) {
+    hasArrivalPrediction = true;
     arrivalDelayMinutes = computeDelayMinutes(
       toUpdate.arrivalTime,
       scheduledArrivalParam,
@@ -250,6 +252,7 @@ function deriveEnRouteStatus(
     status: {
       isCanceled: false,
       liveArrivalTime,
+      hasArrivalPrediction,
       arrivalDelayMinutes,
       allStopLiveDepartures,
       allStopDelayMinutes,
@@ -317,8 +320,10 @@ function deriveScheduledStatus(
   // arrived on schedule, so the app ended it while it was still running.
   let liveArrivalTime: string | undefined;
   let arrivalDelayMinutes: number | undefined;
+  let hasArrivalPrediction = false;
   if (toUpdate?.arrivalTime) {
     if (scheduledArrivalParam && update.startDate) {
+      hasArrivalPrediction = true;
       arrivalDelayMinutes = computeDelayMinutes(
         toUpdate.arrivalTime,
         scheduledArrivalParam,
@@ -326,6 +331,7 @@ function deriveScheduledStatus(
       );
     }
     if (isDelayed || arrivalDelayMinutes != null) {
+      hasArrivalPrediction = true;
       liveArrivalTime = unixToTimeString(toUpdate.arrivalTime);
     }
   }
@@ -346,6 +352,7 @@ function deriveScheduledStatus(
       isCanceled: false,
       liveDepartureTime: delayMinutes != null ? liveDepartureTime : undefined,
       liveArrivalTime,
+      hasArrivalPrediction,
       delayMinutes,
       arrivalDelayMinutes,
       allStopLiveDepartures,

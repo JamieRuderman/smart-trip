@@ -7,6 +7,6 @@
  * Lets the bundled fallback report a real timestamp instead of "unavailable"
  * on a genuine offline cold-launch (before any remote/cached payload loads).
  */
-export const SCHEDULE_GENERATED_AT = "2026-12-06T21:00:03.028Z";
+export const SCHEDULE_GENERATED_AT = "2026-12-08T02:41:25.459Z";
 
 export default SCHEDULE_GENERATED_AT;

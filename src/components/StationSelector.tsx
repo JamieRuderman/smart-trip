@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -15,15 +16,11 @@ import {
   LocateFixed,
   Loader2,
 } from "lucide-react";
-import {
-  getAllStations,
-  getStationIndex,
-  stationTrackColor,
-} from "@/lib/stationUtils";
+import { getAllStations, getStationIndex } from "@/lib/stationUtils";
+import { stopLineColors } from "@/lib/stopLineColors";
 import { SAN_FRANCISCO, placeStation, type Place } from "@/lib/places";
 import type { Station } from "@/types/smartSchedule";
 import { PillBadge } from "./PillBadge";
-import { TOKEN } from "./SmartLineDiagram/tokens";
 import { StopLineSlice } from "./StopLine";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -72,6 +69,8 @@ const PlaceSelectItem = ({
   </SelectItem>
 );
 
+const TAP_SLOP_PX = 10;
+
 export function StationSelector({
   fromStation,
   toStation,
@@ -88,6 +87,58 @@ export function StationSelector({
   const places: Place[] = getAllStations();
   const ferryHint = t("header.viaLarkspurFerry");
   const lastIndex = places.length - 1;
+  const [highlighted, setHighlighted] = useState<Place | null>(null);
+  // Radix focuses the first row when a list opens with nothing chosen, so only
+  // follow focus once the rider navigates with keys.
+  const keyboardNav = useRef(false);
+  const press = useRef<{ x: number; y: number; scrolled: boolean } | null>(
+    null,
+  );
+  const resetHighlight = () => {
+    keyboardNav.current = false;
+    press.current = null;
+    setHighlighted(null);
+  };
+  const pointAt = (place: Place) => {
+    keyboardNav.current = false;
+    setHighlighted(place);
+  };
+  // The phone's WebView sends no pointerup or pointercancel once a press turns
+  // into a scroll, so the finger's release is read from the touch events.
+  const startPress = (place: Place, x: number, y: number) => {
+    const current = { x, y, scrolled: false };
+    press.current = current;
+    pointAt(place);
+    const release = (e: TouchEvent) => {
+      window.removeEventListener("touchend", release);
+      window.removeEventListener("touchcancel", release);
+      if (press.current !== current) return;
+      const touch = e.changedTouches[0];
+      const moved =
+        !touch || Math.hypot(touch.clientX - x, touch.clientY - y) > TAP_SLOP_PX;
+      if (e.type === "touchcancel" || current.scrolled || moved) {
+        press.current = null;
+        setHighlighted(null);
+      }
+    };
+    window.addEventListener("touchend", release);
+    window.addEventListener("touchcancel", release);
+  };
+  const listHighlight = {
+    // A touch leaves the list before its click picks the row, so clearing on a
+    // touch leave would blink the preview off just as the rider chooses.
+    onPointerLeave: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" && !keyboardNav.current) {
+        setHighlighted(null);
+      }
+    },
+    onKeyDown: () => {
+      keyboardNav.current = true;
+    },
+    onScrollCapture: () => {
+      if (press.current) press.current.scrolled = true;
+    },
+  };
 
   const item = (
     place: Place,
@@ -96,21 +147,28 @@ export function StationSelector({
     otherLabel: string,
   ) => {
     const sf = place === SAN_FRANCISCO;
-    const station = placeStation(place);
-    const index = getStationIndex(station);
+    const index = getStationIndex(placeStation(place));
     const endpoint = place === selected || place === other;
+    const end = highlighted ?? selected;
     return (
       <PlaceSelectItem
         key={place}
         place={place}
         ferryHint={ferryHint}
         role="option"
+        onPointerDown={(e) => {
+          if (e.pointerType !== "mouse") startPress(place, e.clientX, e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse") pointAt(place);
+        }}
+        onFocus={() => {
+          if (keyboardNav.current) setHighlighted(place);
+        }}
         className={cn("pl-10", place === other && "font-bold")}
         gutter={
           <StopLineSlice
-            color={
-              sf && !endpoint ? TOKEN.detailStroke : stationTrackColor(station)
-            }
+            colors={stopLineColors(place, end, other)}
             isFirst={sf || index === 0}
             isLast={sf || index === lastIndex}
             endpoint={endpoint}
@@ -156,7 +214,11 @@ export function StationSelector({
 
       {/* Station Selectors */}
       <div className="flex-1 min-w-0 space-y-3">
-        <Select value={fromStation} onValueChange={onFromStationChange}>
+        <Select
+          value={fromStation}
+          onValueChange={onFromStationChange}
+          onOpenChange={resetHighlight}
+        >
           <SelectTrigger
             className="h-11"
             aria-label={t("header.selectDepartureStation")}
@@ -170,6 +232,7 @@ export function StationSelector({
           <SelectContent
             role="listbox"
             aria-label={t("header.availableStations")}
+            {...listHighlight}
           >
             {places.map(fromItem)}
             <SelectSeparator />
@@ -177,7 +240,11 @@ export function StationSelector({
           </SelectContent>
         </Select>
 
-        <Select value={toStation} onValueChange={onToStationChange}>
+        <Select
+          value={toStation}
+          onValueChange={onToStationChange}
+          onOpenChange={resetHighlight}
+        >
           <SelectTrigger
             className="h-11"
             aria-label={t("header.selectArrivalStation")}
@@ -191,6 +258,7 @@ export function StationSelector({
           <SelectContent
             role="listbox"
             aria-label={t("header.availableStations")}
+            {...listHighlight}
           >
             {places.map(toItem)}
             <SelectSeparator />

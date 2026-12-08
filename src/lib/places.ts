@@ -1,6 +1,6 @@
 import type { Station } from "@/types/smartSchedule";
 import { FERRY_CONSTANTS } from "./fareConstants";
-import { validStation } from "./stationUtils";
+import { getStationIndex, validStation } from "./stationUtils";
 
 /** San Francisco: not a SMART station, reached by the Golden Gate ferry from
  *  Larkspur. */
@@ -18,6 +18,18 @@ export function placeStation(place: Place): Station {
  *  that may be empty ("") or a stale stored name. */
 export function validPlace(place: Place | ""): Place | null {
   return place === SAN_FRANCISCO ? place : validStation(place);
+}
+
+/** The span of line indexes a trip covers, once both its ends are picked. */
+export function tripRange(
+  from: Place | "" | null,
+  to: Place | "" | null,
+): { min: number; max: number } | null {
+  const a = from && validPlace(from);
+  const b = to && validPlace(to);
+  if (!a || !b) return null;
+  const ends = [getStationIndex(placeStation(a)), getStationIndex(placeStation(b))];
+  return { min: Math.min(...ends), max: Math.max(...ends) };
 }
 
 /** Whether a trip between these ends rides the ferry at its Larkspur end. */

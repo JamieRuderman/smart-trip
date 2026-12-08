@@ -1,17 +1,15 @@
 import { memo } from "react";
 import stations from "@/data/stations";
-import { stationIndexMap, stationTrackColor } from "@/lib/stationUtils";
-import type { Station } from "@/types/smartSchedule";
+import { stationTrackColor } from "@/lib/stationUtils";
 import { TOKEN } from "./tokens";
 
 interface ZoneSegmentsProps {
   pathD: string;
   totalLength: number;
   stationArcs: number[];
-  /** When both are set, only segments between (inclusive) these stations are
+  /** When set, only segments between (inclusive) these station indexes are
    *  colored; segments outside that range are left to the muted base path. */
-  fromStation?: Station | null;
-  toStation?: Station | null;
+  range?: { min: number; max: number } | null;
 }
 
 /**
@@ -23,18 +21,15 @@ export const ZoneSegments = memo(function ZoneSegments({
   pathD,
   totalLength,
   stationArcs,
-  fromStation = null,
-  toStation = null,
+  range = null,
 }: ZoneSegmentsProps) {
   const L = totalLength;
   // arc-from-north → path-param (path drawn S→N; path s = L − arc-from-N).
   const ps = stationArcs.map((a) => L - a);
 
-  const hasRange = !!fromStation && !!toStation;
-  const fromIdx = fromStation ? stationIndexMap[fromStation] : -1;
-  const toIdx = toStation ? stationIndexMap[toStation] : -1;
-  const minIdx = hasRange ? Math.min(fromIdx, toIdx) : -1;
-  const maxIdx = hasRange ? Math.max(fromIdx, toIdx) : -1;
+  const hasRange = !!range;
+  const minIdx = range?.min ?? -1;
+  const maxIdx = range?.max ?? -1;
 
   const segs: React.ReactElement[] = [];
   for (let i = 0; i < stations.length; i++) {

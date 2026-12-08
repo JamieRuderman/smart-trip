@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import type { StopLineColors } from "@/lib/stopLineColors";
 import { TOKEN } from "./SmartLineDiagram/tokens";
 
 export const TRACK_PX = 6;
@@ -81,7 +82,9 @@ export function StopDot({
   );
 }
 
-interface StopLineSliceProps extends Omit<StopDotProps, "style" | "title"> {
+interface StopLineSliceProps
+  extends Omit<StopDotProps, "color" | "style" | "title"> {
+  colors: StopLineColors;
   isFirst: boolean;
   isLast: boolean;
 }
@@ -92,7 +95,7 @@ interface StopLineSliceProps extends Omit<StopDotProps, "style" | "title"> {
  * ring, so the ring's center shows whatever background the row has.
  */
 export function StopLineSlice({
-  color,
+  colors,
   isFirst,
   isLast,
   endpoint = false,
@@ -107,17 +110,17 @@ export function StopLineSlice({
       {!isFirst && (
         <span
           className={track}
-          style={{ top: 0, bottom: reach, width: TRACK_PX, background: color }}
+          style={{ top: 0, bottom: reach, width: TRACK_PX, background: colors.above }}
         />
       )}
       {!isLast && (
         <span
           className={track}
-          style={{ top: reach, bottom: 0, width: TRACK_PX, background: color }}
+          style={{ top: reach, bottom: 0, width: TRACK_PX, background: colors.below }}
         />
       )}
       <StopDot
-        color={color}
+        color={colors.dot}
         endpoint={endpoint}
         halo={halo}
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"

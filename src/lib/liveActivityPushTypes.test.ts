@@ -157,7 +157,7 @@ describe("isLiveActivityRegistration", () => {
   });
 });
 
-describe("isLiveActivityRegistration exit alarm", () => {
+describe("isLiveActivityRegistration alarms", () => {
   const exitAlarm = {
     alarmId: "6F1C2B0E-0000-4000-8000-000000000001",
     deviceToken: "ab12cd34",
@@ -165,8 +165,17 @@ describe("isLiveActivityRegistration exit alarm", () => {
     fireAtEpochMs: VALID_REG.arrivalEpochMs - 120_000,
   };
 
-  it("accepts a registration carrying an exit alarm", () => {
+  it("accepts a registration carrying an exit alarm and a leave alarm", () => {
     expect(isLiveActivityRegistration({ ...VALID_REG, exitAlarm })).toBe(true);
+    expect(isLiveActivityRegistration({ ...VALID_REG, exitAlarm, leaveAlarm: exitAlarm })).toBe(
+      true,
+    );
+  });
+
+  it("rejects a malformed leave alarm", () => {
+    expect(
+      isLiveActivityRegistration({ ...VALID_REG, leaveAlarm: { ...exitAlarm, deviceToken: "" } }),
+    ).toBe(false);
   });
 
   it.each([

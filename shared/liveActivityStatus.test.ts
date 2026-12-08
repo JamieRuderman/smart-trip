@@ -3,7 +3,8 @@ import {
   computeLiveTripStatus,
   decidePushAction,
   liveExitAlarmFireAt,
-  planExitAlarmMove,
+  liveLeaveAlarmFireAt,
+  planAlarmMove,
   vehicleShortOfDestinationForReg,
   type FeedTripUpdate,
   type FeedVehiclePositions,
@@ -885,13 +886,58 @@ describe("exit alarm", () => {
     });
   });
 
-  describe("planExitAlarmMove", () => {
+  describe("liveLeaveAlarmFireAt", () => {
+    const LEAVE_REG: LiveActivityRegistration = {
+      ...REG,
+      originStartTime: "08:10",
+      leaveAlarm: {
+        alarmId: "alarm-l",
+        deviceToken: "ab12",
+        leadMinutes: 15,
+        fireAtEpochMs: SCHED_DEP_MS - 15 * MIN,
+      },
+    };
+
+    it("rings off the live departure's clock minute when the train is late", () => {
+      // Leaving 9:20 late → the 08:39 minute, like the app's "HH:MM" live departure.
+      expect(liveLeaveAlarmFireAt(LEAVE_REG, run(0, 560))).toBe(SCHED_DEP_MS - 6 * MIN);
+    });
+
+    it("rings off the timetable when the departure is under two minutes late", () => {
+      expect(liveLeaveAlarmFireAt(LEAVE_REG, run(600, 119))).toBe(SCHED_DEP_MS - 15 * MIN);
+    });
+
+    it("is null without a leave alarm, or once the boarding stop is gone", () => {
+      expect(liveLeaveAlarmFireAt({ ...LEAVE_REG, leaveAlarm: undefined }, run(0, 560))).toBeNull();
+      expect(liveLeaveAlarmFireAt(LEAVE_REG, run(600))).toBeNull();
+      expect(liveLeaveAlarmFireAt(LEAVE_REG, [])).toBeNull();
+    });
+
+    it("never moves the alarm of a trip that starts on the ferry", () => {
+      const ferry = { ...LEAVE_REG, boardingEpochMs: SCHED_DEP_MS - 40 * MIN };
+      expect(liveLeaveAlarmFireAt(ferry, run(0, 560))).toBeNull();
+    });
+  });
+
+  describe("planAlarmMove", () => {
     const plan = (
       updates: FeedTripUpdate[] | null,
-      pushed: Parameters<typeof planExitAlarmMove>[0]["pushed"] = null,
+      pushed: Parameters<typeof planAlarmMove>[0]["pushed"] = null,
       reg = ALARM_REG,
       now = NOW,
-    ) => planExitAlarmMove({ reg, updates, pushed, now });
+    ) =>
+      planAlarmMove({
+        alarm: reg.exitAlarm,
+        liveFireAt: updates && liveExitAlarmFireAt(reg, updates),
+        pushed,
+        now,
+      });
+
+    it("has nothing to move without an alarm", () => {
+      expect(
+        planAlarmMove({ alarm: undefined, liveFireAt: SCHED_ARR_MS, pushed: null, now: NOW }),
+      ).toBeNull();
+    });
 
     it("moves the alarm later once the train is late", () => {
       expect(plan(run(400))).toBe(SCHED_ARR_MS + 4 * MIN);

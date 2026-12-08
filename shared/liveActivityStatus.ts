@@ -1,6 +1,9 @@
 import { GTFS_STOP_ID_TO_PLATFORM } from "../src/data/generated/stationPlatforms.generated.js";
 import { STATION_ORDER } from "../src/data/generated/stations.generated.js";
-import type { LiveActivityRegistration } from "../src/lib/liveActivityPushTypes.js";
+import type {
+  AlarmRegistration,
+  LiveActivityRegistration,
+} from "../src/lib/liveActivityPushTypes.js";
 import { findRun, findVehicleRun, type RunKey } from "../src/lib/runMatch.js";
 import {
   delayMinutesFromSeconds,
@@ -388,6 +391,34 @@ function findDestination(
   );
 }
 
+/** The run's stop_time_update at the rider's boarding stop, while it still
+ *  carries a live departure (511 prunes it once the train has left). */
+function findBoarding(
+  reg: LiveActivityRegistration,
+  update: FeedTripUpdate,
+): FeedStopTimeUpdate | undefined {
+  return update.stopTimeUpdates.find(
+    (s) =>
+      s.departureTime != null &&
+      resolveStation(s.stopId, reg.fromStation, reg.direction),
+  );
+}
+
+/** The registration's own run, unless it is cancelled or skips the rider's leg. */
+function findRunningRun(
+  reg: LiveActivityRegistration,
+  updates: FeedTripUpdate[],
+): FeedTripUpdate | undefined {
+  const run = findRun(updates, runKeyForReg(reg), (u) => u);
+  return run && !legCancellation(reg, run).isCanceled ? run : undefined;
+}
+
+/** A live time as the app reads it: its clock minute once it counts as late
+ *  against `scheduledMs`, else the scheduled time itself. */
+function clockMinuteIfLate(liveMs: number, scheduledMs: number, isLate: boolean): number {
+  return isLate ? Math.floor(liveMs / 60_000) * 60_000 : scheduledMs;
+}
+
 /**
  * When the registration's exit train alarm should ring per the feed, or null
  * when the feed has no arrival prediction for the rider's stop (the alarm is
@@ -402,82 +433,96 @@ export function liveExitAlarmFireAt(
   updates: FeedTripUpdate[],
 ): number | null {
   if (!reg.exitAlarm) return null;
-  const run = findRun(updates, runKeyForReg(reg), (u) => u);
-  if (!run || legCancellation(reg, run).isCanceled) return null;
-  const to = findDestination(reg, run);
-  if (to?.arrivalTime == null) return null;
-  const from = run.stopTimeUpdates.find(
-    (s) =>
-      s.departureTime != null &&
-      resolveStation(s.stopId, reg.fromStation, reg.direction),
-  );
+  const run = findRunningRun(reg, updates);
+  const to = run && findDestination(reg, run);
+  if (!run || to?.arrivalTime == null) return null;
+  const from = findBoarding(reg, run);
   const liveArrivalMs = to.arrivalTime * 1000;
   const isLate =
     delayMinutesBetween(liveArrivalMs, reg.arrivalEpochMs) > 0 ||
     (from?.departureTime != null &&
       delayMinutesBetween(from.departureTime * 1000, reg.departureEpochMs) > 0);
-  const arrivalMs = isLate
-    ? Math.floor(liveArrivalMs / 60_000) * 60_000
-    : reg.arrivalEpochMs;
-  return arrivalMs - reg.exitAlarm.leadMinutes * 60_000;
+  return (
+    clockMinuteIfLate(liveArrivalMs, reg.arrivalEpochMs, isLate) -
+    reg.exitAlarm.leadMinutes * 60_000
+  );
 }
 
-/** The last exit alarm move the server pushed: which alarm, and to when. */
-export interface ExitAlarmPushed {
+/**
+ * When the registration's leave alarm should ring per the feed, or null when
+ * the feed has no departure prediction for the rider's boarding stop. The
+ * server twin of the app's `focusedBoardingInstant`: the live departure's clock
+ * minute once it is two minutes late, else the timetable. Never moved for a
+ * trip that starts on the ferry, which keeps its own timetable.
+ */
+export function liveLeaveAlarmFireAt(
+  reg: LiveActivityRegistration,
+  updates: FeedTripUpdate[],
+): number | null {
+  if (!reg.leaveAlarm || reg.boardingEpochMs != null) return null;
+  const run = findRunningRun(reg, updates);
+  const from = run && findBoarding(reg, run);
+  if (from?.departureTime == null) return null;
+  const liveDepartureMs = from.departureTime * 1000;
+  const isLate = delayMinutesBetween(liveDepartureMs, reg.departureEpochMs) > 0;
+  return (
+    clockMinuteIfLate(liveDepartureMs, reg.departureEpochMs, isLate) -
+    reg.leaveAlarm.leadMinutes * 60_000
+  );
+}
+
+/** The last move the server pushed for one of the phone's alarms. */
+export interface AlarmPushed {
   alarmId: string;
   fireAtEpochMs: number;
 }
 
-/** iOS throttles background pushes, so the alarm is only moved LATER once it
- *  would ring this much too early. The live arrival's clock minute flips back
+/** iOS throttles background pushes, so an alarm is only moved LATER once it
+ *  would ring this much too early. The live time's clock minute flips back
  *  and forth at a minute boundary, and each flip would otherwise cost a push. */
-export const EXIT_ALARM_MOVE_LATER_MIN_MS = 2 * 60_000;
+export const ALARM_MOVE_LATER_MIN_MS = 2 * 60_000;
 /** Moved EARLIER for any whole minute: an alarm that rings late can ring after
- *  the rider's stop. */
-export const EXIT_ALARM_MOVE_EARLIER_MIN_MS = 60_000;
+ *  the rider's stop, or after the train has left. */
+export const ALARM_MOVE_EARLIER_MIN_MS = 60_000;
 /** The soonest a moved alarm is set to ring, leaving the push time to land. */
-export const EXIT_ALARM_MOVE_BUFFER_MS = 30_000;
+export const ALARM_MOVE_BUFFER_MS = 30_000;
 
-/** Where the server believes the phone's exit alarm is set: its last push to
- *  this alarm, else what the app registered. Null when none is registered. */
-export function exitAlarmBelievedFireAt(
-  reg: LiveActivityRegistration,
-  pushed: ExitAlarmPushed | null,
+/** Where the server believes the phone's alarm is set: its last push to this
+ *  alarm, else what the app registered. Null when none is registered. */
+export function alarmBelievedFireAt(
+  alarm: AlarmRegistration | undefined,
+  pushed: AlarmPushed | null,
 ): number | null {
-  if (!reg.exitAlarm) return null;
-  return pushed?.alarmId === reg.exitAlarm.alarmId
-    ? pushed.fireAtEpochMs
-    : reg.exitAlarm.fireAtEpochMs;
+  if (!alarm) return null;
+  return pushed?.alarmId === alarm.alarmId ? pushed.fireAtEpochMs : alarm.fireAtEpochMs;
 }
 
 /**
- * The fire time to push to the phone's exit alarm this tick, or null to leave
- * it. Pure. Nothing is pushed once the alarm has rung, or when the app re-armed
- * the alarm away from the time last pushed and the feed still says the same —
- * the app saw that push and chose otherwise, so repeating it would loop.
+ * The fire time to push to one of the phone's alarms this tick, or null to
+ * leave it. Pure. `liveFireAt` is where the feed puts it (null: no prediction).
+ * Nothing is pushed once the alarm has rung, or when the app re-armed the alarm
+ * away from the time last pushed and the feed still says the same — the app saw
+ * that push and chose otherwise, so repeating it would loop.
  */
-export function planExitAlarmMove(args: {
-  reg: LiveActivityRegistration;
-  updates: FeedTripUpdate[] | null;
-  pushed: ExitAlarmPushed | null;
+export function planAlarmMove(args: {
+  alarm: AlarmRegistration | undefined;
+  liveFireAt: number | null;
+  pushed: AlarmPushed | null;
   now: number;
 }): number | null {
-  const { reg, updates, pushed, now } = args;
-  const believed = exitAlarmBelievedFireAt(reg, pushed);
-  if (believed == null || !updates || believed <= now) return null;
-  const live = liveExitAlarmFireAt(reg, updates);
-  if (live == null) return null;
-  const target = Math.max(live, now + EXIT_ALARM_MOVE_BUFFER_MS);
+  const { alarm, liveFireAt, pushed, now } = args;
+  const believed = alarmBelievedFireAt(alarm, pushed);
+  if (!alarm || believed == null || liveFireAt == null || believed <= now) return null;
+  const target = Math.max(liveFireAt, now + ALARM_MOVE_BUFFER_MS);
   if (
     pushed != null &&
-    pushed.alarmId !== reg.exitAlarm?.alarmId &&
+    pushed.alarmId !== alarm.alarmId &&
     pushed.fireAtEpochMs === target
   ) {
     return null;
   }
   const later = target - believed;
-  return later >= EXIT_ALARM_MOVE_LATER_MIN_MS ||
-    later <= -EXIT_ALARM_MOVE_EARLIER_MIN_MS
+  return later >= ALARM_MOVE_LATER_MIN_MS || later <= -ALARM_MOVE_EARLIER_MIN_MS
     ? target
     : null;
 }

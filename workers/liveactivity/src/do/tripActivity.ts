@@ -22,10 +22,12 @@ import {
   ARRIVED_DROP_GRACE_MS,
   computeLiveTripStatus,
   decidePushAction,
-  exitAlarmBelievedFireAt,
-  planExitAlarmMove,
+  alarmBelievedFireAt,
+  liveExitAlarmFireAt,
+  liveLeaveAlarmFireAt,
+  planAlarmMove,
   vehicleShortOfDestinationForReg,
-  type ExitAlarmPushed,
+  type AlarmPushed,
   type FeedTripUpdate,
   type FeedVehiclePositions,
   type LiveTripStatus,
@@ -34,7 +36,10 @@ import {
   buildContentState,
   encodeContentState,
 } from "../../../../src/lib/liveActivityContent.js";
-import type { LiveActivityRegistration } from "../../../../src/lib/liveActivityPushTypes.js";
+import type {
+  AlarmRegistration,
+  LiveActivityRegistration,
+} from "../../../../src/lib/liveActivityPushTypes.js";
 import {
   alternateApnsHost,
   buildAlarmMovePayload,
@@ -133,19 +138,23 @@ export function nextWake(
 }
 
 /**
- * The wake that keeps the rider's exit alarm current: in the minutes before it
- * is due the feed is re-read at the endgame cadence, so a delay that surfaces
+ * The wake that keeps one of the rider's alarms current: in the minutes before
+ * it is due the feed is re-read at the endgame cadence, so a delay that surfaces
  * late still moves the alarm before it rings. Null outside that window.
  */
-export function exitAlarmWake(
-  reg: LiveActivityRegistration,
-  pushed: ExitAlarmPushed | null,
+export function alarmWake(
+  alarm: AlarmRegistration | undefined,
+  pushed: AlarmPushed | null,
   now: number,
 ): number | null {
-  const fireAt = exitAlarmBelievedFireAt(reg, pushed);
+  const fireAt = alarmBelievedFireAt(alarm, pushed);
   if (fireAt == null || fireAt <= now || fireAt - now > ENDGAME_WINDOW_MS) return null;
   return now + ENDGAME_POLL_MS;
 }
+
+/** Storage keys of the last move pushed for each alarm. */
+const EXIT_ALARM_PUSHED = "exitAlarmPushed";
+const LEAVE_ALARM_PUSHED = "leaveAlarmPushed";
 
 export interface TickInput {
   reg: LiveActivityRegistration;
@@ -400,20 +409,30 @@ export class TripActivityDO {
 
     try {
       const now = Date.now();
-      const [token, lastSent, exitAlarmPushed, updates, vehiclePositions] = await Promise.all([
+      const [token, lastSent, updates, vehiclePositions] = await Promise.all([
         this.state.storage.get<string>("token"),
         this.state.storage.get<LastSent>("lastSent"),
-        this.state.storage.get<ExitAlarmPushed>("exitAlarmPushed"),
         this.fetchUpdates(),
         this.fetchVehiclePositions(),
       ]);
-      const alarmPushed = await this.moveExitAlarm(
-        config,
-        reg,
-        updates,
-        exitAlarmPushed ?? null,
-        now,
-      );
+      const alarmWakes = [
+        await this.moveAlarm(
+          config,
+          reg.id,
+          LEAVE_ALARM_PUSHED,
+          reg.leaveAlarm,
+          updates && liveLeaveAlarmFireAt(reg, updates),
+          now,
+        ),
+        await this.moveAlarm(
+          config,
+          reg.id,
+          EXIT_ALARM_PUSHED,
+          reg.exitAlarm,
+          updates && liveExitAlarmFireAt(reg, updates),
+          now,
+        ),
+      ];
 
       const plan = planTick({
         reg,
@@ -449,9 +468,8 @@ export class TripActivityDO {
         return void (await this.stop());
       }
 
-      const alarmWake = exitAlarmWake(reg, alarmPushed, now);
       await this.state.storage.setAlarm(
-        alarmWake != null ? Math.min(plan.nextAlarm, alarmWake) : plan.nextAlarm,
+        Math.min(plan.nextAlarm, ...alarmWakes.filter((wake) => wake != null)),
       );
     } catch {
       // Never let a transient feed/APNs error permanently stall the loop. (DO
@@ -483,40 +501,45 @@ export class TripActivityDO {
     }
   }
 
-  /** Push the exit alarm's new fire time to the phone when the live arrival has
-   *  moved it. Returns the last move the phone was sent, this one included. */
-  private async moveExitAlarm(
+  /** Push `alarm`'s new fire time to the phone when the feed has moved it, and
+   *  return the wake that keeps it current (see {@link alarmWake}). `pushedKey`
+   *  stores the last move the phone was sent for this alarm. */
+  private async moveAlarm(
     config: ApnsConfig,
-    reg: LiveActivityRegistration,
-    updates: FeedTripUpdate[] | null,
-    pushed: ExitAlarmPushed | null,
+    regId: string,
+    pushedKey: string,
+    alarm: AlarmRegistration | undefined,
+    liveFireAt: number | null,
     now: number,
-  ): Promise<ExitAlarmPushed | null> {
-    const fireAtEpochMs = planExitAlarmMove({ reg, updates, pushed, now });
-    if (fireAtEpochMs == null || !reg.exitAlarm) return pushed;
-    const { alarmId, deviceToken } = reg.exitAlarm;
-    try {
-      const outcome = await this.sendToApns(config, (hostConfig, jwt) =>
-        sendBackgroundPush({
-          config: hostConfig,
-          token: deviceToken,
-          jwt,
-          payload: buildAlarmMovePayload({ alarmId, fireAtEpochMs }),
-          collapseId: alarmId,
-          expiresEpochMs: fireAtEpochMs,
-        }),
-      );
-      console.log(
-        `[la] ${reg.id} exit alarm -> ${Math.round((fireAtEpochMs - now) / 1000)}s from now: ${outcome}`,
-      );
-      if (outcome !== "ok") return pushed;
-      const moved = { alarmId, fireAtEpochMs };
-      await this.state.storage.put("exitAlarmPushed", moved);
-      return moved;
-    } catch {
-      // Thrown on, this would skip the tick's Live Activity push in alarm()'s catch.
-      return pushed;
+  ): Promise<number | null> {
+    if (!alarm) return null;
+    let pushed = (await this.state.storage.get<AlarmPushed>(pushedKey)) ?? null;
+    const fireAtEpochMs = planAlarmMove({ alarm, liveFireAt, pushed, now });
+    if (fireAtEpochMs != null) {
+      const { alarmId, deviceToken } = alarm;
+      try {
+        const outcome = await this.sendToApns(config, (hostConfig, jwt) =>
+          sendBackgroundPush({
+            config: hostConfig,
+            token: deviceToken,
+            jwt,
+            payload: buildAlarmMovePayload({ alarmId, fireAtEpochMs }),
+            collapseId: alarmId,
+            expiresEpochMs: fireAtEpochMs,
+          }),
+        );
+        console.log(
+          `[la] ${regId} ${pushedKey} -> ${Math.round((fireAtEpochMs - now) / 1000)}s from now: ${outcome}`,
+        );
+        if (outcome === "ok") {
+          pushed = { alarmId, fireAtEpochMs };
+          await this.state.storage.put(pushedKey, pushed);
+        }
+      } catch {
+        // Thrown on, this would skip the tick's Live Activity push in alarm()'s catch.
+      }
     }
+    return alarmWake(alarm, pushed, now);
   }
 
   /** Send a Live Activity push to the activity's own token. */

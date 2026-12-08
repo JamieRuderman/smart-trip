@@ -78,15 +78,19 @@ export interface LiveActivityRegistration {
    *  time from the live arrival and sends a background push when it changes,
    *  since nothing on a locked phone can. The client re-registers whenever it
    *  arms, moves or clears the alarm. */
-  exitAlarm?: ExitAlarmRegistration;
+  exitAlarm?: AlarmRegistration;
+  /** The armed leave alarm, on the same terms, moved with the live departure.
+   *  Its lead repeats `reminderLeadMinutes`. */
+  leaveAlarm?: AlarmRegistration;
 }
 
-export interface ExitAlarmRegistration {
+/** An alarm on the phone that the server can move. */
+export interface AlarmRegistration {
   /** The id the app's alarm plugin returned when it scheduled the alarm. */
   alarmId: string;
   /** Hex APNs device token (not the per-activity Live Activity token). */
   deviceToken: string;
-  /** Minutes before arrival the alarm rings. */
+  /** Minutes before the arrival or departure the alarm rings. */
   leadMinutes: number;
   /** Epoch ms the phone has the alarm set for. */
   fireAtEpochMs: number;
@@ -108,7 +112,7 @@ export interface LiveActivityTokenPayload {
  *  request path (`/3/device/<token>`) and altering the request. */
 const APNS_TOKEN_PATTERN = /^[0-9a-fA-F]+$/;
 
-function isExitAlarmRegistration(v: unknown): v is ExitAlarmRegistration {
+function isAlarmRegistration(v: unknown): v is AlarmRegistration {
   if (typeof v !== "object" || v === null) return false;
   const r = v as Record<string, unknown>;
   return (
@@ -167,7 +171,8 @@ export function isLiveActivityRegistration(
       (typeof r.boardingEpochMs === "number" &&
         Number.isFinite(r.boardingEpochMs) &&
         r.boardingEpochMs <= (r.departureEpochMs as number))) &&
-    (r.exitAlarm === undefined || isExitAlarmRegistration(r.exitAlarm))
+    (r.exitAlarm === undefined || isAlarmRegistration(r.exitAlarm)) &&
+    (r.leaveAlarm === undefined || isAlarmRegistration(r.leaveAlarm))
   );
 }
 

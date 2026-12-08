@@ -23,7 +23,9 @@ public class LeaveAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "checkAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "fireTime", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pushToken", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func isAvailable(_ call: CAPPluginCall) {
@@ -55,14 +57,23 @@ public class LeaveAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("fireAtMs must be in the future")
             return
         }
+        let stopButtonTitle = call.getString("stopButtonTitle") ?? "Stop"
+        let openButtonTitle = call.getString("openButtonTitle")
         LeaveAlarmKit.schedule(
             fireAt: fireAt,
             title: title,
-            stopButtonTitle: call.getString("stopButtonTitle") ?? "Stop",
-            openButtonTitle: call.getString("openButtonTitle")
+            stopButtonTitle: stopButtonTitle,
+            openButtonTitle: openButtonTitle
         ) { result in
             switch result {
             case .success(let id):
+                LeaveAlarmStore.put(id, LeaveAlarmStore.Record(
+                    nativeId: id,
+                    fireAtMs: fireAtMs,
+                    title: title,
+                    stopButtonTitle: stopButtonTitle,
+                    openButtonTitle: openButtonTitle
+                ))
                 call.resolve(["id": id])
             case .failure(let error):
                 call.reject("Failed to schedule alarm: \(error.localizedDescription)")
@@ -75,7 +86,8 @@ public class LeaveAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("id is required")
             return
         }
-        LeaveAlarmKit.cancel(id: id) { result in
+        let nativeId = LeaveAlarmStore.remove(id)?.nativeId ?? id
+        LeaveAlarmKit.cancel(id: nativeId) { result in
             switch result {
             case .success:
                 call.resolve()
@@ -83,5 +95,23 @@ public class LeaveAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("Failed to cancel alarm: \(error.localizedDescription)")
             }
         }
+    }
+
+    /// When alarm `id` is set to ring, which a background push may have moved
+    /// since JS scheduled it. No `fireAtMs` for an alarm this build didn't record.
+    @objc func fireTime(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty else {
+            call.reject("id is required")
+            return
+        }
+        var result: [String: Any] = [:]
+        if let record = LeaveAlarmStore.record(id) { result["fireAtMs"] = record.fireAtMs }
+        call.resolve(result)
+    }
+
+    @objc func pushToken(_ call: CAPPluginCall) {
+        var result: [String: Any] = [:]
+        if let token = LeaveAlarmStore.pushToken { result["token"] = token }
+        call.resolve(result)
     }
 }

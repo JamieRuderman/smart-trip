@@ -148,6 +148,113 @@ enum LeaveAlarmKit {
     }
 }
 
+/// What each scheduled alarm was built from, keyed by the id handed to JS.
+/// AlarmKit can't move an alarm, so a background push re-creates it at the new
+/// time under a new AlarmKit id; `nativeId` tracks that one, and the id JS
+/// holds keeps cancelling the right alarm.
+enum LeaveAlarmStore {
+    struct Record: Codable {
+        var nativeId: String
+        var fireAtMs: Double
+        var title: String
+        var stopButtonTitle: String
+        var openButtonTitle: String?
+    }
+
+    private static let recordsKey = "leaveAlarm.records"
+    private static let pushTokenKey = "leaveAlarm.pushToken"
+    private static let lock = NSLock()
+
+    /// Hex APNs device token, for the backend's alarm-move pushes.
+    static var pushToken: String? {
+        get { UserDefaults.standard.string(forKey: pushTokenKey) }
+        set { UserDefaults.standard.set(newValue, forKey: pushTokenKey) }
+    }
+
+    static func record(_ id: String) -> Record? {
+        lock.lock()
+        defer { lock.unlock() }
+        return load()[id]
+    }
+
+    static func put(_ id: String, _ record: Record) {
+        lock.lock()
+        defer { lock.unlock() }
+        let dayAgoMs = (Date().timeIntervalSince1970 - 86_400) * 1000
+        var records = load().filter { $0.value.fireAtMs > dayAgoMs }
+        records[id] = record
+        save(records)
+    }
+
+    @discardableResult
+    static func remove(_ id: String) -> Record? {
+        lock.lock()
+        defer { lock.unlock() }
+        var records = load()
+        let removed = records.removeValue(forKey: id)
+        if removed != nil { save(records) }
+        return removed
+    }
+
+    /// Point `id` at its re-created alarm. False when JS cancelled or replaced
+    /// the alarm while the new one was being scheduled.
+    static func move(_ id: String, from nativeId: String, to newNativeId: String, fireAtMs: Double) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        var records = load()
+        guard var record = records[id], record.nativeId == nativeId else { return false }
+        record.nativeId = newNativeId
+        record.fireAtMs = fireAtMs
+        records[id] = record
+        save(records)
+        return true
+    }
+
+    private static func load() -> [String: Record] {
+        guard let data = UserDefaults.standard.data(forKey: recordsKey) else { return [:] }
+        return (try? JSONDecoder().decode([String: Record].self, from: data)) ?? [:]
+    }
+
+    private static func save(_ records: [String: Record]) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(records), forKey: recordsKey)
+    }
+}
+
+/// Moves a scheduled alarm when the backend's background push says the train's
+/// live arrival changed, which is the only way to move it while the app is
+/// suspended. The payload is built by `buildAlarmMovePayload` in
+/// workers/liveactivity/src/lib/apns.ts.
+enum LeaveAlarmRemoteMove {
+    static func handle(_ userInfo: [AnyHashable: Any], completion: @escaping (Bool) -> Void) {
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        guard let move = userInfo["moveAlarm"] as? [String: Any],
+              let id = move["id"] as? String,
+              let fireAtMs = (move["fireAtMs"] as? NSNumber)?.doubleValue,
+              let record = LeaveAlarmStore.record(id),
+              record.fireAtMs > nowMs, fireAtMs > nowMs, fireAtMs != record.fireAtMs
+        else {
+            completion(false)
+            return
+        }
+        // New alarm first, so a failure leaves the old one standing.
+        LeaveAlarmKit.schedule(
+            fireAt: Date(timeIntervalSince1970: fireAtMs / 1000),
+            title: record.title,
+            stopButtonTitle: record.stopButtonTitle,
+            openButtonTitle: record.openButtonTitle
+        ) { result in
+            guard case .success(let newNativeId) = result else {
+                completion(false)
+                return
+            }
+            let moved = LeaveAlarmStore.move(id, from: record.nativeId, to: newNativeId, fireAtMs: fireAtMs)
+            LeaveAlarmKit.cancel(id: moved ? record.nativeId : newNativeId) { _ in
+                completion(moved)
+            }
+        }
+    }
+}
+
 enum LeaveAlarmError: LocalizedError {
     case unavailable
     case invalidId

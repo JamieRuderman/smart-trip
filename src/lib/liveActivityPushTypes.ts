@@ -73,6 +73,23 @@ export interface LiveActivityRegistration {
    *  departure stage and leave alarm count down to this fixed instant instead of
    *  the train's live departure. Absent for a trip that boards the train. */
   boardingEpochMs?: number;
+  /** The armed exit train alarm, when the server can move it: a native alarm
+   *  on a phone that has an APNs device token. The server re-derives its fire
+   *  time from the live arrival and sends a background push when it changes,
+   *  since nothing on a locked phone can. The client re-registers whenever it
+   *  arms, moves or clears the alarm. */
+  exitAlarm?: ExitAlarmRegistration;
+}
+
+export interface ExitAlarmRegistration {
+  /** The id the app's alarm plugin returned when it scheduled the alarm. */
+  alarmId: string;
+  /** Hex APNs device token (not the per-activity Live Activity token). */
+  deviceToken: string;
+  /** Minutes before arrival the alarm rings. */
+  leadMinutes: number;
+  /** Epoch ms the phone has the alarm set for. */
+  fireAtEpochMs: number;
 }
 
 /** The per-activity APNs token payload iOS POSTs to the token endpoint (the
@@ -84,6 +101,26 @@ export interface LiveActivityTokenPayload {
   activityId: string;
   /** Hex-encoded APNs live-activity update token for this activity. */
   token: string;
+}
+
+/** APNs device tokens are hex. Enforcing the charset stops a token containing
+ *  URL metacharacters (`?`, `#`, `../`) from being interpolated into the APNs
+ *  request path (`/3/device/<token>`) and altering the request. */
+const APNS_TOKEN_PATTERN = /^[0-9a-fA-F]+$/;
+
+function isExitAlarmRegistration(v: unknown): v is ExitAlarmRegistration {
+  if (typeof v !== "object" || v === null) return false;
+  const r = v as Record<string, unknown>;
+  return (
+    isBoundedString(r.alarmId, MAX_ID_LENGTH) &&
+    isBoundedString(r.deviceToken, MAX_APNS_TOKEN_LENGTH) &&
+    APNS_TOKEN_PATTERN.test(r.deviceToken) &&
+    typeof r.leadMinutes === "number" &&
+    Number.isFinite(r.leadMinutes) &&
+    r.leadMinutes >= 0 &&
+    typeof r.fireAtEpochMs === "number" &&
+    Number.isFinite(r.fireAtEpochMs)
+  );
 }
 
 /** Validate an unknown body as a `LiveActivityRegistration`. Pure; used by the
@@ -129,7 +166,8 @@ export function isLiveActivityRegistration(
     (r.boardingEpochMs === undefined ||
       (typeof r.boardingEpochMs === "number" &&
         Number.isFinite(r.boardingEpochMs) &&
-        r.boardingEpochMs <= (r.departureEpochMs as number)))
+        r.boardingEpochMs <= (r.departureEpochMs as number))) &&
+    (r.exitAlarm === undefined || isExitAlarmRegistration(r.exitAlarm))
   );
 }
 
@@ -161,11 +199,6 @@ export function isRegistrationWithinHorizon(
     reg.arrivalEpochMs <= reg.departureEpochMs + MAX_REGISTRATION_DURATION_MS
   );
 }
-
-/** APNs device tokens are hex. Enforcing the charset stops a token containing
- *  URL metacharacters (`?`, `#`, `../`) from being interpolated into the APNs
- *  request path (`/3/device/<token>`) and altering the request. */
-const APNS_TOKEN_PATTERN = /^[0-9a-fA-F]+$/;
 
 /** Validate an unknown body as a `LiveActivityTokenPayload`. Pure. */
 export function isLiveActivityTokenPayload(

@@ -388,6 +388,100 @@ function findDestination(
   );
 }
 
+/**
+ * When the registration's exit train alarm should ring per the feed, or null
+ * when the feed has no arrival prediction for the rider's stop (the alarm is
+ * left where it is). Must stay the server twin of the app's own rule
+ * (`getOffAlarmTiming` over `useTripUpdates`): a late run (two minutes or more
+ * at boarding or at the destination) rings off the live arrival's clock minute,
+ * any other predicted run off the timetable. A different answer here would have
+ * the two move the alarm back and forth while the app is open.
+ */
+export function liveExitAlarmFireAt(
+  reg: LiveActivityRegistration,
+  updates: FeedTripUpdate[],
+): number | null {
+  if (!reg.exitAlarm) return null;
+  const run = findRun(updates, runKeyForReg(reg), (u) => u);
+  if (!run || legCancellation(reg, run).isCanceled) return null;
+  const to = findDestination(reg, run);
+  if (to?.arrivalTime == null) return null;
+  const from = run.stopTimeUpdates.find(
+    (s) =>
+      s.departureTime != null &&
+      resolveStation(s.stopId, reg.fromStation, reg.direction),
+  );
+  const liveArrivalMs = to.arrivalTime * 1000;
+  const isLate =
+    delayMinutesBetween(liveArrivalMs, reg.arrivalEpochMs) > 0 ||
+    (from?.departureTime != null &&
+      delayMinutesBetween(from.departureTime * 1000, reg.departureEpochMs) > 0);
+  const arrivalMs = isLate
+    ? Math.floor(liveArrivalMs / 60_000) * 60_000
+    : reg.arrivalEpochMs;
+  return arrivalMs - reg.exitAlarm.leadMinutes * 60_000;
+}
+
+/** The last exit alarm move the server pushed: which alarm, and to when. */
+export interface ExitAlarmPushed {
+  alarmId: string;
+  fireAtEpochMs: number;
+}
+
+/** iOS throttles background pushes, so the alarm is only moved LATER once it
+ *  would ring this much too early. The live arrival's clock minute flips back
+ *  and forth at a minute boundary, and each flip would otherwise cost a push. */
+export const EXIT_ALARM_MOVE_LATER_MIN_MS = 2 * 60_000;
+/** Moved EARLIER for any whole minute: an alarm that rings late can ring after
+ *  the rider's stop. */
+export const EXIT_ALARM_MOVE_EARLIER_MIN_MS = 60_000;
+/** The soonest a moved alarm is set to ring, leaving the push time to land. */
+export const EXIT_ALARM_MOVE_BUFFER_MS = 30_000;
+
+/** Where the server believes the phone's exit alarm is set: its last push to
+ *  this alarm, else what the app registered. Null when none is registered. */
+export function exitAlarmBelievedFireAt(
+  reg: LiveActivityRegistration,
+  pushed: ExitAlarmPushed | null,
+): number | null {
+  if (!reg.exitAlarm) return null;
+  return pushed?.alarmId === reg.exitAlarm.alarmId
+    ? pushed.fireAtEpochMs
+    : reg.exitAlarm.fireAtEpochMs;
+}
+
+/**
+ * The fire time to push to the phone's exit alarm this tick, or null to leave
+ * it. Pure. Nothing is pushed once the alarm has rung, or when the app re-armed
+ * the alarm away from the time last pushed and the feed still says the same —
+ * the app saw that push and chose otherwise, so repeating it would loop.
+ */
+export function planExitAlarmMove(args: {
+  reg: LiveActivityRegistration;
+  updates: FeedTripUpdate[] | null;
+  pushed: ExitAlarmPushed | null;
+  now: number;
+}): number | null {
+  const { reg, updates, pushed, now } = args;
+  const believed = exitAlarmBelievedFireAt(reg, pushed);
+  if (believed == null || !updates || believed <= now) return null;
+  const live = liveExitAlarmFireAt(reg, updates);
+  if (live == null) return null;
+  const target = Math.max(live, now + EXIT_ALARM_MOVE_BUFFER_MS);
+  if (
+    pushed != null &&
+    pushed.alarmId !== reg.exitAlarm?.alarmId &&
+    pushed.fireAtEpochMs === target
+  ) {
+    return null;
+  }
+  const later = target - believed;
+  return later >= EXIT_ALARM_MOVE_LATER_MIN_MS ||
+    later <= -EXIT_ALARM_MOVE_EARLIER_MIN_MS
+    ? target
+    : null;
+}
+
 export type PushAction = "none" | "update" | "end";
 
 /**

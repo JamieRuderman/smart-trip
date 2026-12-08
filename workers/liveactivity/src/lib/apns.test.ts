@@ -1,12 +1,14 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import {
   alternateApnsHost,
   apnsTopic,
+  buildAlarmMovePayload,
   buildLiveActivityPayload,
   PRODUCTION_HOST,
   readApnsConfig,
   SANDBOX_HOST,
+  sendBackgroundPush,
   signApnsJwt,
   type ApnsConfig,
 } from "./apns.js";
@@ -139,5 +141,49 @@ describe("buildLiveActivityPayload", () => {
       dismissEpochMs: 5000,
     });
     expect((end.aps as Record<string, unknown>)["dismissal-date"]).toBe(5);
+  });
+});
+
+describe("alarm move push", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("carries the alarm id and its new fire time in a silent payload", () => {
+    expect(buildAlarmMovePayload({ alarmId: "alarm-a", fireAtEpochMs: 1_780_000_060_000 })).toEqual({
+      aps: { "content-available": 1 },
+      moveAlarm: { id: "alarm-a", fireAtMs: 1_780_000_060_000 },
+    });
+  });
+
+  it("goes to the app's own topic as a low-priority background push", async () => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      void url;
+      void init;
+      return new Response(JSON.stringify({ reason: "BadDeviceToken" }), { status: 400 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await sendBackgroundPush({
+      config: {
+        keyId: "K",
+        teamId: "T",
+        signingKey: "",
+        appBundleId: "smart.trip",
+        host: SANDBOX_HOST,
+      },
+      token: "ab12",
+      jwt: "jwt",
+      payload: { aps: { "content-available": 1 } },
+      collapseId: "alarm-a",
+      expiresEpochMs: 1_780_000_060_999,
+    });
+    expect(result).toEqual({ status: 400, reason: "BadDeviceToken" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`https://${SANDBOX_HOST}/3/device/ab12`);
+    expect(init.headers).toMatchObject({
+      "apns-topic": "smart.trip",
+      "apns-push-type": "background",
+      "apns-priority": "5",
+      "apns-collapse-id": "alarm-a",
+      "apns-expiration": "1780000060",
+    });
   });
 });

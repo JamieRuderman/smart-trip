@@ -143,24 +143,22 @@ export interface ApnsSendResult {
   reason?: string;
 }
 
-/** Send one Live Activity push over `fetch` (HTTP/2 to APNs in production). */
-export async function sendLiveActivityPush(args: {
-  config: ApnsConfig;
-  token: string;
-  jwt: string;
-  payload: Record<string, unknown>;
-  priority?: number;
-}): Promise<ApnsSendResult> {
-  const res = await fetch(`https://${args.config.host}/3/device/${args.token}`, {
+/** POST one notification to APNs over `fetch` (HTTP/2 in production). */
+async function postToApns(
+  config: ApnsConfig,
+  token: string,
+  jwt: string,
+  headers: Record<string, string>,
+  payload: Record<string, unknown>,
+): Promise<ApnsSendResult> {
+  const res = await fetch(`https://${config.host}/3/device/${token}`, {
     method: "POST",
     headers: {
-      authorization: `bearer ${args.jwt}`,
-      "apns-topic": apnsTopic(args.config.appBundleId),
-      "apns-push-type": "liveactivity",
-      "apns-priority": String(args.priority ?? 10),
+      authorization: `bearer ${jwt}`,
       "content-type": "application/json",
+      ...headers,
     },
-    body: JSON.stringify(args.payload),
+    body: JSON.stringify(payload),
   });
   // APNs returns an empty body on success and `{"reason":"…"}` on error. Read the
   // text once (can't re-read a consumed body) and parse only if present.
@@ -174,4 +172,68 @@ export async function sendLiveActivityPush(args: {
     }
   }
   return { status: res.status, reason };
+}
+
+/** Send one Live Activity push. */
+export function sendLiveActivityPush(args: {
+  config: ApnsConfig;
+  token: string;
+  jwt: string;
+  payload: Record<string, unknown>;
+  priority?: number;
+}): Promise<ApnsSendResult> {
+  return postToApns(
+    args.config,
+    args.token,
+    args.jwt,
+    {
+      "apns-topic": apnsTopic(args.config.appBundleId),
+      "apns-push-type": "liveactivity",
+      "apns-priority": String(args.priority ?? 10),
+    },
+    args.payload,
+  );
+}
+
+/**
+ * The background push that moves a scheduled alarm on the phone: it wakes the
+ * app, which re-schedules alarm `alarmId` for `fireAtEpochMs`. Pure. The keys
+ * are read by `LeaveAlarmRemoteMove` in ios/App/App/LeaveAlarm/LeaveAlarmKit.swift.
+ */
+export function buildAlarmMovePayload(args: {
+  alarmId: string;
+  fireAtEpochMs: number;
+}): Record<string, unknown> {
+  return {
+    aps: { "content-available": 1 },
+    moveAlarm: { id: args.alarmId, fireAtMs: args.fireAtEpochMs },
+  };
+}
+
+/**
+ * Send one background push to the app's DEVICE token. APNs requires priority 5
+ * for these. A later move replaces an undelivered earlier one (`collapseId`),
+ * and one still undelivered at `expiresEpochMs` is dropped.
+ */
+export function sendBackgroundPush(args: {
+  config: ApnsConfig;
+  token: string;
+  jwt: string;
+  payload: Record<string, unknown>;
+  collapseId: string;
+  expiresEpochMs: number;
+}): Promise<ApnsSendResult> {
+  return postToApns(
+    args.config,
+    args.token,
+    args.jwt,
+    {
+      "apns-topic": args.config.appBundleId,
+      "apns-push-type": "background",
+      "apns-priority": "5",
+      "apns-collapse-id": args.collapseId,
+      "apns-expiration": String(Math.floor(args.expiresEpochMs / 1000)),
+    },
+    args.payload,
+  );
 }

@@ -2,6 +2,8 @@
 import { describe, it, expect } from "vitest";
 import {
   ENDGAME_POLL_MS,
+  ENDGAME_WINDOW_MS,
+  exitAlarmWake,
   nextWake,
   planTick,
   POLL_MS,
@@ -539,5 +541,31 @@ describe("planTick trip id matching", () => {
     );
     expect(plan.push?.event).toBe("update");
     expect(plan.lastSent?.delayMinutes).toBe(7);
+  });
+});
+
+describe("exitAlarmWake", () => {
+  const FIRE_AT = SCHED_ARR_MS - 60_000;
+  const reg: LiveActivityRegistration = {
+    ...REG,
+    exitAlarm: { alarmId: "alarm-a", deviceToken: "ab12", leadMinutes: 1, fireAtEpochMs: FIRE_AT },
+  };
+
+  it("polls at the endgame cadence in the minutes before the alarm is due", () => {
+    const now = FIRE_AT - ENDGAME_WINDOW_MS;
+    expect(exitAlarmWake(reg, null, now)).toBe(now + ENDGAME_POLL_MS);
+  });
+
+  it("stays out of the way earlier, once it has rung, and without an alarm", () => {
+    expect(exitAlarmWake(reg, null, FIRE_AT - ENDGAME_WINDOW_MS - 1)).toBeNull();
+    expect(exitAlarmWake(reg, null, FIRE_AT)).toBeNull();
+    expect(exitAlarmWake(REG, null, FIRE_AT - 1000)).toBeNull();
+  });
+
+  it("goes by the time last pushed to the phone", () => {
+    const pushed = { alarmId: "alarm-a", fireAtEpochMs: FIRE_AT + 10 * 60_000 };
+    expect(exitAlarmWake(reg, pushed, FIRE_AT - 1000)).toBeNull();
+    const now = pushed.fireAtEpochMs - 1000;
+    expect(exitAlarmWake(reg, pushed, now)).toBe(now + ENDGAME_POLL_MS);
   });
 });

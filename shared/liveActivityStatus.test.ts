@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   computeLiveTripStatus,
   decidePushAction,
+  liveExitAlarmFireAt,
+  planExitAlarmMove,
   vehicleShortOfDestinationForReg,
   type FeedTripUpdate,
   type FeedVehiclePositions,
@@ -817,5 +819,138 @@ describe("vehicleShortOfDestinationForReg", () => {
         NOW,
       ),
     ).toBe(false); // same id on another day, different start time
+  });
+});
+
+describe("exit alarm", () => {
+  const MIN = 60_000;
+  const ALARM_REG: LiveActivityRegistration = {
+    ...REG,
+    originStartTime: "08:10",
+    exitAlarm: {
+      alarmId: "alarm-a",
+      deviceToken: "ab12",
+      leadMinutes: 2,
+      fireAtEpochMs: SCHED_ARR_MS - 2 * MIN,
+    },
+  };
+  /** The registration's run, arriving `lateSec` late; the boarding stop is in
+   *  the feed only when `depLateSec` is given. */
+  const run = (lateSec: number, depLateSec?: number): FeedTripUpdate[] => [
+    {
+      scheduleRelationship: "SCHEDULED",
+      startTime: "08:10:00",
+      stopTimeUpdates: [
+        ...(depLateSec != null
+          ? [{ stopId: FROM_STOP, departureTime: SCHED_DEP_MS / 1000 + depLateSec }]
+          : []),
+        { stopId: TO_STOP, arrivalTime: SCHED_ARR_MS / 1000 + lateSec },
+      ],
+    },
+  ];
+  const NOW = SCHED_DEP_MS + 5 * MIN;
+
+  describe("liveExitAlarmFireAt", () => {
+    it("is null without an exit alarm", () => {
+      expect(liveExitAlarmFireAt({ ...ALARM_REG, exitAlarm: undefined }, run(600))).toBeNull();
+    });
+
+    it("rings off the live arrival's clock minute when the train is late", () => {
+      // 6:40 late → the 08:56 minute, like the app's "HH:MM" live arrival.
+      expect(liveExitAlarmFireAt(ALARM_REG, run(400))).toBe(SCHED_ARR_MS + 4 * MIN);
+    });
+
+    it("rings off the timetable when the arrival is under two minutes late", () => {
+      expect(liveExitAlarmFireAt(ALARM_REG, run(119))).toBe(SCHED_ARR_MS - 2 * MIN);
+    });
+
+    it("follows the live arrival when only the departure is late", () => {
+      expect(liveExitAlarmFireAt(ALARM_REG, run(70, 180))).toBe(SCHED_ARR_MS - MIN);
+    });
+
+    it("is null when the feed has no arrival for the rider's stop", () => {
+      expect(liveExitAlarmFireAt(ALARM_REG, [])).toBeNull();
+      expect(
+        liveExitAlarmFireAt(ALARM_REG, [
+          { startTime: "08:10:00", stopTimeUpdates: [{ stopId: FROM_STOP, departureTime: 1 }] },
+        ]),
+      ).toBeNull();
+    });
+
+    it("is null for a cancelled run", () => {
+      const [update] = run(400);
+      expect(
+        liveExitAlarmFireAt(ALARM_REG, [{ ...update, scheduleRelationship: "CANCELED" }]),
+      ).toBeNull();
+    });
+  });
+
+  describe("planExitAlarmMove", () => {
+    const plan = (
+      updates: FeedTripUpdate[] | null,
+      pushed: Parameters<typeof planExitAlarmMove>[0]["pushed"] = null,
+      reg = ALARM_REG,
+      now = NOW,
+    ) => planExitAlarmMove({ reg, updates, pushed, now });
+
+    it("moves the alarm later once the train is late", () => {
+      expect(plan(run(400))).toBe(SCHED_ARR_MS + 4 * MIN);
+    });
+
+    it("leaves an on-time alarm, and one the feed can't place, alone", () => {
+      expect(plan(run(0))).toBeNull();
+      expect(plan([])).toBeNull();
+      expect(plan(null)).toBeNull();
+    });
+
+    it("doesn't push again for a time it already pushed", () => {
+      const pushed = { alarmId: "alarm-a", fireAtEpochMs: SCHED_ARR_MS + 4 * MIN };
+      expect(plan(run(400), pushed)).toBeNull();
+    });
+
+    it("ignores a one-minute slip later, but not one earlier", () => {
+      const pushed = { alarmId: "alarm-a", fireAtEpochMs: SCHED_ARR_MS + 4 * MIN };
+      expect(plan(run(460), pushed)).toBeNull();
+      expect(plan(run(340), pushed)).toBe(SCHED_ARR_MS + 3 * MIN);
+    });
+
+    it("moves the alarm back when a late train makes the time up", () => {
+      const pushed = { alarmId: "alarm-a", fireAtEpochMs: SCHED_ARR_MS + 4 * MIN };
+      expect(plan(run(30), pushed)).toBe(SCHED_ARR_MS - 2 * MIN);
+    });
+
+    it("rings as soon as it can when the earlier time has already passed", () => {
+      const pushed = { alarmId: "alarm-a", fireAtEpochMs: SCHED_ARR_MS + 4 * MIN };
+      const now = SCHED_ARR_MS - MIN;
+      expect(plan(run(0), pushed, ALARM_REG, now)).toBe(now + 30_000);
+    });
+
+    it("leaves an alarm that has already rung alone", () => {
+      expect(plan(run(400), null, ALARM_REG, SCHED_ARR_MS - MIN)).toBeNull();
+    });
+
+    it("starts from the time the app registered for a re-armed alarm", () => {
+      const pushed = { alarmId: "alarm-a", fireAtEpochMs: SCHED_ARR_MS + 4 * MIN };
+      const rearmed: LiveActivityRegistration = {
+        ...ALARM_REG,
+        exitAlarm: {
+          ...ALARM_REG.exitAlarm!,
+          alarmId: "alarm-b",
+          fireAtEpochMs: SCHED_ARR_MS + 8 * MIN,
+        },
+      };
+      expect(plan(run(600), pushed, rearmed)).toBeNull();
+      expect(plan(run(30), pushed, rearmed)).toBe(SCHED_ARR_MS - 2 * MIN);
+    });
+
+    it("doesn't repeat a push the app re-armed away from", () => {
+      const pushed = { alarmId: "alarm-a", fireAtEpochMs: SCHED_ARR_MS + 4 * MIN };
+      const overridden: LiveActivityRegistration = {
+        ...ALARM_REG,
+        exitAlarm: { ...ALARM_REG.exitAlarm!, alarmId: "alarm-b" },
+      };
+      expect(plan(run(400), pushed, overridden)).toBeNull();
+      expect(plan(run(540), pushed, overridden)).toBe(SCHED_ARR_MS + 7 * MIN);
+    });
   });
 });

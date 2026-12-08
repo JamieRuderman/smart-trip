@@ -157,6 +157,28 @@ describe("isLiveActivityRegistration", () => {
   });
 });
 
+describe("isLiveActivityRegistration exit alarm", () => {
+  const exitAlarm = {
+    alarmId: "6F1C2B0E-0000-4000-8000-000000000001",
+    deviceToken: "ab12cd34",
+    leadMinutes: 2,
+    fireAtEpochMs: VALID_REG.arrivalEpochMs - 120_000,
+  };
+
+  it("accepts a registration carrying an exit alarm", () => {
+    expect(isLiveActivityRegistration({ ...VALID_REG, exitAlarm })).toBe(true);
+  });
+
+  it.each([
+    { name: "a missing alarm id", bad: { ...exitAlarm, alarmId: undefined } },
+    { name: "a device token that isn't hex", bad: { ...exitAlarm, deviceToken: "ab/../12" } },
+    { name: "a negative lead", bad: { ...exitAlarm, leadMinutes: -1 } },
+    { name: "a fire time that isn't a number", bad: { ...exitAlarm, fireAtEpochMs: "soon" } },
+  ])("rejects $name", ({ bad }) => {
+    expect(isLiveActivityRegistration({ ...VALID_REG, exitAlarm: bad })).toBe(false);
+  });
+});
+
 describe("isRegistrationWithinHorizon", () => {
   const now = 1_780_000_000_000;
   const reg = (

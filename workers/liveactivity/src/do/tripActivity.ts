@@ -22,7 +22,10 @@ import {
   ARRIVED_DROP_GRACE_MS,
   computeLiveTripStatus,
   decidePushAction,
+  exitAlarmBelievedFireAt,
+  planExitAlarmMove,
   vehicleShortOfDestinationForReg,
+  type ExitAlarmPushed,
   type FeedTripUpdate,
   type FeedVehiclePositions,
   type LiveTripStatus,
@@ -34,12 +37,15 @@ import {
 import type { LiveActivityRegistration } from "../../../../src/lib/liveActivityPushTypes.js";
 import {
   alternateApnsHost,
+  buildAlarmMovePayload,
   buildLiveActivityPayload,
   readApnsConfig,
+  sendBackgroundPush,
   sendLiveActivityPush,
   signApnsJwt,
   type ApnsConfig,
   type ApnsEnv,
+  type ApnsSendResult,
 } from "../lib/apns.js";
 import {
   getTripUpdates,
@@ -124,6 +130,21 @@ export function nextWake(
     return Math.min(arrivalEpochMs, now + poll);
   }
   return now + POLL_MS;
+}
+
+/**
+ * The wake that keeps the rider's exit alarm current: in the minutes before it
+ * is due the feed is re-read at the endgame cadence, so a delay that surfaces
+ * late still moves the alarm before it rings. Null outside that window.
+ */
+export function exitAlarmWake(
+  reg: LiveActivityRegistration,
+  pushed: ExitAlarmPushed | null,
+  now: number,
+): number | null {
+  const fireAt = exitAlarmBelievedFireAt(reg, pushed);
+  if (fireAt == null || fireAt <= now || fireAt - now > ENDGAME_WINDOW_MS) return null;
+  return now + ENDGAME_POLL_MS;
 }
 
 export interface TickInput {
@@ -379,12 +400,20 @@ export class TripActivityDO {
 
     try {
       const now = Date.now();
-      const [token, lastSent, updates, vehiclePositions] = await Promise.all([
+      const [token, lastSent, exitAlarmPushed, updates, vehiclePositions] = await Promise.all([
         this.state.storage.get<string>("token"),
         this.state.storage.get<LastSent>("lastSent"),
+        this.state.storage.get<ExitAlarmPushed>("exitAlarmPushed"),
         this.fetchUpdates(),
         this.fetchVehiclePositions(),
       ]);
+      const alarmPushed = await this.moveExitAlarm(
+        config,
+        reg,
+        updates,
+        exitAlarmPushed ?? null,
+        now,
+      );
 
       const plan = planTick({
         reg,
@@ -420,7 +449,10 @@ export class TripActivityDO {
         return void (await this.stop());
       }
 
-      await this.state.storage.setAlarm(plan.nextAlarm);
+      const alarmWake = exitAlarmWake(reg, alarmPushed, now);
+      await this.state.storage.setAlarm(
+        alarmWake != null ? Math.min(plan.nextAlarm, alarmWake) : plan.nextAlarm,
+      );
     } catch {
       // Never let a transient feed/APNs error permanently stall the loop. (DO
       // alarms auto-retry on throw, but reschedule a poll so the cadence holds.)
@@ -451,17 +483,63 @@ export class TripActivityDO {
     }
   }
 
-  /** Send a push, trying the configured gateway then the other on
-   *  BadDeviceToken (sandbox vs production; the provider JWT is valid for both). */
-  private async push(
+  /** Push the exit alarm's new fire time to the phone when the live arrival has
+   *  moved it. Returns the last move the phone was sent, this one included. */
+  private async moveExitAlarm(
+    config: ApnsConfig,
+    reg: LiveActivityRegistration,
+    updates: FeedTripUpdate[] | null,
+    pushed: ExitAlarmPushed | null,
+    now: number,
+  ): Promise<ExitAlarmPushed | null> {
+    const fireAtEpochMs = planExitAlarmMove({ reg, updates, pushed, now });
+    if (fireAtEpochMs == null || !reg.exitAlarm) return pushed;
+    const { alarmId, deviceToken } = reg.exitAlarm;
+    try {
+      const outcome = await this.sendToApns(config, (hostConfig, jwt) =>
+        sendBackgroundPush({
+          config: hostConfig,
+          token: deviceToken,
+          jwt,
+          payload: buildAlarmMovePayload({ alarmId, fireAtEpochMs }),
+          collapseId: alarmId,
+          expiresEpochMs: fireAtEpochMs,
+        }),
+      );
+      console.log(
+        `[la] ${reg.id} exit alarm -> ${Math.round((fireAtEpochMs - now) / 1000)}s from now: ${outcome}`,
+      );
+      if (outcome !== "ok") return pushed;
+      const moved = { alarmId, fireAtEpochMs };
+      await this.state.storage.put("exitAlarmPushed", moved);
+      return moved;
+    } catch {
+      // Thrown on, this would skip the tick's Live Activity push in alarm()'s catch.
+      return pushed;
+    }
+  }
+
+  /** Send a Live Activity push to the activity's own token. */
+  private push(
     config: ApnsConfig,
     token: string,
     payload: Record<string, unknown>,
   ): Promise<"ok" | "dead-token" | "retry"> {
+    return this.sendToApns(config, (hostConfig, jwt) =>
+      sendLiveActivityPush({ config: hostConfig, token, jwt, payload }),
+    );
+  }
+
+  /** Send a push, trying the configured gateway then the other on
+   *  BadDeviceToken (sandbox vs production; the provider JWT is valid for both). */
+  private async sendToApns(
+    config: ApnsConfig,
+    send: (hostConfig: ApnsConfig, jwt: string) => Promise<ApnsSendResult>,
+  ): Promise<"ok" | "dead-token" | "retry"> {
     const jwt = await this.providerJwt(config);
-    let result: Awaited<ReturnType<typeof sendLiveActivityPush>> | undefined;
+    let result: ApnsSendResult | undefined;
     for (const host of [config.host, alternateApnsHost(config.host)]) {
-      result = await sendLiveActivityPush({ config: { ...config, host }, token, jwt, payload });
+      result = await send({ ...config, host }, jwt);
       console.log(`[la] apns ${host} -> ${result.status} ${result.reason ?? ""}`);
       if (result.status < 400 || result.reason !== "BadDeviceToken") break;
     }

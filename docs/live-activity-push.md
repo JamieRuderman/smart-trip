@@ -94,6 +94,42 @@ dormant hours (`nextWake`, plus the early return in `alarm()`). iOS POSTs the
 per-activity token to the natively-persisted token endpoint when the activity
 actually starts, with no JS involved.
 
+## Exit alarm moves
+
+The exit train alarm rings a few minutes before the live arrival. With the app
+open, `GetOffAlarmSync` keeps it there. With the phone locked nothing on it
+runs, and an AlarmKit alarm can't be moved from outside the app — so on a train
+that falls behind after the rider pockets the phone, the alarm used to ring at
+the time it had when the app was last open.
+
+The Durable Object closes that gap with a **background push**:
+
+- The registration carries `exitAlarm`: the alarm's id, its lead, the time the
+  phone has it set for, and the phone's APNs **device** token (a different
+  token from the per-activity one; `AppDelegate` registers for it at launch,
+  with no permission prompt).
+- Each tick, `planExitAlarmMove` (`shared/liveActivityStatus.ts`) works out
+  where the alarm should be from the feed's arrival at the rider's stop, using
+  the same rule as the app (`liveExitAlarmFireAt` is the twin of
+  `getOffAlarmTiming`). It pushes when the alarm would ring two minutes or more
+  too early, or a minute or more too late. In the three minutes before the
+  alarm is due the DO polls at the endgame cadence.
+- The push (`buildAlarmMovePayload`, `apns-push-type: background`, topic =
+  the app's bundle id) wakes the app. `LeaveAlarmRemoteMove` schedules a new
+  AlarmKit alarm at the new time, then cancels the old one. `LeaveAlarmStore`
+  maps the id JS holds onto the replacement, so JS's cancel still works.
+- Back in the foreground, `adoptMovedGetOffAlarm` reads the alarm's time from
+  the plugin, and the app leaves it alone for a minute, until its own feed is
+  at least as new as the one the move came from.
+
+Limits: iOS delivers background pushes at its own discretion — it throttles
+them, holds them in Low Power Mode, and drops them for an app the rider
+force-quit — so a move can arrive late or not at all, and the alarm then rings
+at its last known time. Only a native alarm is moved (iOS 26+, alarm access
+granted); the local-notification fallback is not. Moves need the Live Activity
+registered, so they stop if the rider dismisses it. Android has no push
+channel and is unchanged.
+
 ## Required to go live
 
 ### 1. Native widget — ✅ shipped (`ios/App/SmartTripWidget/`)
@@ -142,6 +178,7 @@ the local-only start (`startTripActivity`), so nothing registers.
 | `workers/web/src/index.ts` | `/api/liveactivity/{register,token}` routes → the Durable Object |
 | `workers/liveactivity/src/do/tripActivity.ts` | the Durable Object: alarms, feed re-check, push decision, lifecycle |
 | `workers/liveactivity/src/lib/apns.ts` | APNs ES256 JWT (WebCrypto) + payload builder + `fetch()` HTTP/2 sender |
+| `ios/App/App/LeaveAlarm/LeaveAlarmKit.swift` | `LeaveAlarmStore` + `LeaveAlarmRemoteMove`: apply an exit alarm move on the phone |
 
 ## Verified vs pending
 
@@ -153,3 +190,7 @@ validation.
 **Validated on device**: the live APNs send and the end-to-end token round-trip
 — start a trip, lock the phone, and confirm the countdown flips to a delay (gold)
 and the activity dismisses on arrival.
+
+**Not yet validated on device**: exit alarm moves. The move planning, payload
+and registration are unit-tested; the background push delivery and the native
+re-schedule (`LeaveAlarmRemoteMove`) have only been type-checked.

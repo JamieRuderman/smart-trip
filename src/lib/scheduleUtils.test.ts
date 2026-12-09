@@ -201,7 +201,7 @@ describe("getTodayScheduleType", () => {
     // any specific holiday is still inside the build-time minDate floor.
     setScheduleData({
       ...bundledSchedulePayload,
-      scheduleOverrides: { "2099-05-25": "weekend" },
+      serviceCalendars: { smart: { "2099-05-25": "weekend" }, ferry: {} },
     });
     expect(getTodayScheduleType(new Date(2099, 4, 25))).toBe("weekend"); // Mon
   });
@@ -209,7 +209,7 @@ describe("getTodayScheduleType", () => {
   it("uses overrides from a refreshed schedule payload", () => {
     const payload: SchedulePayload = {
       ...bundledSchedulePayload,
-      scheduleOverrides: { "2099-07-04": "weekday" },
+      serviceCalendars: { smart: { "2099-07-04": "weekday" }, ferry: {} },
     };
     setScheduleData(payload);
     // Sat 2099-07-04 — refreshed payload tells us it's a weekday schedule.
@@ -222,16 +222,17 @@ describe("getTodayScheduleType", () => {
     // First load a payload that defines a synthetic override.
     setScheduleData({
       ...bundledSchedulePayload,
-      scheduleOverrides: { "2099-08-10": "weekend" },
+      serviceCalendars: { smart: { "2099-08-10": "weekend" }, ferry: {} },
     });
     expect(getTodayScheduleType(new Date(2099, 7, 10))).toBe("weekend"); // Mon
 
-    // Then load a payload without the field (e.g. older cached JSON).
-    // We must drop the stale "2099-08-10" override and revert to the
-    // bundled build-time map.
+    // Then load a payload without the field (e.g. older cached JSON, whose
+    // legacy scheduleOverrides this build ignores). We must drop the stale
+    // "2099-08-10" override and revert to the bundled build-time calendars.
     const payloadWithoutOverrides: SchedulePayload = {
       trainSchedules: bundledSchedulePayload.trainSchedules,
       ferrySchedules: bundledSchedulePayload.ferrySchedules,
+      scheduleOverrides: { "2099-08-10": "weekend" },
     };
     setScheduleData(payloadWithoutOverrides);
     expect(getTodayScheduleType(new Date(2099, 7, 10))).toBe("weekday");
@@ -245,7 +246,7 @@ describe("getTodayScheduleType", () => {
   it("uses local-time date keys, not UTC", () => {
     setScheduleData({
       ...bundledSchedulePayload,
-      scheduleOverrides: { "2099-05-25": "weekend" },
+      serviceCalendars: { smart: { "2099-05-25": "weekend" }, ferry: {} },
     });
     // 2099-05-25 23:30 local time should match the override even when UTC
     // has already rolled to 2099-05-26.
@@ -298,6 +299,30 @@ describe("isSchedulePayload override validation", () => {
   it("rejects scheduleOverrides that isn't a plain object", () => {
     expect(
       isSchedulePayload({ ...basePayload(), scheduleOverrides: [] }),
+    ).toBe(false);
+  });
+
+  it("accepts per-agency calendars with no-service days", () => {
+    expect(
+      isSchedulePayload({
+        ...basePayload(),
+        serviceCalendars: {
+          smart: { "2099-12-24": "weekend", "2099-12-25": "none" },
+          ferry: { "2099-12-25": "none" },
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects calendars missing an agency or holding an unknown value", () => {
+    expect(
+      isSchedulePayload({ ...basePayload(), serviceCalendars: { smart: {} } }),
+    ).toBe(false);
+    expect(
+      isSchedulePayload({
+        ...basePayload(),
+        serviceCalendars: { smart: {}, ferry: { "2099-12-25": "closed" } },
+      }),
     ).toBe(false);
   });
 });
@@ -386,7 +411,7 @@ describe("futureServiceDate", () => {
       // Memorial-Day-style Monday runs the weekend schedule.
       setScheduleData({
         ...bundledSchedulePayload,
-        scheduleOverrides: { "2099-05-25": "weekend" },
+        serviceCalendars: { smart: { "2099-05-25": "weekend" }, ferry: {} },
       });
       expect(futureServiceDate(SAT, "weekday")).toBe("2099-05-26");
       // Browsing the weekend schedule on that Monday is today's schedule.

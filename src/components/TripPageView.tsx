@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { focusedPlaces } from "@/lib/focusedTrip";
+import { ferryScheduleOn } from "@/lib/scheduleUtils";
 import { validStation } from "@/lib/stationUtils";
 import type { MyTripState } from "@/hooks/useMyTrip";
 import { SectionCard } from "@/components/ui/section-card";
@@ -272,7 +273,7 @@ export function TripPageView({
             <FerryLeg
               ferry={trip.inboundFerry}
               trainTime={model.departureTime}
-              scheduleType={focusedTrip.scheduleType}
+              ferrySchedule={ferryScheduleOn(focusedTrip.serviceDate)}
               timeFormat={TIME_FORMAT}
               inbound
             />
@@ -321,7 +322,7 @@ export function TripPageView({
             <FerryLeg
               ferry={trip.outboundFerry}
               trainTime={model.arrivalTime}
-              scheduleType={focusedTrip.scheduleType}
+              ferrySchedule={ferryScheduleOn(focusedTrip.serviceDate)}
               timeFormat={TIME_FORMAT}
             />
           </SectionCard>

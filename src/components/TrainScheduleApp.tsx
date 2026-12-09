@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useScheduleData } from "@/hooks/useScheduleData";
-import { getFilteredTrips } from "@/lib/scheduleUtils";
+import { ferryScheduleFor, getFilteredTrips } from "@/lib/scheduleUtils";
 import { useMinuteClock } from "@/hooks/useMinuteClock";
 import { useServiceAlerts } from "@/hooks/useServiceAlerts";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -75,13 +75,15 @@ export function TrainScheduleApp() {
     setShowAllTrips((prev) => !prev);
   }, []);
 
+  const ferrySchedule = ferryScheduleFor(currentTime, scheduleType);
+
   // `scheduleDataVersion` is a refresh token from useScheduleData(); included
   // so trips recompute when cached/remote schedule data swaps in memory.
   const filteredTrips = useMemo(() => {
     if (!fromStation || !toStation) return [];
-    return getFilteredTrips(fromStation, toStation, scheduleType, viaFerry);
+    return getFilteredTrips(fromStation, toStation, scheduleType, viaFerry, ferrySchedule);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromStation, toStation, viaFerry, scheduleType, scheduleDataVersion]);
+  }, [fromStation, toStation, viaFerry, scheduleType, ferrySchedule, scheduleDataVersion]);
 
   const { alerts } = useServiceAlerts(fromStation, toStation);
 

@@ -23,7 +23,7 @@ import { AlarmStatusIcon, AlarmStatusLabel } from "./AlarmStatusLabel";
 import { ShareTripButton } from "./ShareTripButton";
 import { sharedTripServiceDate } from "@/lib/sharedTrip";
 import { DepartureReminder } from "./DepartureReminder";
-import type { ProcessedTrip } from "@/lib/scheduleUtils";
+import { ferryScheduleOn, type ProcessedTrip } from "@/lib/scheduleUtils";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import type { Station } from "@/types/smartSchedule";
 import { useTranslation } from "react-i18next";
@@ -140,10 +140,13 @@ export function TripDetailContent({
   // grey out its whole timeline.
   const isAtDestination = !isOtherDay && alarmAtDestination;
 
+  const serviceDate = futureServiceDate ?? sharedTripServiceDate(currentTime, scheduleType);
+  const ferrySchedule = ferryScheduleOn(serviceDate);
+
   const shareButton = (
     <ShareTripButton
       trip={trip}
-      serviceDate={futureServiceDate ?? sharedTripServiceDate(currentTime, scheduleType)}
+      serviceDate={serviceDate}
       scheduleType={scheduleType}
       timeFormat={timeFormat}
       className={headerActionClass}
@@ -410,7 +413,7 @@ export function TripDetailContent({
             <FerryLeg
               ferry={trip.inboundFerry}
               trainTime={departureTime}
-              scheduleType={scheduleType}
+              ferrySchedule={ferrySchedule}
               timeFormat={timeFormat}
               inbound
             />
@@ -440,7 +443,7 @@ export function TripDetailContent({
             <FerryLeg
               ferry={trip.outboundFerry}
               trainTime={arrivalTime}
-              scheduleType={scheduleType}
+              ferrySchedule={ferrySchedule}
               timeFormat={timeFormat}
             />
           </div>

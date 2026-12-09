@@ -2,16 +2,16 @@ import stations from "@/data/stations";
 import {
   bundledSchedulePayload,
   type FerrySchedules,
-  type ScheduleOverrides,
   type SchedulePayload,
 } from "@/data/scheduleData";
-import bundledScheduleOverrides from "@/data/scheduleOverrides";
+import bundledServiceCalendars from "@/data/serviceCalendars";
 import type { ScheduleType } from "@/data/trainSchedules";
 import { stationIndexMap, calculateZonesBetweenStations } from "./stationUtils";
 import {
   calculateTimeDifference,
   parseTimeToMinutes,
   isTimeInPast,
+  parseServiceDate,
   toLocalDateKey,
 } from "./timeUtils";
 import { FARE_CONSTANTS, FERRY_CONSTANTS, FARE_TYPES, FERRY_FARES } from "./fareConstants";
@@ -24,6 +24,8 @@ import type {
   FareType,
   FareInfo,
   PaymentMethod,
+  ServiceCalendar,
+  ServiceCalendars,
 } from "@/types/smartSchedule";
 
 // Pre-processed data structures
@@ -53,9 +55,13 @@ interface StationPair {
 interface ScheduleCache {
   trips: Record<string, ProcessedTrip[]>;
   /** Larkspur legs continued by ferry to or from SF: only the trains with a
-   *  connection, each carrying its ferry. */
+   *  connection, each carrying its ferry. Keyed by
+   *  "fromStation-toStation-scheduleType-ferryScheduleType", since the ferry
+   *  can run a different timetable than the train that day. */
   ferryTrips: Record<string, ProcessedTrip[]>;
 }
+
+const SCHEDULE_TYPES: ScheduleType[] = ["weekday", "weekend"];
 
 // Note: stationIndexMap is now imported from stationUtils
 
@@ -145,8 +151,6 @@ function processScheduleData(payload: SchedulePayload): ScheduleCache {
   const processScheduleType = (
     scheduleData: TrainSchedule,
     scheduleType: ScheduleType,
-    outboundFerries: FerryConnection[],
-    inboundFerries: FerryConnection[]
   ) => {
     (
       Object.entries(scheduleData) as [keyof TrainSchedule, TrainTrip[]][]
@@ -185,17 +189,26 @@ function processScheduleData(payload: SchedulePayload): ScheduleCache {
                   if (!cache.trips[key]) cache.trips[key] = [];
                   cache.trips[key].push(processed);
 
-                  let withFerry: ProcessedTrip | null = null;
-                  if (toStation === FERRY_CONSTANTS.FERRY_STATION) {
-                    const ferry = findOutboundFerry(arrivalTime, outboundFerries);
-                    if (ferry) withFerry = { ...processed, outboundFerry: ferry };
-                  } else if (fromStation === FERRY_CONSTANTS.FERRY_STATION) {
-                    const ferry = findInboundFerry(departureTime, inboundFerries);
-                    if (ferry) withFerry = { ...processed, inboundFerry: ferry };
-                  }
-                  if (withFerry) {
-                    if (!cache.ferryTrips[key]) cache.ferryTrips[key] = [];
-                    cache.ferryTrips[key].push(withFerry);
+                  for (const ferryType of SCHEDULE_TYPES) {
+                    let withFerry: ProcessedTrip | null = null;
+                    if (toStation === FERRY_CONSTANTS.FERRY_STATION) {
+                      const ferry = findOutboundFerry(
+                        arrivalTime,
+                        ferrySchedules[`${ferryType}Ferries`],
+                      );
+                      if (ferry) withFerry = { ...processed, outboundFerry: ferry };
+                    } else if (fromStation === FERRY_CONSTANTS.FERRY_STATION) {
+                      const ferry = findInboundFerry(
+                        departureTime,
+                        ferrySchedules[`${ferryType}InboundFerries`],
+                      );
+                      if (ferry) withFerry = { ...processed, inboundFerry: ferry };
+                    }
+                    if (withFerry) {
+                      const ferryKey = `${key}-${ferryType}`;
+                      if (!cache.ferryTrips[ferryKey]) cache.ferryTrips[ferryKey] = [];
+                      cache.ferryTrips[ferryKey].push(withFerry);
+                    }
                   }
                 }
               }
@@ -206,19 +219,9 @@ function processScheduleData(payload: SchedulePayload): ScheduleCache {
     });
   };
 
-  // Process both schedule types
-  processScheduleType(
-    trainSchedules.weekday,
-    "weekday",
-    ferrySchedules.weekdayFerries,
-    ferrySchedules.weekdayInboundFerries
-  );
-  processScheduleType(
-    trainSchedules.weekend,
-    "weekend",
-    ferrySchedules.weekendFerries,
-    ferrySchedules.weekendInboundFerries
-  );
+  for (const scheduleType of SCHEDULE_TYPES) {
+    processScheduleType(trainSchedules[scheduleType], scheduleType);
+  }
 
   return cache;
 }
@@ -278,26 +281,23 @@ export function getScheduleVersion(): number {
 }
 
 /** The rest of today's ferries from Larkspur to SF, or from SF to Larkspur
- *  when `inbound`, in departure order. */
+ *  when `inbound`, in departure order. Empty when the ferry doesn't run today. */
 export function upcomingFerries(now: Date, inbound = false): FerryConnection[] {
+  const ferrySchedule = ferryScheduleOn(now);
+  if (!ferrySchedule) return [];
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return ferryRuns(getTodayScheduleType(now), inbound).filter(
+  return ferryRuns(ferrySchedule, inbound).filter(
     (f) => parseTimeToMinutes(f.depart) >= nowMinutes,
   );
 }
 
 /** The next ferry from Larkspur — or from SF when `inbound` — or null once
- *  the day's last has left. */
+ *  the day's last has left or when the ferry doesn't run today. */
 export function getNextFerryDeparture(
   now: Date,
   inbound = false,
 ): FerryConnection | null {
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return (
-    ferryRuns(getTodayScheduleType(now), inbound).find(
-      (f) => parseTimeToMinutes(f.depart) >= nowMinutes,
-    ) ?? null
-  );
+  return upcomingFerries(now, inbound)[0] ?? null;
 }
 
 /** Ferry timetables from the currently-applied payload. */
@@ -319,14 +319,16 @@ export function ferryRuns(
  * The run beside `ferry` on the Larkspur ↔ SF timetable: the next departure
  * after it for an outbound (Larkspur → SF) run — the fallback if the train runs
  * late — or the one before it for an inbound run, which allows a longer
- * transfer. Null when `ferry` is the day's last outbound or first inbound run.
+ * transfer. Null when `ferry` is the day's last outbound or first inbound run,
+ * or `ferrySchedule` is null (no ferry service that day).
  */
 export function adjacentFerry(
   ferry: FerryConnection,
   inbound: boolean,
-  scheduleType: ScheduleType,
+  ferrySchedule: ScheduleType | null,
 ): FerryConnection | null {
-  const runs = ferryRuns(scheduleType, inbound);
+  if (!ferrySchedule) return null;
+  const runs = ferryRuns(ferrySchedule, inbound);
   const departMinutes = parseTimeToMinutes(ferry.depart);
   if (!inbound) {
     return (
@@ -341,11 +343,13 @@ export function adjacentFerry(
 
 /**
  * The train an SF → Larkspur `ferry` is timed for: the first on to Windsor
- * that takes it as its connection. Null when no train does.
+ * that takes it as its connection, on a day trains run `scheduleType` and
+ * ferries `ferrySchedule`. Null when no train does.
  */
 export function inboundFerryTrain(
   ferry: FerryConnection,
   scheduleType: ScheduleType,
+  ferrySchedule: ScheduleType | null = scheduleType,
 ): ProcessedTrip | null {
   return (
     getFilteredTrips(
@@ -353,29 +357,61 @@ export function inboundFerryTrain(
       stations[0],
       scheduleType,
       true,
+      ferrySchedule,
     ).find((trip) => trip.inboundFerry?.depart === ferry.depart) ?? null
   );
 }
 
 /**
- * Effective schedule overrides — starts from the build-time bundled map and
- * is swapped wholesale when `setScheduleData` receives a fresh payload (so
- * the same daily refresh that updates timetables also picks up new holidays).
+ * Each agency's calendar-date exceptions — starts from the build-time bundled
+ * calendars and is swapped wholesale when `setScheduleData` receives a fresh
+ * payload (so the same daily refresh that updates timetables also picks up
+ * new holidays).
  */
-let activeScheduleOverrides: ScheduleOverrides = { ...bundledScheduleOverrides };
+let activeServiceCalendars: ServiceCalendars = bundledServiceCalendars;
 
 const localDateKey = toLocalDateKey;
 
+function naturalScheduleType(date: Date): ScheduleType {
+  const day = date.getDay();
+  return day === 0 || day === 6 ? "weekend" : "weekday";
+}
+
+function scheduleOn(calendar: ServiceCalendar, date: Date | string): ScheduleType | null {
+  const day = typeof date === "string" ? parseServiceDate(date) : date;
+  const service = calendar[localDateKey(day)];
+  if (service === "none") return null;
+  return service ?? naturalScheduleType(day);
+}
+
 /**
- * The schedule type that should be used for `now`. Defers to GTFS-derived
- * calendar-date overrides (Memorial Day Monday → "weekend", etc.) before
- * falling back to the natural day-of-week classification.
+ * The SMART timetable that runs on `date` (a Date or "YYYY-MM-DD"), or null
+ * when no trains run (e.g. Christmas). Honors GTFS calendar-date exceptions
+ * (Memorial Day Monday → "weekend") before the natural day of the week.
+ */
+export function smartScheduleOn(date: Date | string): ScheduleType | null {
+  return scheduleOn(activeServiceCalendars.smart, date);
+}
+
+/** The Golden Gate Ferry timetable that runs on `date`, or null when no
+ *  ferries run. Independent of SMART's: on Christmas Eve the train runs its
+ *  weekend timetable while the ferry runs its weekday one. */
+export function ferryScheduleOn(date: Date | string): ScheduleType | null {
+  return scheduleOn(activeServiceCalendars.ferry, date);
+}
+
+/**
+ * The SMART schedule type to show for `now`: today's, or on a day with no
+ * trains, that of the next day they run.
  */
 export function getTodayScheduleType(now: Date = new Date()): ScheduleType {
-  const override = activeScheduleOverrides[localDateKey(now)];
-  if (override) return override;
-  const day = now.getDay();
-  return day === 0 || day === 6 ? "weekend" : "weekday";
+  const d = new Date(now);
+  for (let i = 0; i < 15; i++) {
+    const scheduleType = smartScheduleOn(d);
+    if (scheduleType) return scheduleType;
+    d.setDate(d.getDate() + 1);
+  }
+  return naturalScheduleType(now);
 }
 
 /** Today's schedule type when the shown one differs and the schedule wasn't already
@@ -400,8 +436,8 @@ export function nextServiceDate(
   scheduleType: ScheduleType,
 ): string {
   const d = new Date(from);
-  for (let i = 0; i < 8; i++) {
-    if (getTodayScheduleType(d) === scheduleType) return localDateKey(d);
+  for (let i = 0; i < 15; i++) {
+    if (smartScheduleOn(d) === scheduleType) return localDateKey(d);
     d.setDate(d.getDate() + 1);
   }
   return localDateKey(from);
@@ -417,9 +453,20 @@ export function futureServiceDate(
   now: Date,
   scheduleType: ScheduleType,
 ): string | null {
-  return scheduleType === getTodayScheduleType(now)
+  return scheduleType === smartScheduleOn(now)
     ? null
     : nextServiceDate(now, scheduleType);
+}
+
+/**
+ * The ferry timetable that meets `scheduleType`'s trains on the day they next
+ * run from `now` (today when they run today); null when no ferries run then.
+ */
+export function ferryScheduleFor(
+  now: Date,
+  scheduleType: ScheduleType,
+): ScheduleType | null {
+  return ferryScheduleOn(nextServiceDate(now, scheduleType));
 }
 
 export function setScheduleData(
@@ -431,14 +478,10 @@ export function setScheduleData(
     // Apply atomically: only after the new cache is built (so a throw above
     // can't leave the cache and meta out of sync) do we publish.
     scheduleCache = nextCache;
-    // When the payload doesn't carry overrides (e.g. a pre-feature cached
-    // payload, or a remote endpoint that hasn't been redeployed), reset to
-    // the build-time bundled map instead of silently keeping prior state —
-    // otherwise stale overrides from an earlier payload can outlive their
-    // relevance.
-    activeScheduleOverrides = payload.scheduleOverrides
-      ? { ...payload.scheduleOverrides }
-      : { ...bundledScheduleOverrides };
+    // A payload without calendars predates them, so it is older than this
+    // build's bundled calendars; its legacy `scheduleOverrides` can't tell a
+    // no-service day from a weekend one.
+    activeServiceCalendars = payload.serviceCalendars ?? bundledServiceCalendars;
     activeFerrySchedules = payload.ferrySchedules;
     scheduleMeta = {
       version: scheduleMeta.version + 1,
@@ -463,16 +506,22 @@ export { getStationIndex } from "./stationUtils";
  * @param viaFerry - The leg's Larkspur end continues by ferry to or from SF:
  *   only trains with a ferry connection, each carrying it. Otherwise no trip
  *   carries a ferry.
+ * @param ferrySchedule - The ferry timetable running that day (see
+ *   {@link ferryScheduleFor}); null when no ferries run, which leaves no trips
+ *   via ferry. Defaults to the train's own.
  * @returns Array of processed trips for the route
  */
 export function getFilteredTrips(
   fromStation: Station,
   toStation: Station,
   scheduleType: ScheduleType,
-  viaFerry = false
+  viaFerry = false,
+  ferrySchedule: ScheduleType | null = scheduleType
 ): ProcessedTrip[] {
   const key = `${fromStation}-${toStation}-${scheduleType}`;
-  return (viaFerry ? scheduleCache.ferryTrips : scheduleCache.trips)[key] || [];
+  if (!viaFerry) return scheduleCache.trips[key] || [];
+  if (!ferrySchedule) return [];
+  return scheduleCache.ferryTrips[`${key}-${ferrySchedule}`] || [];
 }
 
 /**
@@ -486,9 +535,10 @@ export function tripServesLeg(
   fromStation: Station,
   toStation: Station,
   scheduleType: ScheduleType,
-  viaFerry = false
+  viaFerry = false,
+  ferrySchedule: ScheduleType | null = scheduleType
 ): boolean {
-  return getFilteredTrips(fromStation, toStation, scheduleType, viaFerry).some(
+  return getFilteredTrips(fromStation, toStation, scheduleType, viaFerry, ferrySchedule).some(
     (trip) => trip.trip === tripNumber
   );
 }
@@ -508,7 +558,8 @@ export function findFullCorridorTrip(
   const from = isSouthbound ? stations[0] : stations[stations.length - 1];
   const to = isSouthbound ? stations[stations.length - 1] : stations[0];
   const originIndex = isSouthbound ? 0 : stations.length - 1;
-  const scheduleType = getTodayScheduleType();
+  const scheduleType = smartScheduleOn(new Date());
+  if (!scheduleType) return null;
   const candidates = getFilteredTrips(from, to, scheduleType);
   if (tripNumber != null) {
     return (

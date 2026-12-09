@@ -72,7 +72,6 @@ export function isSchedulePayload(value: unknown): value is SchedulePayload {
       Array.isArray(ferry.weekendInboundFerries)
   );
   if (!baseValid) return false;
-  // Calendars are optional, but if present every value must be a valid type.
   if (
     payload.serviceCalendars !== undefined &&
     !isValidServiceCalendars(payload.serviceCalendars)

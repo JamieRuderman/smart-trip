@@ -110,7 +110,6 @@ describe("rail-only trips on the holidays", () => {
     expect(futureServiceDate(DEC_25, "weekday")).toBe("2026-12-28");
     expect(futureServiceDate(JAN_1, "weekend")).toBe("2027-01-02");
     expect(futureServiceDate(JAN_1, "weekday")).toBe("2027-01-04");
-    // Opening the app on a shutdown day shows the next day trains run.
     expect(getTodayScheduleType(DEC_25)).toBe("weekend");
     expect(getTodayScheduleType(JAN_1)).toBe("weekend");
   });

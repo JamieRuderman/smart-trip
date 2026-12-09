@@ -153,7 +153,6 @@ describe("deriveServiceCalendar (2026 holidays, issue #182)", () => {
   it("derives the ferry's calendar from its own feed", () => {
     const ferry = deriveServiceCalendar([WEEKDAY, WEEKEND], ferryDates);
     expect(ferry).toEqual({ "2026-12-25": "none", "2027-01-01": "none" });
-    // Dec 24, 30 and 31 run the ferry's natural weekday timetable.
     expect(ferry["2026-12-24"]).toBeUndefined();
     expect(ferry["2026-12-30"]).toBeUndefined();
     expect(ferry["2026-12-31"]).toBeUndefined();

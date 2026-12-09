@@ -29,6 +29,7 @@ import {
   deriveServiceCalendar,
   extractStationCoordinates,
   groupStopTimesByTrip,
+  LARKSPUR_SF_ROUTE_ID,
   renderFerrySchedulesFile,
   renderScheduleMetaFile,
   renderServiceCalendarsFile,
@@ -147,13 +148,23 @@ export function transformRawToGenerated(): void {
   // reference day-of-month doesn't exist a month back (e.g. Mar 31 → Feb 31).
   const overrideFloor = new Date(feedReferenceDate);
   overrideFloor.setUTCDate(overrideFloor.getUTCDate() - 31);
-  const calendarOf = (feed: GtfsFeed) =>
-    deriveServiceCalendar(feed.calendar, feed.calendarDates, {
-      minDate: overrideFloor,
-    });
+  const calendarOf = (feed: GtfsFeed, routeId?: string) => {
+    const services = routeId
+      ? new Set(
+          feed.trips.filter((t) => t.route_id === routeId).map((t) => t.service_id),
+        )
+      : null;
+    const keep = (row: { service_id: string }) =>
+      !services || services.has(row.service_id);
+    return deriveServiceCalendar(
+      feed.calendar.filter(keep),
+      feed.calendarDates.filter(keep),
+      { minDate: overrideFloor },
+    );
+  };
   const serviceCalendars: ServiceCalendars = {
     smart: calendarOf(smartFeed),
-    ferry: calendarOf(ferryFeed),
+    ferry: calendarOf(ferryFeed, LARKSPUR_SF_ROUTE_ID),
   };
   writeOutput(
     "serviceCalendars.generated.ts",

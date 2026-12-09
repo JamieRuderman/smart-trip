@@ -10,7 +10,6 @@ import type {
 import {
   buildFerrySchedules,
   buildTrainSchedules,
-  deriveScheduleOverrides,
   deriveServiceCalendar,
   deriveServiceTypes,
   legacyScheduleOverrides,
@@ -42,6 +41,10 @@ const WEEKEND: GtfsCalendar = {
   start_date: "20260101",
   end_date: "20271231",
 };
+
+const deriveScheduleOverrides = (
+  ...args: Parameters<typeof deriveServiceCalendar>
+) => legacyScheduleOverrides(deriveServiceCalendar(...args));
 
 const addWeekendRemoveWeekday = (date: string): GtfsCalendarDate[] => [
   { service_id: "weekend", date, exception_type: "1" },

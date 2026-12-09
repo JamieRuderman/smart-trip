@@ -188,28 +188,6 @@ function processScheduleData(payload: SchedulePayload): ScheduleCache {
                   };
                   if (!cache.trips[key]) cache.trips[key] = [];
                   cache.trips[key].push(processed);
-
-                  for (const ferryType of SCHEDULE_TYPES) {
-                    let withFerry: ProcessedTrip | null = null;
-                    if (toStation === FERRY_CONSTANTS.FERRY_STATION) {
-                      const ferry = findOutboundFerry(
-                        arrivalTime,
-                        ferrySchedules[`${ferryType}Ferries`],
-                      );
-                      if (ferry) withFerry = { ...processed, outboundFerry: ferry };
-                    } else if (fromStation === FERRY_CONSTANTS.FERRY_STATION) {
-                      const ferry = findInboundFerry(
-                        departureTime,
-                        ferrySchedules[`${ferryType}InboundFerries`],
-                      );
-                      if (ferry) withFerry = { ...processed, inboundFerry: ferry };
-                    }
-                    if (withFerry) {
-                      const ferryKey = `${key}-${ferryType}`;
-                      if (!cache.ferryTrips[ferryKey]) cache.ferryTrips[ferryKey] = [];
-                      cache.ferryTrips[ferryKey].push(withFerry);
-                    }
-                  }
                 }
               }
             }
@@ -221,6 +199,31 @@ function processScheduleData(payload: SchedulePayload): ScheduleCache {
 
   for (const scheduleType of SCHEDULE_TYPES) {
     processScheduleType(trainSchedules[scheduleType], scheduleType);
+  }
+
+  const larkspur = FERRY_CONSTANTS.FERRY_STATION;
+  for (const station of stations) {
+    if (station === larkspur) continue;
+    for (const scheduleType of SCHEDULE_TYPES) {
+      const toKey = `${station}-${larkspur}-${scheduleType}`;
+      const fromKey = `${larkspur}-${station}-${scheduleType}`;
+      for (const ferryType of SCHEDULE_TYPES) {
+        const outbound = ferrySchedules[`${ferryType}Ferries`];
+        const inbound = ferrySchedules[`${ferryType}InboundFerries`];
+        cache.ferryTrips[`${toKey}-${ferryType}`] = (cache.trips[toKey] ?? []).flatMap(
+          (trip) => {
+            const ferry = findOutboundFerry(trip.arrivalTime, outbound);
+            return ferry ? [{ ...trip, outboundFerry: ferry }] : [];
+          },
+        );
+        cache.ferryTrips[`${fromKey}-${ferryType}`] = (cache.trips[fromKey] ?? []).flatMap(
+          (trip) => {
+            const ferry = findInboundFerry(trip.departureTime, inbound);
+            return ferry ? [{ ...trip, inboundFerry: ferry }] : [];
+          },
+        );
+      }
+    }
   }
 
   return cache;
@@ -297,7 +300,14 @@ export function getNextFerryDeparture(
   now: Date,
   inbound = false,
 ): FerryConnection | null {
-  return upcomingFerries(now, inbound)[0] ?? null;
+  const ferrySchedule = ferryScheduleOn(now);
+  if (!ferrySchedule) return null;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return (
+    ferryRuns(ferrySchedule, inbound).find(
+      (f) => parseTimeToMinutes(f.depart) >= nowMinutes,
+    ) ?? null
+  );
 }
 
 /** Ferry timetables from the currently-applied payload. */
@@ -349,7 +359,7 @@ export function adjacentFerry(
 export function inboundFerryTrain(
   ferry: FerryConnection,
   scheduleType: ScheduleType,
-  ferrySchedule: ScheduleType | null = scheduleType,
+  ferrySchedule: ScheduleType | null,
 ): ProcessedTrip | null {
   return (
     getFilteredTrips(
@@ -372,7 +382,7 @@ let activeServiceCalendars: ServiceCalendars = bundledServiceCalendars;
 
 const localDateKey = toLocalDateKey;
 
-function naturalScheduleType(date: Date): ScheduleType {
+export function naturalScheduleType(date: Date): ScheduleType {
   const day = date.getDay();
   return day === 0 || day === 6 ? "weekend" : "weekday";
 }
@@ -400,18 +410,29 @@ export function ferryScheduleOn(date: Date | string): ScheduleType | null {
   return scheduleOn(activeServiceCalendars.ferry, date);
 }
 
+/** The first day from `from` that SMART runs `scheduleType` (any timetable
+ *  when omitted), within two weeks. */
+function nextRunningDay(
+  from: Date,
+  scheduleType?: ScheduleType,
+): { date: Date; scheduleType: ScheduleType } | null {
+  const date = new Date(from);
+  for (let i = 0; i < 15; i++) {
+    const running = smartScheduleOn(date);
+    if (running && (!scheduleType || running === scheduleType)) {
+      return { date, scheduleType: running };
+    }
+    date.setDate(date.getDate() + 1);
+  }
+  return null;
+}
+
 /**
  * The SMART schedule type to show for `now`: today's, or on a day with no
  * trains, that of the next day they run.
  */
 export function getTodayScheduleType(now: Date = new Date()): ScheduleType {
-  const d = new Date(now);
-  for (let i = 0; i < 15; i++) {
-    const scheduleType = smartScheduleOn(d);
-    if (scheduleType) return scheduleType;
-    d.setDate(d.getDate() + 1);
-  }
-  return naturalScheduleType(now);
+  return nextRunningDay(now)?.scheduleType ?? naturalScheduleType(now);
 }
 
 /** Today's schedule type when the shown one differs and the schedule wasn't already
@@ -435,12 +456,7 @@ export function nextServiceDate(
   from: Date,
   scheduleType: ScheduleType,
 ): string {
-  const d = new Date(from);
-  for (let i = 0; i < 15; i++) {
-    if (smartScheduleOn(d) === scheduleType) return localDateKey(d);
-    d.setDate(d.getDate() + 1);
-  }
-  return localDateKey(from);
+  return localDateKey(nextRunningDay(from, scheduleType)?.date ?? from);
 }
 
 /**
@@ -508,15 +524,27 @@ export { getStationIndex } from "./stationUtils";
  *   carries a ferry.
  * @param ferrySchedule - The ferry timetable running that day (see
  *   {@link ferryScheduleFor}); null when no ferries run, which leaves no trips
- *   via ferry. Defaults to the train's own.
+ *   via ferry.
  * @returns Array of processed trips for the route
  */
 export function getFilteredTrips(
   fromStation: Station,
   toStation: Station,
+  scheduleType: ScheduleType
+): ProcessedTrip[];
+export function getFilteredTrips(
+  fromStation: Station,
+  toStation: Station,
+  scheduleType: ScheduleType,
+  viaFerry: boolean,
+  ferrySchedule: ScheduleType | null
+): ProcessedTrip[];
+export function getFilteredTrips(
+  fromStation: Station,
+  toStation: Station,
   scheduleType: ScheduleType,
   viaFerry = false,
-  ferrySchedule: ScheduleType | null = scheduleType
+  ferrySchedule: ScheduleType | null = null
 ): ProcessedTrip[] {
   const key = `${fromStation}-${toStation}-${scheduleType}`;
   if (!viaFerry) return scheduleCache.trips[key] || [];
@@ -534,9 +562,23 @@ export function tripServesLeg(
   tripNumber: number,
   fromStation: Station,
   toStation: Station,
+  scheduleType: ScheduleType
+): boolean;
+export function tripServesLeg(
+  tripNumber: number,
+  fromStation: Station,
+  toStation: Station,
+  scheduleType: ScheduleType,
+  viaFerry: boolean,
+  ferrySchedule: ScheduleType | null
+): boolean;
+export function tripServesLeg(
+  tripNumber: number,
+  fromStation: Station,
+  toStation: Station,
   scheduleType: ScheduleType,
   viaFerry = false,
-  ferrySchedule: ScheduleType | null = scheduleType
+  ferrySchedule: ScheduleType | null = null
 ): boolean {
   return getFilteredTrips(fromStation, toStation, scheduleType, viaFerry, ferrySchedule).some(
     (trip) => trip.trip === tripNumber

@@ -127,7 +127,7 @@ describe("getFilteredTrips viaFerry", () => {
     });
     const noon = 12 * 60;
 
-    const toSf = getFilteredTrips("Petaluma Downtown", "Larkspur", "weekday", true);
+    const toSf = getFilteredTrips("Petaluma Downtown", "Larkspur", "weekday", true, "weekday");
     expect(toSf.map((t) => t.trip)).toEqual(
       toLarkspur()
         .filter((t) => parseTimeToMinutes(t.arrivalTime) <= noon)
@@ -135,7 +135,7 @@ describe("getFilteredTrips viaFerry", () => {
     );
     expect(toSf.every((t) => t.outboundFerry?.depart === "12:00" && !t.inboundFerry)).toBe(true);
 
-    const fromSf = getFilteredTrips("Larkspur", "Petaluma Downtown", "weekday", true);
+    const fromSf = getFilteredTrips("Larkspur", "Petaluma Downtown", "weekday", true, "weekday");
     expect(fromSf.map((t) => t.trip)).toEqual(
       fromLarkspur()
         .filter((t) => parseTimeToMinutes(t.departureTime) > noon + 35)
@@ -229,11 +229,11 @@ describe("getTodayScheduleType", () => {
     // Then load a payload without the field (e.g. older cached JSON, whose
     // legacy scheduleOverrides this build ignores). We must drop the stale
     // "2099-08-10" override and revert to the bundled build-time calendars.
-    const payloadWithoutOverrides: SchedulePayload = {
+    const payloadWithoutOverrides = {
       trainSchedules: bundledSchedulePayload.trainSchedules,
       ferrySchedules: bundledSchedulePayload.ferrySchedules,
       scheduleOverrides: { "2099-08-10": "weekend" },
-    };
+    } as SchedulePayload;
     setScheduleData(payloadWithoutOverrides);
     expect(getTodayScheduleType(new Date(2099, 7, 10))).toBe("weekday");
   });
@@ -274,32 +274,8 @@ describe("isSchedulePayload override validation", () => {
     };
   }
 
-  it("accepts a payload with no scheduleOverrides field", () => {
+  it("accepts a payload with no calendars", () => {
     expect(isSchedulePayload(basePayload())).toBe(true);
-  });
-
-  it("accepts a payload with a valid scheduleOverrides map", () => {
-    expect(
-      isSchedulePayload({
-        ...basePayload(),
-        scheduleOverrides: { "2099-05-25": "weekend" },
-      }),
-    ).toBe(true);
-  });
-
-  it("rejects an override value that isn't a known schedule type", () => {
-    expect(
-      isSchedulePayload({
-        ...basePayload(),
-        scheduleOverrides: { "2099-05-25": "garbage" },
-      }),
-    ).toBe(false);
-  });
-
-  it("rejects scheduleOverrides that isn't a plain object", () => {
-    expect(
-      isSchedulePayload({ ...basePayload(), scheduleOverrides: [] }),
-    ).toBe(false);
   });
 
   it("accepts per-agency calendars with no-service days", () => {
@@ -470,10 +446,10 @@ describe("adjacentFerry", () => {
 
   it("finds the earliest train a ferry from SF is timed for", () => {
     useFerries([], [["05:00", "05:35"], ["05:10", "05:45"]]);
-    const [first, second] = getFilteredTrips("Larkspur", "Windsor", "weekday", true);
+    const [first, second] = getFilteredTrips("Larkspur", "Windsor", "weekday", true, "weekday");
     expect(second.inboundFerry).toEqual(run("05:10", "05:45"));
-    expect(inboundFerryTrain(run("05:10", "05:45"), "weekday")?.trip).toBe(first.trip);
-    expect(inboundFerryTrain(run("05:00", "05:35"), "weekday")).toBeNull();
+    expect(inboundFerryTrain(run("05:10", "05:45"), "weekday", "weekday")?.trip).toBe(first.trip);
+    expect(inboundFerryTrain(run("05:00", "05:35"), "weekday", "weekday")).toBeNull();
   });
 
   it("reads the timetable of the schedule type it's given", () => {

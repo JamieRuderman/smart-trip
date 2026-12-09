@@ -388,6 +388,7 @@ function FerryDepartures() {
   const nowMinutes = minutesOfDay(currentTime);
   const ferries = upcomingFerries(currentTime, true);
   const scheduleType = smartScheduleOn(currentTime);
+  const ferrySchedule = ferryScheduleOn(currentTime);
 
   return (
     <>
@@ -399,7 +400,7 @@ function FerryDepartures() {
         <div role="list" className="space-y-2">
           {ferries.map((ferry) => {
             const train = scheduleType
-              ? inboundFerryTrain(ferry, scheduleType, ferryScheduleOn(currentTime))
+              ? inboundFerryTrain(ferry, scheduleType, ferrySchedule)
               : null;
             const isFocused =
               train != null && isFocusedTrainToday(focusedTrip, train.trip, false, currentTime);

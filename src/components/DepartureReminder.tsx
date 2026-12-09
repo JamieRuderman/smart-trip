@@ -11,7 +11,6 @@ import {
 } from "@/hooks/useTripUpdates";
 import { correctedLeg, type Leg } from "@/lib/boardingLocation";
 import {
-  ferryScheduleFor,
   ferryScheduleOn,
   futureServiceDate,
   getFilteredTrips,
@@ -125,16 +124,13 @@ export function DepartureReminder({
     [otherDayServiceDate, currentTime],
   );
 
+  const legFerrySchedule = ferryScheduleOn(otherDayServiceDate ?? currentTime);
   const legTrip = useMemo(
     () =>
-      getFilteredTrips(
-        fromStation,
-        toStation,
-        scheduleType,
-        viaFerry,
-        ferryScheduleFor(currentTime, scheduleType),
-      ).find((trip) => trip.trip === tripNumber),
-    [fromStation, toStation, scheduleType, viaFerry, currentTime, tripNumber],
+      getFilteredTrips(fromStation, toStation, scheduleType, viaFerry, legFerrySchedule).find(
+        (trip) => trip.trip === tripNumber,
+      ),
+    [fromStation, toStation, scheduleType, viaFerry, legFerrySchedule, tripNumber],
   );
 
   // Whether this view's departureTime is the train's departure from

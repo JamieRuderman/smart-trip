@@ -18,6 +18,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import type { GtfsFeed } from "../../src/types/gtfs.js";
+import type { ServiceCalendars } from "../../src/types/smartSchedule.js";
 import {
   buildFerrySchedules,
   buildStations,
@@ -37,7 +38,6 @@ import {
   renderStationsFile,
   renderTrainSchedulesFile,
   type FerrySchedulesOutput,
-  type ServiceCalendarsOutput,
   type TrainSchedulesOutput,
 } from "./shared.js";
 
@@ -80,7 +80,7 @@ function writeOutput(filename: string, content: string): void {
 function emitPublicScheduleJson(
   trainSchedules: TrainSchedulesOutput,
   ferrySchedules: FerrySchedulesOutput,
-  serviceCalendars: ServiceCalendarsOutput,
+  serviceCalendars: ServiceCalendars,
   generatedAt: string,
 ): void {
   fs.mkdirSync(PUBLIC_DATA_DIR, { recursive: true });
@@ -147,13 +147,13 @@ export function transformRawToGenerated(): void {
   // reference day-of-month doesn't exist a month back (e.g. Mar 31 → Feb 31).
   const overrideFloor = new Date(feedReferenceDate);
   overrideFloor.setUTCDate(overrideFloor.getUTCDate() - 31);
-  const serviceCalendars: ServiceCalendarsOutput = {
-    smart: deriveServiceCalendar(smartFeed.calendar, smartFeed.calendarDates, {
+  const calendarOf = (feed: GtfsFeed) =>
+    deriveServiceCalendar(feed.calendar, feed.calendarDates, {
       minDate: overrideFloor,
-    }),
-    ferry: deriveServiceCalendar(ferryFeed.calendar, ferryFeed.calendarDates, {
-      minDate: overrideFloor,
-    }),
+    });
+  const serviceCalendars: ServiceCalendars = {
+    smart: calendarOf(smartFeed),
+    ferry: calendarOf(ferryFeed),
   };
   writeOutput(
     "serviceCalendars.generated.ts",

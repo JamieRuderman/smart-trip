@@ -73,6 +73,7 @@ export function TripPageView({
     accentBg,
     accentColor,
   } = state;
+  const ferrySchedule = ferryScheduleOn(focusedTrip.serviceDate);
   const { fromStation, toStation } = focusedTrip;
   const places = focusedPlaces(focusedTrip);
   const showHomeStops = isPreview && markHomeStops;
@@ -273,7 +274,7 @@ export function TripPageView({
             <FerryLeg
               ferry={trip.inboundFerry}
               trainTime={model.departureTime}
-              ferrySchedule={ferryScheduleOn(focusedTrip.serviceDate)}
+              ferrySchedule={ferrySchedule}
               timeFormat={TIME_FORMAT}
               inbound
             />
@@ -322,7 +323,7 @@ export function TripPageView({
             <FerryLeg
               ferry={trip.outboundFerry}
               trainTime={model.arrivalTime}
-              ferrySchedule={ferryScheduleOn(focusedTrip.serviceDate)}
+              ferrySchedule={ferrySchedule}
               timeFormat={TIME_FORMAT}
             />
           </SectionCard>

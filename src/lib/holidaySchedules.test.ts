@@ -15,7 +15,7 @@ import {
   smartScheduleOn,
   upcomingFerries,
 } from "@/lib/scheduleUtils";
-import { bundledSchedulePayload } from "@/data/scheduleData";
+import { bundledSchedulePayload, type SchedulePayload } from "@/data/scheduleData";
 import { parseTimeToMinutes } from "@/lib/timeUtils";
 import type { FerryConnection } from "@/types/smartSchedule";
 
@@ -46,6 +46,8 @@ const JAN_1 = new Date(2027, 0, 1, 9, 0);
 
 const { weekdayFerries, weekdayInboundFerries, weekendFerries } =
   bundledSchedulePayload.ferrySchedules;
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** The first run leaving at or after `time`. */
 const firstFerryFrom = (ferries: FerryConnection[], time: string) =>
@@ -83,7 +85,7 @@ describe("holiday calendars", () => {
         trainSchedules: bundledSchedulePayload.trainSchedules,
         ferrySchedules: bundledSchedulePayload.ferrySchedules,
         scheduleOverrides: { "2026-12-25": "weekend", "2027-01-01": "weekend" },
-      },
+      } as SchedulePayload,
       "cached",
     );
     expectHolidaySchedules();
@@ -146,7 +148,7 @@ describe("SF ferry connections on the holidays", () => {
       for (const trip of toSf) {
         expect(trip.outboundFerry).toEqual(firstFerryFrom(weekdayFerries, trip.arrivalTime));
       }
-      expect(toSf).not.toEqual(getFilteredTrips("Petaluma Downtown", "Larkspur", "weekend", true));
+      expect(toSf).not.toEqual(getFilteredTrips("Petaluma Downtown", "Larkspur", "weekend", true, "weekend"));
     }
   });
 
@@ -163,17 +165,16 @@ describe("SF ferry connections on the holidays", () => {
   });
 
   it("run the weekday ferry timetable on Dec 24, 30 and 31", () => {
-    const early = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0);
     for (const day of [DEC_24, DEC_30, DEC_31]) {
-      expect(upcomingFerries(early(day))).toEqual(weekdayFerries);
-      expect(upcomingFerries(early(day), true)).toEqual(weekdayInboundFerries);
+      expect(upcomingFerries(startOfDay(day))).toEqual(weekdayFerries);
+      expect(upcomingFerries(startOfDay(day), true)).toEqual(weekdayInboundFerries);
     }
     expect(weekdayFerries).not.toEqual(weekendFerries);
   });
 
   it("have no ferries on Dec 25 or Jan 1", () => {
     for (const day of [DEC_25, JAN_1]) {
-      const early = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0);
+      const early = startOfDay(day);
       expect(upcomingFerries(early)).toEqual([]);
       expect(upcomingFerries(early, true)).toEqual([]);
       expect(getNextFerryDeparture(early)).toBeNull();

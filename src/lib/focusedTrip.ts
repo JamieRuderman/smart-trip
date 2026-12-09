@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import {
   ferryScheduleOn,
   getFilteredTrips,
+  naturalScheduleType,
   smartScheduleOn,
   type ProcessedTrip,
 } from "@/lib/scheduleUtils";
@@ -586,9 +587,7 @@ export function migrateLegacyReminders(): FocusedTrip | null {
   future.sort((a, b) => (b.departureAt as number) - (a.departureAt as number));
   const r = future[0];
   const departureAt = r.departureAt as number;
-  const day = new Date(departureAt).getDay();
-  const scheduleType: "weekday" | "weekend" =
-    day === 0 || day === 6 ? "weekend" : "weekday";
+  const scheduleType = naturalScheduleType(new Date(departureAt));
   const tripNumber = r.tripNumber as number;
   const serviceDate = toServiceDate(departureAt);
 

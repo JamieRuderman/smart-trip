@@ -25,18 +25,19 @@ import {
   buildStopIdToStationMap,
   buildTrainSchedules,
   checkSanityFloors,
-  deriveScheduleOverrides,
+  deriveServiceCalendar,
   extractStationCoordinates,
   groupStopTimesByTrip,
   renderFerrySchedulesFile,
   renderScheduleMetaFile,
-  renderScheduleOverridesFile,
+  renderServiceCalendarsFile,
+  legacyScheduleOverrides,
   renderStationCoordinatesFile,
   renderStationPlatformsFile,
   renderStationsFile,
   renderTrainSchedulesFile,
   type FerrySchedulesOutput,
-  type ScheduleOverridesOutput,
+  type ServiceCalendarsOutput,
   type TrainSchedulesOutput,
 } from "./shared.js";
 
@@ -79,7 +80,7 @@ function writeOutput(filename: string, content: string): void {
 function emitPublicScheduleJson(
   trainSchedules: TrainSchedulesOutput,
   ferrySchedules: FerrySchedulesOutput,
-  scheduleOverrides: ScheduleOverridesOutput,
+  serviceCalendars: ServiceCalendarsOutput,
   generatedAt: string,
 ): void {
   fs.mkdirSync(PUBLIC_DATA_DIR, { recursive: true });
@@ -87,7 +88,9 @@ function emitPublicScheduleJson(
     generatedAt,
     trainSchedules,
     ferrySchedules,
-    scheduleOverrides,
+    // Read by app builds that predate serviceCalendars.
+    scheduleOverrides: legacyScheduleOverrides(serviceCalendars.smart),
+    serviceCalendars,
   };
   fs.writeFileSync(
     path.resolve(PUBLIC_DATA_DIR, "schedules.json"),
@@ -144,14 +147,17 @@ export function transformRawToGenerated(): void {
   // reference day-of-month doesn't exist a month back (e.g. Mar 31 → Feb 31).
   const overrideFloor = new Date(feedReferenceDate);
   overrideFloor.setUTCDate(overrideFloor.getUTCDate() - 31);
-  const scheduleOverrides = deriveScheduleOverrides(
-    smartFeed.calendar,
-    smartFeed.calendarDates,
-    { minDate: overrideFloor },
-  );
+  const serviceCalendars: ServiceCalendarsOutput = {
+    smart: deriveServiceCalendar(smartFeed.calendar, smartFeed.calendarDates, {
+      minDate: overrideFloor,
+    }),
+    ferry: deriveServiceCalendar(ferryFeed.calendar, ferryFeed.calendarDates, {
+      minDate: overrideFloor,
+    }),
+  };
   writeOutput(
-    "scheduleOverrides.generated.ts",
-    renderScheduleOverridesFile(scheduleOverrides),
+    "serviceCalendars.generated.ts",
+    renderServiceCalendarsFile(serviceCalendars),
   );
 
   console.log("Extracting station coordinates…");
@@ -174,7 +180,7 @@ export function transformRawToGenerated(): void {
   emitPublicScheduleJson(
     trainSchedules,
     ferrySchedules,
-    scheduleOverrides,
+    serviceCalendars,
     smartFeed.fetchedAt,
   );
 
@@ -198,7 +204,7 @@ export function transformRawToGenerated(): void {
   console.log("Generated SMART train schedules", trainTripCounts);
   console.log("Generated ferry schedules", ferryCounts);
   console.log(
-    `Generated ${Object.keys(scheduleOverrides).length} schedule overrides (calendar-date holidays).`,
+    `Generated service calendars: ${Object.keys(serviceCalendars.smart).length} SMART and ${Object.keys(serviceCalendars.ferry).length} ferry calendar-date exceptions.`,
   );
 
   const failures = checkSanityFloors({

@@ -11,7 +11,9 @@ import {
   buildFerrySchedules,
   buildTrainSchedules,
   deriveScheduleOverrides,
+  deriveServiceCalendar,
   deriveServiceTypes,
+  legacyScheduleOverrides,
   type StationParent,
 } from "./shared.js";
 
@@ -118,6 +120,60 @@ describe("deriveScheduleOverrides", () => {
       ],
     );
     expect(overrides).toEqual({});
+  });
+});
+
+describe("deriveServiceCalendar (2026 holidays, issue #182)", () => {
+  // SMART runs its weekend timetable on Dec 24 and 31 and nothing on Dec 25
+  // and Jan 1; Golden Gate Ferry runs its weekday timetable on Dec 24 and 31
+  // and nothing on Dec 25 and Jan 1.
+  const smartDates: GtfsCalendarDate[] = [
+    ...addWeekendRemoveWeekday("20261224"),
+    { service_id: "weekday", date: "20261225", exception_type: "2" },
+    ...addWeekendRemoveWeekday("20261231"),
+    { service_id: "weekday", date: "20270101", exception_type: "2" },
+  ];
+  const ferryDates: GtfsCalendarDate[] = [
+    { service_id: "weekday", date: "20261225", exception_type: "2" },
+    { service_id: "weekday", date: "20270101", exception_type: "2" },
+  ];
+
+  it("keeps SMART's shutdown days as no service", () => {
+    expect(deriveServiceCalendar([WEEKDAY, WEEKEND], smartDates)).toEqual({
+      "2026-12-24": "weekend",
+      "2026-12-25": "none",
+      "2026-12-31": "weekend",
+      "2027-01-01": "none",
+    });
+  });
+
+  it("derives the ferry's calendar from its own feed", () => {
+    const ferry = deriveServiceCalendar([WEEKDAY, WEEKEND], ferryDates);
+    expect(ferry).toEqual({ "2026-12-25": "none", "2027-01-01": "none" });
+    // Dec 24, 30 and 31 run the ferry's natural weekday timetable.
+    expect(ferry["2026-12-24"]).toBeUndefined();
+    expect(ferry["2026-12-30"]).toBeUndefined();
+    expect(ferry["2026-12-31"]).toBeUndefined();
+  });
+
+  it("marks a Saturday with no service, which a weekend fallback would hide", () => {
+    expect(
+      deriveServiceCalendar(
+        [WEEKDAY, WEEKEND],
+        [{ service_id: "weekend", date: "20261226", exception_type: "2" }],
+      ),
+    ).toEqual({ "2026-12-26": "none" });
+  });
+
+  it("gives older app builds the weekend timetable on no-service days", () => {
+    const smart = deriveServiceCalendar([WEEKDAY, WEEKEND], smartDates);
+    expect(legacyScheduleOverrides(smart)).toEqual({
+      "2026-12-24": "weekend",
+      "2026-12-25": "weekend",
+      "2026-12-31": "weekend",
+      "2027-01-01": "weekend",
+    });
+    expect(legacyScheduleOverrides({ "2026-12-26": "none" })).toEqual({});
   });
 });
 

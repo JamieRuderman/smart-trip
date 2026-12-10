@@ -297,7 +297,10 @@ describe("rescheduleGetOffAlarm", () => {
 describe("autoArmGetOffAlarm", () => {
   const FIRE_AT = new Date(2099, 0, 1, 9, 0).getTime();
   let day = 0;
-  const freshTrip = () => makeFocused({ serviceDate: `2098-12-${String(++day).padStart(2, "0")}` });
+  const freshTrip = () => {
+    do day++; while (new Date(2098, 11, day).getDay() % 6 === 0);
+    return makeFocused({ serviceDate: `2098-12-${String(day).padStart(2, "0")}` });
+  };
 
   it("defaults on until the rider turns it off", () => {
     expect(loadStopAlarmDefault()).toBe(true);

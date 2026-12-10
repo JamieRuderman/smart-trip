@@ -289,7 +289,7 @@ export type FocusedRun = Pick<
  * if the trip no longer exists in that schedule.
  */
 export function reconstructFocusedTrip(focused: FocusedRun): ProcessedTrip | null {
-  if (smartScheduleOn(focused.serviceDate) === null) return null;
+  if (smartScheduleOn(focused.serviceDate) !== focused.scheduleType) return null;
   const trips = getFilteredTrips(
     focused.fromStation,
     focused.toStation,
@@ -325,7 +325,15 @@ export function focusedBoardingInstant(
   liveDepartureTime?: string | null,
 ): number | null {
   const trip = reconstructFocusedTrip(focused);
-  if (!trip) return null;
+  return trip && boardingInstant(focused, trip, liveDepartureTime);
+}
+
+/** {@link focusedBoardingInstant} for a run already reconstructed as `trip`. */
+export function boardingInstant(
+  focused: FocusedRun,
+  trip: ProcessedTrip,
+  liveDepartureTime?: string | null,
+): number {
   if (trip.inboundFerry) {
     return serviceDateInstant(focused.serviceDate, hhmmToMinutes(trip.inboundFerry.depart));
   }

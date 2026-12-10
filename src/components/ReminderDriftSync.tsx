@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
-  focusedBoardingInstant,
+  boardingInstant,
   focusedTripKey,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
@@ -50,10 +50,7 @@ function ReminderDriftSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
 
   // live ?? static — mirrors DepartureReminder exactly (see doc comment).
   const liveDepartureTime = live?.liveDepartureTime;
-  const departureAt = useMemo(
-    () => focusedBoardingInstant(focusedTrip, liveDepartureTime),
-    [focusedTrip, liveDepartureTime],
-  );
+  const departureAt = trip && boardingInstant(focusedTrip, trip, liveDepartureTime);
 
   const reminder = focusedTrip.reminder;
   const reminderAt = reminder?.reminderAt ?? null;

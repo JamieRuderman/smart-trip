@@ -1,10 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
   anchorLiveTime,
-  focusedArrivalInstant,
-  focusedBoardingInstant,
+  arrivalInstant,
+  boardingInstant,
   focusedPlaces,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
@@ -42,19 +42,13 @@ function LiveActivitySyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
 
   // Shared focused-trip realtime derivation (same lookup as My Trip), so the
   // lock screen and the app always tell the same story.
-  const { live } = useFocusedTripLive(focusedTrip, now);
+  const { trip, live } = useFocusedTripLive(focusedTrip, now);
 
   // Anchor onto the focused trip's own service date (overnight-safe) rather
   // than "today", so these are correct on any route/view and any clock day.
   const liveDepartureTime = live?.liveDepartureTime;
-  const departureAt = useMemo(
-    () => focusedBoardingInstant(focusedTrip, liveDepartureTime),
-    [focusedTrip, liveDepartureTime],
-  );
-  const staticArrivalAt = useMemo(
-    () => focusedArrivalInstant(focusedTrip),
-    [focusedTrip],
-  );
+  const departureAt = trip && boardingInstant(focusedTrip, trip, liveDepartureTime);
+  const staticArrivalAt = trip && arrivalInstant(focusedTrip, trip);
   const arrivalAt =
     staticArrivalAt != null && live?.liveArrivalTime
       ? anchorLiveTime(staticArrivalAt, live.liveArrivalTime)

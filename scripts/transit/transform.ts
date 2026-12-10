@@ -166,8 +166,8 @@ export function transformRawToGenerated(): void {
   const serviceCalendars: ServiceCalendars = {
     smart: calendarOf(smartFeed),
     ferry: {
-      ...calendarOf(ferryFeed, LARKSPUR_SF_ROUTE_ID),
       ...publishedFerryClosures,
+      ...calendarOf(ferryFeed, LARKSPUR_SF_ROUTE_ID),
     },
   };
   writeOutput(

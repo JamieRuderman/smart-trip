@@ -20,6 +20,25 @@ import { reconstructFocusedTrip } from "@/lib/focusedTrip";
 import { parseTimeToMinutes } from "@/lib/timeUtils";
 import type { FerryConnection } from "@/types/smartSchedule";
 
+// The official 2026 holiday calendars (issue #182), as the bundled data the
+// app ships with — the schedule an offline cold launch runs on.
+const calendars = vi.hoisted(() => ({
+  smart: {
+    "2026-12-24": "weekend",
+    "2026-12-25": "none",
+    "2026-12-31": "weekend",
+    "2027-01-01": "none",
+  },
+  ferry: {
+    "2026-12-25": "none",
+    "2027-01-01": "none",
+  },
+}));
+vi.mock("@/data/serviceCalendars", () => ({
+  default: calendars,
+  serviceCalendars: calendars,
+}));
+
 const DEC_24 = new Date(2026, 11, 24, 9, 0);
 const DEC_25 = new Date(2026, 11, 25, 9, 0);
 const DEC_30 = new Date(2026, 11, 30, 9, 0);

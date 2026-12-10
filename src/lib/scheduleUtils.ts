@@ -502,7 +502,7 @@ export function setScheduleData(
           smart: payload.serviceCalendars.smart,
           // A remote payload generated before the published dates were added
           // can still be the newest timetable available to the app.
-          ferry: { ...payload.serviceCalendars.ferry, ...publishedFerryClosures },
+          ferry: { ...publishedFerryClosures, ...payload.serviceCalendars.ferry },
         }
       : bundledServiceCalendars;
     activeFerrySchedules = payload.ferrySchedules;

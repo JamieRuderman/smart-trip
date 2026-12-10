@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
   anchorLiveTime,
@@ -57,10 +57,7 @@ function FocusedTripAutoClearInner({
 
   const { trip, live, lastUpdated } = useFocusedTripLive(focusedTrip, now);
 
-  const scheduledArrivalAt = useMemo(
-    () => focusedArrivalInstant(focusedTrip),
-    [focusedTrip],
-  );
+  const scheduledArrivalAt = focusedArrivalInstant(focusedTrip);
 
   // Live vehicle position for the focused run (the same match the detail
   // sheet uses). A heavily delayed train can drop its arrival prediction from

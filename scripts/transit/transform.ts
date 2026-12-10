@@ -17,6 +17,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { publishedFerryClosures } from "../../src/data/ferryHolidayClosures.js";
 import type { GtfsFeed } from "../../src/types/gtfs.js";
 import type { ServiceCalendars } from "../../src/types/smartSchedule.js";
 import {
@@ -164,7 +165,10 @@ export function transformRawToGenerated(): void {
   };
   const serviceCalendars: ServiceCalendars = {
     smart: calendarOf(smartFeed),
-    ferry: calendarOf(ferryFeed, LARKSPUR_SF_ROUTE_ID),
+    ferry: {
+      ...calendarOf(ferryFeed, LARKSPUR_SF_ROUTE_ID),
+      ...publishedFerryClosures,
+    },
   };
   writeOutput(
     "serviceCalendars.generated.ts",

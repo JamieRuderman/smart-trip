@@ -39,6 +39,22 @@ function loadCachedPayload(): SchedulePayload | null {
   }
 }
 
+function applyScheduleUpdate(payload: SchedulePayload, source: "cached" | "remote"): boolean {
+  const current = getScheduleMeta().generatedAt;
+  const incoming = Date.parse(payload.generatedAt ?? "");
+  if (current && (!Number.isFinite(incoming) || incoming < current.getTime())) {
+    return false;
+  }
+  return setScheduleData(payload, source);
+}
+
+/** Restore the offline schedule before launch routing or the providers read a
+ *  focused trip. Both reconstruct the ferry leg from the active calendar. */
+export function restoreCachedSchedule(): void {
+  const cached = loadCachedPayload();
+  if (cached) applyScheduleUpdate(cached, "cached");
+}
+
 function storeCachedPayload(payload: SchedulePayload): void {
   if (typeof window === "undefined") return;
   try {
@@ -78,11 +94,9 @@ function refreshSchedulePayload(): Promise<void> {
   inFlightRefresh = fetch(scheduleUrl, { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
-      if (!data || !isSchedulePayload(data)) return;
-      // setScheduleData publishes cache + meta atomically and notifies
-      // subscribers; useSyncExternalStore picks up the new snapshot.
-      setScheduleData(data, "remote");
-      storeCachedPayload(data);
+      if (isSchedulePayload(data) && applyScheduleUpdate(data, "remote")) {
+        storeCachedPayload(data);
+      }
     })
     .catch(() => {
       // Ignore network errors and keep bundled or cached data.
@@ -94,12 +108,10 @@ function refreshSchedulePayload(): Promise<void> {
   return inFlightRefresh;
 }
 
-/** Mount once at the app root: applies the cached payload, then refreshes on
- *  launch and on every app refresh (foreground, focus, reconnect). */
+/** Mount once at the app root to refresh on launch and on app refresh
+ *  (foreground, focus, reconnect). */
 export function useScheduleSync(): void {
   useEffect(() => {
-    const cached = loadCachedPayload();
-    if (cached) setScheduleData(cached, "cached");
     void refreshSchedulePayload();
     window.addEventListener(APP_REFRESH_EVENT, refreshSchedulePayload);
     return () => {

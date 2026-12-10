@@ -5,6 +5,7 @@ import {
   type SchedulePayload,
 } from "@/data/scheduleData";
 import bundledServiceCalendars from "@/data/serviceCalendars";
+import { publishedFerryClosures } from "@/data/ferryHolidayClosures";
 import type { ScheduleType } from "@/data/trainSchedules";
 import { stationIndexMap, calculateZonesBetweenStations } from "./stationUtils";
 import {
@@ -411,18 +412,21 @@ export function ferryScheduleOn(date: Date | string): ScheduleType | null {
 }
 
 /** The first day from `from` that SMART runs `scheduleType` (any timetable
- *  when omitted), within two weeks. */
+ *  when omitted). Outside the finite set of exceptions, its weekly schedule
+ *  resumes, so even a long shutdown has a next service date. */
 function nextRunningDay(
   from: Date,
   scheduleType?: ScheduleType,
 ): { date: Date; scheduleType: ScheduleType } | null {
-  const date = new Date(from);
-  for (let i = 0; i < 15; i++) {
+  for (
+    const date = new Date(from);
+    Number.isFinite(date.getTime());
+    date.setDate(date.getDate() + 1)
+  ) {
     const running = smartScheduleOn(date);
     if (running && (!scheduleType || running === scheduleType)) {
       return { date, scheduleType: running };
     }
-    date.setDate(date.getDate() + 1);
   }
   return null;
 }
@@ -442,7 +446,7 @@ export function scheduleSwitchOffer(
   checkedOn: string,
   now: Date,
 ): ScheduleType | null {
-  const today = getTodayScheduleType(now);
+  const today = smartScheduleOn(now);
   return shown !== today && checkedOn !== localDateKey(now) ? today : null;
 }
 
@@ -456,7 +460,9 @@ export function nextServiceDate(
   from: Date,
   scheduleType: ScheduleType,
 ): string {
-  return localDateKey(nextRunningDay(from, scheduleType)?.date ?? from);
+  const next = nextRunningDay(from, scheduleType);
+  if (!next) throw new RangeError("Service date is outside the supported date range");
+  return localDateKey(next.date);
 }
 
 /**
@@ -488,16 +494,22 @@ export function ferryScheduleFor(
 export function setScheduleData(
   payload: SchedulePayload,
   source: ScheduleSource = "remote",
-): void {
+): boolean {
   try {
     const nextCache = processScheduleData(payload);
-    // Apply atomically: only after the new cache is built (so a throw above
-    // can't leave the cache and meta out of sync) do we publish.
+    // A payload without calendars predates them. Its legacy schedule overrides
+    // can't tell a no-service day from a weekend one.
+    const nextCalendars = payload.serviceCalendars
+      ? {
+          smart: payload.serviceCalendars.smart,
+          // A remote payload generated before the published dates were added
+          // can still be the newest timetable available to the app.
+          ferry: { ...payload.serviceCalendars.ferry, ...publishedFerryClosures },
+        }
+      : bundledServiceCalendars;
+    // The cache, calendars and metadata become visible together.
     scheduleCache = nextCache;
-    // A payload without calendars predates them, so it is older than this
-    // build's bundled calendars; its legacy `scheduleOverrides` can't tell a
-    // no-service day from a weekend one.
-    activeServiceCalendars = payload.serviceCalendars ?? bundledServiceCalendars;
+    activeServiceCalendars = nextCalendars;
     activeFerrySchedules = payload.ferrySchedules;
     scheduleMeta = {
       version: scheduleMeta.version + 1,
@@ -505,8 +517,10 @@ export function setScheduleData(
       generatedAt: parseGeneratedAt(payload.generatedAt),
     };
     scheduleSubscribers.forEach((listener) => listener());
+    return true;
   } catch (error) {
     console.error("[ScheduleUtils] Error processing schedule data:", error);
+    return false;
   }
 }
 

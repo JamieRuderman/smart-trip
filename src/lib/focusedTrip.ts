@@ -289,6 +289,7 @@ export type FocusedRun = Pick<
  * if the trip no longer exists in that schedule.
  */
 export function reconstructFocusedTrip(focused: FocusedRun): ProcessedTrip | null {
+  if (smartScheduleOn(focused.serviceDate) === null) return null;
   const trips = getFilteredTrips(
     focused.fromStation,
     focused.toStation,

@@ -362,6 +362,20 @@ describe("scheduleSwitchOffer", () => {
   it("still asks on Monday after a weekend the shown schedule matched", () => {
     expect(scheduleSwitchOffer("weekend", "2099-05-22", MON)).toBe("weekday");
   });
+
+  it("does not offer tomorrow's schedule as today's during a shutdown", () => {
+    try {
+      setScheduleData({
+        ...bundledSchedulePayload,
+        serviceCalendars: { smart: { "2099-05-22": "none" }, ferry: {} },
+      });
+      const friday = new Date(2099, 4, 22, 8, 0);
+      expect(getTodayScheduleType(friday)).toBe("weekend");
+      expect(scheduleSwitchOffer("weekday", "2099-05-21", friday)).toBeNull();
+    } finally {
+      setScheduleData(bundledSchedulePayload, "bundled");
+    }
+  });
 });
 
 describe("futureServiceDate", () => {

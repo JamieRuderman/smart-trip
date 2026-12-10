@@ -79,7 +79,10 @@ export function parseSharedTrip(search: string, now: Date = new Date()): SharedT
   if (Number.isNaN(isoDate.getTime()) || isoDate.toISOString().slice(0, 10) !== serviceDate) {
     return null;
   }
-  if (sharedTripDaysAhead(serviceDate, now) > MAX_DAYS_AHEAD) return null;
+  if (
+    sharedTripDaysAhead(serviceDate, now) > MAX_DAYS_AHEAD &&
+    serviceDate !== sharedTripServiceDate(now, scheduleType)
+  ) return null;
 
   return {
     from,

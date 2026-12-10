@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { bundledSchedulePayload } from "@/data/scheduleData";
 import { futureServiceDate, getFilteredTrips, getTodayScheduleType, setScheduleData } from "./scheduleUtils";
 import { reconstructFocusedTrip } from "./focusedTrip";
+import { toLocalDateKey } from "./timeUtils";
 import {
   androidSharedTripIntent,
   isSharedTripPath,
@@ -15,6 +16,10 @@ import {
 } from "./sharedTrip";
 
 describe("shared trip links", () => {
+  afterEach(() => {
+    setScheduleData(bundledSchedulePayload, "bundled");
+  });
+
   it("pins a weekend ferry recommendation to the advertised Pacific day and run", () => {
     // Friday evening in Pacific time, Saturday already in UTC.
     const now = new Date("2026-11-14T05:00:00Z");
@@ -65,27 +70,22 @@ describe("shared trip links", () => {
   });
 
   it("uses the next service date after a shutdown longer than two weeks", () => {
-    // Close all service from Saturday May 23 through Friday June 12.
     const now = new Date(2099, 4, 23, 9);
     const smart = Object.fromEntries(
       Array.from(Array(21).keys(), (day) => [
-        new Date(Date.UTC(2099, 4, 23 + day)).toISOString().slice(0, 10),
+        toLocalDateKey(new Date(2099, 4, 23 + day)),
         "none" as const,
       ]),
     );
-    try {
-      setScheduleData({ ...bundledSchedulePayload, serviceCalendars: { smart, ferry: {} } });
-      expect(getTodayScheduleType(now)).toBe("weekend");
-      expect(futureServiceDate(now, "weekend")).toBe("2099-06-13");
-      expect(futureServiceDate(now, "weekday")).toBe("2099-06-15");
-      const trip = getFilteredTrips("Windsor", "Larkspur", "weekend")[0];
-      const date = sharedTripServiceDate(now, "weekend");
-      const shared = parseSharedTrip(sharedTripUrl(trip, "weekend", date).search, now);
-      expect(shared?.run.serviceDate).toBe("2099-06-13");
-      expect(shared && matchesSharedDeparture(shared, trip)).toBe(true);
-    } finally {
-      setScheduleData(bundledSchedulePayload, "bundled");
-    }
+    setScheduleData({ ...bundledSchedulePayload, serviceCalendars: { smart, ferry: {} } });
+    expect(getTodayScheduleType(now)).toBe("weekend");
+    expect(futureServiceDate(now, "weekend")).toBe("2099-06-13");
+    expect(futureServiceDate(now, "weekday")).toBe("2099-06-15");
+    const trip = getFilteredTrips("Windsor", "Larkspur", "weekend")[0];
+    const date = sharedTripServiceDate(now, "weekend");
+    const shared = parseSharedTrip(sharedTripUrl(trip, "weekend", date).search, now);
+    expect(shared?.run.serviceDate).toBe("2099-06-13");
+    expect(shared && matchesSharedDeparture(shared, trip)).toBe(true);
   });
 
   it("recognizes the share route with or without a trailing slash", () => {

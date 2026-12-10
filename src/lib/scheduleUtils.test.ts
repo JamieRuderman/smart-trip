@@ -344,6 +344,10 @@ describe("tripServesLeg", () => {
 });
 
 describe("scheduleSwitchOffer", () => {
+  afterEach(() => {
+    setScheduleData(bundledSchedulePayload, "bundled");
+  });
+
   const SAT = new Date(2099, 4, 23, 8, 0);
   const MON = new Date(2099, 4, 25, 8, 0);
 
@@ -364,17 +368,13 @@ describe("scheduleSwitchOffer", () => {
   });
 
   it("does not offer tomorrow's schedule as today's during a shutdown", () => {
-    try {
-      setScheduleData({
-        ...bundledSchedulePayload,
-        serviceCalendars: { smart: { "2099-05-22": "none" }, ferry: {} },
-      });
-      const friday = new Date(2099, 4, 22, 8, 0);
-      expect(getTodayScheduleType(friday)).toBe("weekend");
-      expect(scheduleSwitchOffer("weekday", "2099-05-21", friday)).toBeNull();
-    } finally {
-      setScheduleData(bundledSchedulePayload, "bundled");
-    }
+    setScheduleData({
+      ...bundledSchedulePayload,
+      serviceCalendars: { smart: { "2099-05-22": "none" }, ferry: {} },
+    });
+    const friday = new Date(2099, 4, 22, 8, 0);
+    expect(getTodayScheduleType(friday)).toBe("weekend");
+    expect(scheduleSwitchOffer("weekday", "2099-05-21", friday)).toBeNull();
   });
 });
 

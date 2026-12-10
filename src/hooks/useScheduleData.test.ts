@@ -4,7 +4,11 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bundledSchedulePayload, type SchedulePayload } from "@/data/scheduleData";
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
-import { restoreCachedSchedule, useScheduleSync } from "@/hooks/useScheduleData";
+import {
+  restoreCachedSchedule,
+  SCHEDULE_STORAGE_KEY,
+  useScheduleSync,
+} from "@/hooks/useScheduleData";
 import {
   loadFocusedTrip,
   saveFocusedTrip,
@@ -29,7 +33,6 @@ vi.mock("@/hooks/useTripUpdates", () => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const STORAGE_KEY = "smart-schedule-payload";
 const BUNDLED = { ...bundledSchedulePayload, generatedAt: "2099-05-21T14:00:00Z" };
 const NOW = new Date(2099, 4, 23, 0);
 const SERVICE_DATE = "2099-05-23";
@@ -76,7 +79,7 @@ afterEach(() => {
 describe("offline schedule at app launch", () => {
   it("restores a saved ferry trip and its reminder before routing", async () => {
     localStorage.setItem(
-      STORAGE_KEY,
+      SCHEDULE_STORAGE_KEY,
       JSON.stringify(payload("2099-05-22T14:00:00Z", "weekday")),
     );
     saveFocusedTrip(FOCUSED);
@@ -100,7 +103,7 @@ describe("offline schedule at app launch", () => {
       "bundled",
     );
     localStorage.setItem(
-      STORAGE_KEY,
+      SCHEDULE_STORAGE_KEY,
       JSON.stringify(payload("2099-05-20T14:00:00Z", "weekday")),
     );
     restoreCachedSchedule();
@@ -132,7 +135,7 @@ describe("schedule refresh", () => {
     await act(async () => finish(Response.json(fresh)));
     expect(host.textContent).toBe(run.inboundFerry?.depart);
     expect(getScheduleMeta().source).toBe("remote");
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(fresh);
+    expect(JSON.parse(localStorage.getItem(SCHEDULE_STORAGE_KEY) ?? "null")).toEqual(fresh);
 
     await act(async () => root.unmount());
   });

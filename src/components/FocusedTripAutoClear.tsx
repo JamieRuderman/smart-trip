@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
   anchorLiveTime,
-  focusedArrivalInstant,
+  arrivalInstant,
   focusedTripClearInstant,
   focusedTripKey,
   type FocusedTrip,
@@ -57,7 +57,7 @@ function FocusedTripAutoClearInner({
 
   const { trip, live, lastUpdated } = useFocusedTripLive(focusedTrip, now);
 
-  const scheduledArrivalAt = focusedArrivalInstant(focusedTrip);
+  const scheduledArrivalAt = trip ? arrivalInstant(focusedTrip, trip) : null;
 
   // Live vehicle position for the focused run (the same match the detail
   // sheet uses). A heavily delayed train can drop its arrival prediction from

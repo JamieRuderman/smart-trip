@@ -7,12 +7,13 @@ import { scheduleUrl } from "@/lib/env";
 import { APP_REFRESH_EVENT } from "@/lib/refreshEvents";
 import {
   getScheduleMeta,
+  parseGeneratedAt,
   setScheduleData,
   subscribeSchedule,
   type ScheduleSource,
 } from "@/lib/scheduleUtils";
 
-const STORAGE_KEY = "smart-schedule-payload";
+export const SCHEDULE_STORAGE_KEY = "smart-schedule-payload";
 
 export type { ScheduleSource };
 
@@ -30,7 +31,7 @@ export interface ScheduleDataState {
 function loadCachedPayload(): SchedulePayload | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(SCHEDULE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     return isSchedulePayload(parsed) ? parsed : null;
@@ -41,8 +42,8 @@ function loadCachedPayload(): SchedulePayload | null {
 
 function applyScheduleUpdate(payload: SchedulePayload, source: "cached" | "remote"): boolean {
   const current = getScheduleMeta().generatedAt;
-  const incoming = Date.parse(payload.generatedAt ?? "");
-  if (current && (!Number.isFinite(incoming) || incoming < current.getTime())) {
+  const incoming = parseGeneratedAt(payload.generatedAt);
+  if (current && (!incoming || incoming < current)) {
     return false;
   }
   return setScheduleData(payload, source);
@@ -58,7 +59,7 @@ export function restoreCachedSchedule(): void {
 function storeCachedPayload(payload: SchedulePayload): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage errors (quota, privacy mode).
   }

@@ -257,7 +257,7 @@ export interface ScheduleMeta {
   generatedAt: Date | null;
 }
 
-function parseGeneratedAt(value: string | undefined): Date | null {
+export function parseGeneratedAt(value: string | undefined): Date | null {
   if (!value) return null;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
@@ -417,18 +417,15 @@ export function ferryScheduleOn(date: Date | string): ScheduleType | null {
 function nextRunningDay(
   from: Date,
   scheduleType?: ScheduleType,
-): { date: Date; scheduleType: ScheduleType } | null {
-  for (
-    const date = new Date(from);
-    Number.isFinite(date.getTime());
-    date.setDate(date.getDate() + 1)
-  ) {
+): { date: Date; scheduleType: ScheduleType } {
+  // An Invalid Date never advances, so the search would not end.
+  if (Number.isNaN(from.getTime())) throw new RangeError("Invalid date");
+  for (const date = new Date(from); ; date.setDate(date.getDate() + 1)) {
     const running = smartScheduleOn(date);
     if (running && (!scheduleType || running === scheduleType)) {
       return { date, scheduleType: running };
     }
   }
-  return null;
 }
 
 /**
@@ -436,7 +433,7 @@ function nextRunningDay(
  * trains, that of the next day they run.
  */
 export function getTodayScheduleType(now: Date = new Date()): ScheduleType {
-  return nextRunningDay(now)?.scheduleType ?? naturalScheduleType(now);
+  return nextRunningDay(now).scheduleType;
 }
 
 /** Today's schedule type when the shown one differs and the schedule wasn't already
@@ -460,9 +457,7 @@ export function nextServiceDate(
   from: Date,
   scheduleType: ScheduleType,
 ): string {
-  const next = nextRunningDay(from, scheduleType);
-  if (!next) throw new RangeError("Service date is outside the supported date range");
-  return localDateKey(next.date);
+  return localDateKey(nextRunningDay(from, scheduleType).date);
 }
 
 /**
@@ -497,9 +492,12 @@ export function setScheduleData(
 ): boolean {
   try {
     const nextCache = processScheduleData(payload);
+    // Apply atomically: only after the new cache is built (so a throw above
+    // can't leave the cache and meta out of sync) do we publish.
+    scheduleCache = nextCache;
     // A payload without calendars predates them. Its legacy schedule overrides
     // can't tell a no-service day from a weekend one.
-    const nextCalendars = payload.serviceCalendars
+    activeServiceCalendars = payload.serviceCalendars
       ? {
           smart: payload.serviceCalendars.smart,
           // A remote payload generated before the published dates were added
@@ -507,9 +505,6 @@ export function setScheduleData(
           ferry: { ...payload.serviceCalendars.ferry, ...publishedFerryClosures },
         }
       : bundledServiceCalendars;
-    // The cache, calendars and metadata become visible together.
-    scheduleCache = nextCache;
-    activeServiceCalendars = nextCalendars;
     activeFerrySchedules = payload.ferrySchedules;
     scheduleMeta = {
       version: scheduleMeta.version + 1,

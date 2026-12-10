@@ -269,7 +269,7 @@ function serviceDateInstant(
  * service date. Overnight trips (arrival clock-time before departure) roll to
  * the next calendar day.
  */
-function arrivalInstant(focused: FocusedTrip, trip: ProcessedTrip): number {
+export function arrivalInstant(focused: FocusedTrip, trip: ProcessedTrip): number {
   const depMin = hhmmToMinutes(trip.departureTime);
   const arrMin = hhmmToMinutes(trip.arrivalTime);
   const dayOffset = arrMin < depMin ? 1 : 0;

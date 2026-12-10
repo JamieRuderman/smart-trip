@@ -181,11 +181,12 @@ export async function replaceFocus(next: FocusedTrip | null): Promise<void> {
   });
 }
 
-function cancelFocusAlerts(focused: FocusedTrip | null): Promise<void[]> {
-  return Promise.all([
+async function cancelFocusAlerts(focused: FocusedTrip | null): Promise<boolean> {
+  const [reminderCanceled, getOffAlarmCanceled] = await Promise.all([
     cancelAlertChannels(focused?.reminder),
     cancelAlertChannels(focused?.getOffAlarm),
   ]);
+  return reminderCanceled && getOffAlarmCanceled;
 }
 
 /** Only an accepted remote timetable can retire a focus the app cannot
@@ -197,8 +198,8 @@ export async function reconcileFocusedTripSchedule(hasServiceCalendars: boolean)
     // Activity teardown already handles deregistration and must not hold up
     // alert cancellation or the next schedule refresh.
     void endFocusActivity(unresolved);
-    await cancelFocusAlerts(unresolved);
-    if (sameFocusIdentity(loadStoredFocusedTrip(), unresolved)) {
+    const canceled = await cancelFocusAlerts(unresolved);
+    if (canceled && sameFocusIdentity(loadStoredFocusedTrip(), unresolved)) {
       saveFocusedTrip(null);
     }
   } else {

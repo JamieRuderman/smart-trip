@@ -188,12 +188,14 @@ export async function scheduleLeaveAlarm(opts: {
   }
 }
 
-/** Cancel a previously scheduled leave alarm by id. Best-effort; logs on failure. */
-export async function cancelLeaveAlarm(id: string): Promise<void> {
+/** Cancel a previously scheduled leave alarm by id. */
+export async function cancelLeaveAlarm(id: string): Promise<boolean> {
   try {
     await LeaveAlarm.cancel({ id });
+    return true;
   } catch (error) {
     logger.warn("LeaveAlarm.cancel failed", error);
+    return false;
   }
 }
 

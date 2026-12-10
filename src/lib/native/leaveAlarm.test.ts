@@ -193,13 +193,13 @@ describe("scheduleLeaveAlarm", () => {
 
 describe("cancelLeaveAlarm", () => {
   it("cancels the alarm by id", async () => {
-    await cancelLeaveAlarm("alarm-1");
+    await expect(cancelLeaveAlarm("alarm-1")).resolves.toBe(true);
     expect(cancel).toHaveBeenCalledWith({ id: "alarm-1" });
   });
 
-  it("swallows a plugin failure", async () => {
-    cancel.mockRejectedValue(new Error("gone"));
-    await expect(cancelLeaveAlarm("alarm-1")).resolves.toBeUndefined();
+  it("reports a plugin failure", async () => {
+    cancel.mockRejectedValueOnce(new Error("unavailable"));
+    await expect(cancelLeaveAlarm("alarm-1")).resolves.toBe(false);
   });
 });
 

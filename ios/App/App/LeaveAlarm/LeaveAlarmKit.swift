@@ -139,7 +139,14 @@ enum LeaveAlarmKit {
                 try AlarmManager.shared.cancel(id: uuid)
                 completion(.success(()))
             } catch {
-                completion(.failure(error))
+                // A retry can encounter an alarm already canceled or stopped.
+                // Treat it as cleared only if AlarmKit can confirm its absence.
+                if let alarms = try? AlarmManager.shared.alarms,
+                   !alarms.contains(where: { $0.id == uuid }) {
+                    completion(.success(()))
+                } else {
+                    completion(.failure(error))
+                }
             }
             return
         }

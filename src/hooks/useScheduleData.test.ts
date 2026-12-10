@@ -31,7 +31,7 @@ import {
 vi.mock("@/App", () => ({ default: () => null }));
 vi.mock("@/lib/alertChannel", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/alertChannel")>()),
-  cancelAlertChannels: vi.fn(async () => {}),
+  cancelAlertChannels: vi.fn(async () => true),
 }));
 vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/notificationScheduler")>()),
@@ -183,7 +183,7 @@ describe("schedule refresh", () => {
 
     let finishCancellation: () => void = () => {};
     vi.mocked(cancelAlertChannels).mockImplementationOnce(() =>
-      new Promise<void>((resolve) => { finishCancellation = resolve; }),
+      new Promise<boolean>((resolve) => { finishCancellation = () => resolve(true); }),
     );
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(payload("2099-05-22T14:00:00Z", "none"))));
 
@@ -202,11 +202,28 @@ describe("schedule refresh", () => {
     await act(async () => root.unmount());
   });
 
+  it("retains alert IDs after failed cancellation and clears the trip on a later refresh", async () => {
+    const reminder = { ...FOCUSED.reminder!, alarmId: "leave" };
+    const getOffAlarm = { ...reminder, notificationId: 2, alarmId: "get-off" };
+    const focus = { ...FOCUSED, reminder, getOffAlarm };
+    saveFocusedTrip(focus);
+    vi.mocked(cancelAlertChannels).mockResolvedValueOnce(false);
+
+    await reconcileFocusedTripSchedule(true);
+    expect(JSON.parse(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)!)).toEqual(focus);
+
+    await reconcileFocusedTripSchedule(true);
+    expect(vi.mocked(cancelAlertChannels).mock.calls).toEqual([
+      [reminder], [getOffAlarm], [reminder], [getOffAlarm],
+    ]);
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).toBeNull();
+  });
+
   it("keeps a replacement focus chosen while the canceled trip's alerts are being cleared", async () => {
     saveFocusedTrip(FOCUSED);
     let finishCancellation: () => void = () => {};
     vi.mocked(cancelAlertChannels).mockImplementationOnce(() =>
-      new Promise<void>((resolve) => { finishCancellation = resolve; }),
+      new Promise<boolean>((resolve) => { finishCancellation = () => resolve(true); }),
     );
 
     const clearing = reconcileFocusedTripSchedule(true);

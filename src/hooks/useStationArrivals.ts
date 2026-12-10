@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import stations from "@/data/stations";
 import {
   getFilteredTrips,
-  getTodayScheduleType,
+  smartScheduleOn,
   type ProcessedTrip,
 } from "@/lib/scheduleUtils";
 import { useTripRealtimeStatusMap } from "@/hooks/useTripUpdates";
@@ -53,13 +53,13 @@ export function useStationArrivals(
   fromStation: Place | null,
   toStation: Place | null,
 ): Arrival[] {
-  const scheduleType = getTodayScheduleType(currentTime);
+  const scheduleType = smartScheduleOn(currentTime);
   const southboundTrips = useMemo(
-    () => getFilteredTrips(WINDSOR, LARKSPUR, scheduleType),
+    () => (scheduleType ? getFilteredTrips(WINDSOR, LARKSPUR, scheduleType) : []),
     [scheduleType],
   );
   const northboundTrips = useMemo(
-    () => getFilteredTrips(LARKSPUR, WINDSOR, scheduleType),
+    () => (scheduleType ? getFilteredTrips(LARKSPUR, WINDSOR, scheduleType) : []),
     [scheduleType],
   );
   const sbStatus = useTripRealtimeStatusMap(WINDSOR, LARKSPUR, southboundTrips);

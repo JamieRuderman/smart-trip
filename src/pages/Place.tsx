@@ -12,8 +12,9 @@ import { isFocusedTrainToday } from "@/lib/focusedTrip";
 import { SAN_FRANCISCO, validPlace, type Place } from "@/lib/places";
 import { isTrainDelayed } from "@/lib/realtimeConstants";
 import {
-  getTodayScheduleType,
+  ferryScheduleOn,
   inboundFerryTrain,
+  smartScheduleOn,
   upcomingFerries,
 } from "@/lib/scheduleUtils";
 import { stationHslChannels, stationZoneMap } from "@/lib/stationUtils";
@@ -386,7 +387,8 @@ function FerryDepartures() {
   const etaLabel = useEtaLabel();
   const nowMinutes = minutesOfDay(currentTime);
   const ferries = upcomingFerries(currentTime, true);
-  const scheduleType = getTodayScheduleType(currentTime);
+  const scheduleType = smartScheduleOn(currentTime);
+  const ferrySchedule = ferryScheduleOn(currentTime);
 
   return (
     <>
@@ -397,7 +399,9 @@ function FerryDepartures() {
       ) : (
         <div role="list" className="space-y-2">
           {ferries.map((ferry) => {
-            const train = inboundFerryTrain(ferry, scheduleType);
+            const train = scheduleType
+              ? inboundFerryTrain(ferry, scheduleType, ferrySchedule)
+              : null;
             const isFocused =
               train != null && isFocusedTrainToday(focusedTrip, train.trip, false, currentTime);
             return (

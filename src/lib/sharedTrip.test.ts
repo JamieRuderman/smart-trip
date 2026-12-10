@@ -20,7 +20,7 @@ describe("shared trip links", () => {
     const date = sharedTripServiceDate(now, "weekend");
     expect(date).toBe("2026-11-14");
 
-    const trip = getFilteredTrips("Larkspur", "San Rafael", "weekend", true)[0];
+    const trip = getFilteredTrips("Larkspur", "San Rafael", "weekend", true, "weekend")[0];
     const url = sharedTripUrl(trip, "weekend", date);
     const shared = parseSharedTrip(url.search, now)!;
     expect(shared.from).toBe("San Francisco");

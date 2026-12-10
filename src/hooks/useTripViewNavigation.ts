@@ -4,6 +4,7 @@ import { useStationSelection, type PreviewTrip } from "@/contexts/stationSelecti
 import { isFocusedTrainToday } from "@/lib/focusedTrip";
 import {
   findFullCorridorTrip,
+  ferryScheduleFor,
   getTodayScheduleType,
   tripServesLeg,
   type ProcessedTrip,
@@ -93,7 +94,14 @@ export function useOpenTrainPage(): (trip: ProcessedTrip) => void {
         toPlace &&
         fromStation &&
         toStation &&
-        tripServesLeg(trip.trip, fromStation, toStation, scheduleType, viaFerry) &&
+        tripServesLeg(
+          trip.trip,
+          fromStation,
+          toStation,
+          scheduleType,
+          viaFerry,
+          ferryScheduleFor(now, scheduleType),
+        ) &&
         (southbound
           ? stationIndexMap[trip.fromStation] <= stationIndexMap[fromStation]
           : stationIndexMap[trip.fromStation] >= stationIndexMap[fromStation])

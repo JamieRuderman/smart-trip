@@ -74,10 +74,10 @@ function usePreviewRun(currentTime: Date): FocusedTrip | null {
       ...(isFerryLeg(from, to) ? { viaFerry: true as const } : {}),
       scheduleType,
     };
-    if (!reconstructFocusedTrip({ ...run, serviceDate: "" })) return null;
     // Today's schedule is today's runs, departed ones included, as in its list.
     const serviceDate =
       futureServiceDate(currentTime, scheduleType) ?? toLocalDateKey(currentTime);
+    if (!reconstructFocusedTrip({ ...run, serviceDate })) return null;
     return { source: "user", ...run, serviceDate, reminder: null };
   }, [previewTrip, currentTime]);
 }

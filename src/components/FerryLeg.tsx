@@ -25,7 +25,8 @@ interface FerryLegProps {
   /** Live-aware train time at Larkspur: its departure for an inbound ferry,
    *  its arrival for an outbound one. */
   trainTime: string;
-  scheduleType: ScheduleType;
+  /** The ferry timetable running that day. */
+  ferrySchedule: ScheduleType | null;
   timeFormat: "12h" | "24h";
 }
 
@@ -39,7 +40,7 @@ export function FerryLeg({
   ferry,
   inbound = false,
   trainTime,
-  scheduleType,
+  ferrySchedule,
   timeFormat,
 }: FerryLegProps) {
   const { t } = useTranslation();
@@ -50,7 +51,7 @@ export function FerryLeg({
     ? calculateTimeDifference(ferry.arrive, trainTime)
     : calculateTimeDifference(trainTime, ferry.depart);
   const rideMinutes = calculateTimeDifference(ferry.depart, ferry.arrive);
-  const alternative = adjacentFerry(ferry, inbound, scheduleType);
+  const alternative = adjacentFerry(ferry, inbound, ferrySchedule);
 
   const sfStop = (
     <TerminalName

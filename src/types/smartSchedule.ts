@@ -59,6 +59,18 @@ export interface TrainSchedule {
   northbound: TrainTrip[];
 }
 
+/** The timetable an agency runs on a date, or "none" when it doesn't run. */
+export type DayService = "weekday" | "weekend" | "none";
+
+/** "YYYY-MM-DD" → that day's service, for dates that differ from the natural
+ *  day of the week. */
+export type ServiceCalendar = Record<string, DayService>;
+
+export interface ServiceCalendars {
+  smart: ServiceCalendar;
+  ferry: ServiceCalendar;
+}
+
 // Service alerts
 export type AlertSeverity = "info" | "warning" | "critical";
 

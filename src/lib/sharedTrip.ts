@@ -1,7 +1,7 @@
 import type { ScheduleType } from "@/data/trainSchedules";
 import type { FocusedRun } from "@/lib/focusedTrip";
 import { isFerryLeg, legPlaces, placeStation, validPlace, type Place } from "@/lib/places";
-import { getTodayScheduleType, nextServiceDate, type ProcessedTrip } from "@/lib/scheduleUtils";
+import { nextServiceDate, smartScheduleOn, type ProcessedTrip } from "@/lib/scheduleUtils";
 import {
   AGENCY_TIME_ZONE,
   agencyDateKey,
@@ -100,7 +100,7 @@ export function parseSharedTrip(search: string, now: Date = new Date()): SharedT
 export function matchesSharedDeparture(shared: SharedTrip, trip: ProcessedTrip): boolean {
   const ferry = trip.inboundFerry ?? trip.outboundFerry;
   return (
-    getTodayScheduleType(parseServiceDate(shared.run.serviceDate)) === shared.run.scheduleType &&
+    smartScheduleOn(shared.run.serviceDate) === shared.run.scheduleType &&
     cleanTimeString(trip.departureTime) === shared.departure &&
     (ferry ? cleanTimeString(ferry.depart) : null) === shared.ferryDeparture
   );

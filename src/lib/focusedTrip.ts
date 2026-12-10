@@ -1,8 +1,10 @@
 import type { Station } from "@/types/smartSchedule";
 import { Capacitor } from "@capacitor/core";
 import {
+  ferryScheduleOn,
   getFilteredTrips,
-  getTodayScheduleType,
+  naturalScheduleType,
+  smartScheduleOn,
   type ProcessedTrip,
 } from "@/lib/scheduleUtils";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
@@ -175,7 +177,7 @@ export function isFocusedTrainToday(
     focused != null &&
     focused.tripNumber === tripNumber &&
     isSouthbound(focused.fromStation, focused.toStation) === isSouthboundLeg &&
-    focused.scheduleType === getTodayScheduleType(now) &&
+    focused.scheduleType === smartScheduleOn(now) &&
     isFocusedTripToday(focused, now)
   );
 }
@@ -292,6 +294,7 @@ export function reconstructFocusedTrip(focused: FocusedRun): ProcessedTrip | nul
     focused.toStation,
     focused.scheduleType,
     focused.viaFerry === true,
+    ferryScheduleOn(focused.serviceDate),
   );
   return trips.find((t) => t.trip === focused.tripNumber) ?? null;
 }
@@ -383,7 +386,13 @@ export function replacementRun(
     departureAt,
   });
   let best: { tripNumber: number; gap: number; at: number } | null = null;
-  for (const trip of getFilteredTrips(from, to, run.scheduleType, viaFerry)) {
+  for (const trip of getFilteredTrips(
+    from,
+    to,
+    run.scheduleType,
+    viaFerry,
+    ferryScheduleOn(run.serviceDate),
+  )) {
     const live = liveStatus(trip);
     if (live?.isCanceled || isLegSkipped(live, from, to)) {
       continue;
@@ -578,9 +587,7 @@ export function migrateLegacyReminders(): FocusedTrip | null {
   future.sort((a, b) => (b.departureAt as number) - (a.departureAt as number));
   const r = future[0];
   const departureAt = r.departureAt as number;
-  const day = new Date(departureAt).getDay();
-  const scheduleType: "weekday" | "weekend" =
-    day === 0 || day === 6 ? "weekend" : "weekday";
+  const scheduleType = naturalScheduleType(new Date(departureAt));
   const tripNumber = r.tripNumber as number;
   const serviceDate = toServiceDate(departureAt);
 

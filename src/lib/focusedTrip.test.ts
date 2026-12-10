@@ -210,7 +210,7 @@ describe("focusedArrivalInstant / focusedDepartureInstant", () => {
 describe("trips that start or end with the SF ferry", () => {
   beforeEach(() => localStorage.clear());
 
-  const FROM_SF = getFilteredTrips(TO, FROM, "weekday", true)[0];
+  const FROM_SF = getFilteredTrips(TO, FROM, "weekday", true, "weekday")[0];
   const focusFromSf = makeFocused({
     tripNumber: FROM_SF.trip,
     fromStation: TO,
@@ -673,7 +673,7 @@ describe("replacementRun", () => {
 
 describe("correcting the boarding station of a trip to SF", () => {
   const toSf = {
-    tripNumber: getFilteredTrips("Petaluma Downtown", "Larkspur", "weekday", true)[0].trip,
+    tripNumber: getFilteredTrips("Petaluma Downtown", "Larkspur", "weekday", true, "weekday")[0].trip,
     fromStation: "Petaluma Downtown" as Station,
     toStation: "Larkspur" as Station,
     viaFerry: true as const,
@@ -694,7 +694,7 @@ describe("correcting the boarding station of a trip to SF", () => {
       target: new Date(2099, 0, 5, 12, 0).getTime(),
     });
     expect(next?.run.viaFerry).toBe(true);
-    const ferryTrains = getFilteredTrips("Petaluma North", "Larkspur", "weekday", true);
+    const ferryTrains = getFilteredTrips("Petaluma North", "Larkspur", "weekday", true, "weekday");
     expect(ferryTrains.some((t) => t.trip === next?.run.tripNumber)).toBe(true);
   });
 });

@@ -74,7 +74,7 @@ function RouteScheduleCard({
   lang,
 }: RouteScheduleCardProps) {
   const t = translator(lang);
-  const trips = getFilteredTrips(fromStation, toStation, type, viaFerry).map((trip) => {
+  const trips = getFilteredTrips(fromStation, toStation, type, viaFerry, type).map((trip) => {
     const { start, end } = tripEnds(trip);
     const ferry = trip.inboundFerry ?? trip.outboundFerry;
     return {

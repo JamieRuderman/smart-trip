@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "smart": {
-    "fetchedAt": "2026-12-08T23:50:49.970Z",
+    "fetchedAt": "2026-12-10T03:47:55.248Z",
     "sourceUrl": "https://api.511.org/transit/datafeeds?operator_id=SA",
     "bytes": 51746
   },
   "ferry": {
-    "fetchedAt": "2026-12-08T23:50:49.970Z",
+    "fetchedAt": "2026-12-10T03:47:55.248Z",
     "sourceUrl": "https://api.511.org/transit/datafeeds?operator_id=GF",
     "bytes": 39260
   }

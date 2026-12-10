@@ -18,10 +18,10 @@ export const serviceCalendars: ServiceCalendars = {
     "2027-01-01": "none"
   },
   "ferry": {
-    "2026-11-26": "none",
-    "2026-11-27": "weekend",
     "2026-12-25": "none",
-    "2027-01-01": "none"
+    "2027-01-01": "none",
+    "2026-11-26": "none",
+    "2026-11-27": "weekend"
   }
 };
 

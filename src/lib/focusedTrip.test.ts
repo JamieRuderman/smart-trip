@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { bundledSchedulePayload } from "@/data/scheduleData";
 
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => false } }));
 
@@ -20,7 +21,7 @@ import {
   FOCUSED_TRIP_STORAGE_KEY,
   type FocusedTrip,
 } from "./focusedTrip";
-import { getFilteredTrips, getTodayScheduleType } from "@/lib/scheduleUtils";
+import { getFilteredTrips, getTodayScheduleType, setScheduleData } from "@/lib/scheduleUtils";
 import { toLocalDateKey } from "@/lib/timeUtils";
 import stations from "@/data/stations";
 import type { Station } from "@/types/smartSchedule";
@@ -62,9 +63,10 @@ describe("focusedTrip storage", () => {
     expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).toBeNull();
   });
 
-  it("clears a record whose trip is not in the schedule", () => {
+  it("leaves an unresolved trip in storage for schedule reconciliation", () => {
     saveFocusedTrip(makeFocused({ tripNumber: 999999 }));
     expect(loadFocusedTrip()).toBeNull();
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).not.toBeNull();
   });
 
   it("rejects malformed JSON", () => {
@@ -472,6 +474,32 @@ const LEGACY_KEY = "smart-train-departure-reminders";
 
 describe("migrateLegacyReminders", () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => setScheduleData(bundledSchedulePayload, "bundled"));
+
+  it("uses weekend service when migrating a reminder on a holiday Monday", () => {
+    const serviceDate = "2099-05-25";
+    setScheduleData({
+      ...bundledSchedulePayload,
+      serviceCalendars: { smart: { [serviceDate]: "weekend" }, ferry: {} },
+    }, "bundled");
+    const [trip] = getFilteredTrips(FROM, TO, "weekend");
+    const [hours, minutes] = trip.departureTime.split(":").map(Number);
+    const departureAt = new Date(2099, 4, 25, hours, minutes).getTime();
+    localStorage.setItem(LEGACY_KEY, JSON.stringify([{
+      id: 19,
+      tripNumber: trip.trip,
+      fromStation: FROM,
+      toStation: TO,
+      departureAt,
+      reminderAt: departureAt - 10 * 60_000,
+      leadMinutes: 10,
+      title: "Leave",
+      body: "Board",
+    }]));
+
+    expect(migrateLegacyReminders()?.scheduleType).toBe("weekend");
+    expect(loadFocusedTrip()?.reminder?.notificationId).toBe(19);
+  });
 
   it("promotes the most-recent future reminder with serviceDate + notificationId", () => {
     const future = Date.now() + 40 * 60_000;

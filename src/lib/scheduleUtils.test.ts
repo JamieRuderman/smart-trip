@@ -387,6 +387,12 @@ describe("futureServiceDate", () => {
     expect(futureServiceDate(SAT, "weekend")).toBeNull();
   });
 
+  it("stops if searching from a valid date would exceed the Date range", () => {
+    const lastDate = new Date(8.64e15);
+    const otherType = [0, 6].includes(lastDate.getDay()) ? "weekday" : "weekend";
+    expect(() => futureServiceDate(lastDate, otherType)).toThrow(RangeError);
+  });
+
   it("is the next day the other schedule runs", () => {
     expect(futureServiceDate(WED, "weekend")).toBe("2099-05-23");
     expect(futureServiceDate(SAT, "weekday")).toBe("2099-05-25");

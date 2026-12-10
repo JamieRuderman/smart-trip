@@ -88,7 +88,9 @@ function getRefreshing(): boolean {
   return refreshing;
 }
 
-function refreshSchedulePayload(): Promise<void> {
+type ScheduleApplied = (hasServiceCalendars: boolean) => Promise<void>;
+
+function refreshSchedulePayload(onApplied?: ScheduleApplied): Promise<void> {
   if (inFlightRefresh) return inFlightRefresh;
 
   setRefreshing(true);
@@ -97,6 +99,7 @@ function refreshSchedulePayload(): Promise<void> {
     .then((data) => {
       if (isSchedulePayload(data) && applyScheduleUpdate(data, "remote")) {
         storeCachedPayload(data);
+        return onApplied?.(data.serviceCalendars !== undefined);
       }
     })
     .catch(() => {
@@ -111,14 +114,15 @@ function refreshSchedulePayload(): Promise<void> {
 
 /** Mount once at the app root to refresh on launch and on app refresh
  *  (foreground, focus, reconnect). */
-export function useScheduleSync(): void {
+export function useScheduleSync(onApplied?: ScheduleApplied): void {
   useEffect(() => {
-    void refreshSchedulePayload();
-    window.addEventListener(APP_REFRESH_EVENT, refreshSchedulePayload);
+    const refresh = () => void refreshSchedulePayload(onApplied);
+    refresh();
+    window.addEventListener(APP_REFRESH_EVENT, refresh);
     return () => {
-      window.removeEventListener(APP_REFRESH_EVENT, refreshSchedulePayload);
+      window.removeEventListener(APP_REFRESH_EVENT, refresh);
     };
-  }, []);
+  }, [onApplied]);
 }
 
 export function useScheduleData(): ScheduleDataState {

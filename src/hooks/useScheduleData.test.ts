@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bundledSchedulePayload, type SchedulePayload } from "@/data/scheduleData";
+import { useFocusedTrip } from "@/hooks/useFocusedTrip";
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import {
   restoreCachedSchedule,
@@ -10,10 +11,16 @@ import {
   useScheduleSync,
 } from "@/hooks/useScheduleData";
 import {
+  FOCUSED_TRIP_STORAGE_KEY,
   loadFocusedTrip,
   saveFocusedTrip,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
+import { cancelAlertChannels } from "@/lib/alertChannel";
+import { reconcileFocusedTripSchedule } from "@/lib/liveActivityController";
+import { armWebTimer } from "@/lib/notificationScheduler";
+import { APP_REFRESH_EVENT } from "@/lib/refreshEvents";
+import { openTripViewOnLaunch } from "@/lib/tripView";
 import {
   getFilteredTrips,
   getScheduleMeta,
@@ -22,6 +29,14 @@ import {
 } from "@/lib/scheduleUtils";
 
 vi.mock("@/App", () => ({ default: () => null }));
+vi.mock("@/lib/alertChannel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/alertChannel")>()),
+  cancelAlertChannels: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/notificationScheduler", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/notificationScheduler")>()),
+  armWebTimer: vi.fn(),
+}));
 vi.mock("@/hooks/useTripUpdates", () => ({
   findRealtimeStatus: () => null,
   useTripRealtimeStatusMap: () => ({
@@ -64,6 +79,7 @@ function payload(generatedAt: string, ferry: "none" | "weekday"): SchedulePayloa
 
 beforeEach(() => {
   localStorage.clear();
+  vi.clearAllMocks();
   window.history.replaceState(null, "", "/");
   setScheduleData(payload(BUNDLED.generatedAt, "none"), "bundled");
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -114,6 +130,95 @@ describe("offline schedule at app launch", () => {
 });
 
 describe("schedule refresh", () => {
+  it("keeps the focus offline and restores it and its timer when a later fetch recovers the ferry", async () => {
+    localStorage.setItem(
+      SCHEDULE_STORAGE_KEY,
+      JSON.stringify(payload("2099-05-20T14:00:00Z", "weekday")),
+    );
+    saveFocusedTrip(FOCUSED);
+    restoreCachedSchedule();
+    openTripViewOnLaunch();
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).not.toBeNull();
+    const fetchSchedule = vi.fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json({
+        ...payload("2099-05-22T14:00:00Z", "weekday"),
+        serviceCalendars: undefined,
+      }))
+      .mockResolvedValueOnce(Response.json(payload("2099-05-22T14:00:00Z", "weekday")));
+    vi.stubGlobal("fetch", fetchSchedule);
+
+    function Trip() {
+      useScheduleSync(reconcileFocusedTripSchedule);
+      const { focusedTrip } = useFocusedTrip();
+      return focusedTrip?.reminder?.title ?? "No visible trip";
+    }
+    const host = document.createElement("div");
+    const root = createRoot(host);
+
+    await act(async () => root.render(createElement(Trip)));
+    expect(host.textContent).toBe("No visible trip");
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).not.toBeNull();
+
+    const refresh = () => window.dispatchEvent(new Event(APP_REFRESH_EVENT));
+    await act(async () => { refresh(); });
+    expect(getScheduleMeta().source).toBe("remote");
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).not.toBeNull();
+    expect(cancelAlertChannels).not.toHaveBeenCalled();
+
+    await act(async () => { refresh(); });
+    expect(host.textContent).toBe(FOCUSED.reminder?.title);
+    expect(loadFocusedTrip()).toEqual(FOCUSED);
+    expect(armWebTimer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: FOCUSED.reminder?.notificationId, at: FOCUSED.reminder?.reminderAt }),
+      expect.any(Function),
+    );
+    await act(async () => root.unmount());
+  });
+
+  it("cancels both saved alerts before deleting a trip that the remote timetable removes", async () => {
+    const reminder = { ...FOCUSED.reminder!, alarmId: "leave" };
+    const getOffAlarm = { ...reminder, notificationId: 2, alarmId: "get-off" };
+    saveFocusedTrip({ ...FOCUSED, reminder, getOffAlarm });
+
+    let finishCancellation: () => void = () => {};
+    vi.mocked(cancelAlertChannels).mockImplementationOnce(() =>
+      new Promise<void>((resolve) => { finishCancellation = resolve; }),
+    );
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(payload("2099-05-22T14:00:00Z", "none"))));
+
+    function App() {
+      useScheduleSync(reconcileFocusedTripSchedule);
+      return null;
+    }
+    const root = createRoot(document.createElement("div"));
+    await act(async () => root.render(createElement(App)));
+    expect(cancelAlertChannels).toHaveBeenCalledWith(reminder);
+    expect(cancelAlertChannels).toHaveBeenCalledWith(getOffAlarm);
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).not.toBeNull();
+
+    await act(async () => finishCancellation());
+    expect(localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY)).toBeNull();
+    await act(async () => root.unmount());
+  });
+
+  it("keeps a replacement focus chosen while the canceled trip's alerts are being cleared", async () => {
+    saveFocusedTrip(FOCUSED);
+    let finishCancellation: () => void = () => {};
+    vi.mocked(cancelAlertChannels).mockImplementationOnce(() =>
+      new Promise<void>((resolve) => { finishCancellation = resolve; }),
+    );
+
+    const clearing = reconcileFocusedTripSchedule(true);
+    const [railTrip] = getFilteredTrips("Larkspur", "Windsor", "weekend");
+    const replacement = { ...FOCUSED, tripNumber: railTrip.trip, viaFerry: undefined, reminder: null };
+    saveFocusedTrip(replacement);
+    finishCancellation();
+    await clearing;
+
+    expect(loadFocusedTrip()).toEqual(replacement);
+  });
+
   it("rebuilds the connection when a refreshed calendar adds weekday ferries", async () => {
     const fresh = payload("2099-05-22T14:00:00Z", "weekday");
     let finish: (response: Response) => void = () => {};

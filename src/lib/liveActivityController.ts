@@ -14,7 +14,9 @@ import {
   focusedDepartureInstant,
   focusedPlaces,
   loadFocusedTrip,
+  loadStoredFocusedTrip,
   reconstructFocusedTrip,
+  restoreFocusedTripWebTimers,
   sameFocusIdentity,
   saveFocusedTrip,
   type FocusedTrip,
@@ -163,12 +165,11 @@ function serializeStart(task: () => Promise<void>): Promise<void> {
  * already committed one.
  */
 export async function replaceFocus(next: FocusedTrip | null): Promise<void> {
-  const prev = loadFocusedTrip();
+  const prev = loadFocusedTrip() ?? loadStoredFocusedTrip();
   saveFocusedTrip(next);
   notifyChange();
   await Promise.all([
-    cancelAlertChannels(prev?.reminder),
-    cancelAlertChannels(prev?.getOffAlarm),
+    cancelFocusAlerts(prev),
     endFocusActivity(prev),
   ]);
   await serializeStart(async () => {
@@ -178,6 +179,33 @@ export async function replaceFocus(next: FocusedTrip | null): Promise<void> {
     }
     await startActivityForFocus(latest);
   });
+}
+
+function cancelFocusAlerts(focused: FocusedTrip | null): Promise<void[]> {
+  return Promise.all([
+    cancelAlertChannels(focused?.reminder),
+    cancelAlertChannels(focused?.getOffAlarm),
+  ]);
+}
+
+/** Only an accepted remote timetable can retire a focus the app cannot
+ *  reconstruct. Until then the local record retains the native alert IDs. */
+export async function reconcileFocusedTripSchedule(hasServiceCalendars: boolean): Promise<void> {
+  const focus = loadFocusedTrip();
+  const unresolved = !focus && hasServiceCalendars ? loadStoredFocusedTrip() : null;
+  if (unresolved) {
+    // Activity teardown already handles deregistration and must not hold up
+    // alert cancellation or the next schedule refresh.
+    void endFocusActivity(unresolved);
+    await cancelFocusAlerts(unresolved);
+    if (sameFocusIdentity(loadStoredFocusedTrip(), unresolved)) {
+      saveFocusedTrip(null);
+    }
+  } else {
+    restoreFocusedTripWebTimers(focus);
+  }
+  notifyChange();
+  void reconcileTripActivities();
 }
 
 /**
@@ -742,7 +770,7 @@ async function reconcileActivities(): Promise<void> {
     }
   }
   if (focused) focused = noteStartedFromRecords(focused, records);
-  const keep = focused?.liveActivityId;
+  const keep = focused?.liveActivityId ?? loadStoredFocusedTrip()?.liveActivityId;
   await Promise.all(records.filter((r) => r.id !== keep).map((r) => endActivity(r.id)));
   if (!focused) return;
   focused = await noteActivityDismissed(focused, records);

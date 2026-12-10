@@ -16,7 +16,7 @@ import { useAppForegroundRefresh } from "@/hooks/useAppForegroundRefresh";
 import { useScheduleSync } from "@/hooks/useScheduleData";
 import { emitAppRefreshEvent } from "@/lib/refreshEvents";
 import { bootFocusedTrip, FOCUSED_TRIP_CHANGED_EVENT } from "@/lib/focusedTrip";
-import { reconcileTripActivities } from "@/lib/liveActivityController";
+import { reconcileFocusedTripSchedule, reconcileTripActivities } from "@/lib/liveActivityController";
 import { LiveActivitySync } from "@/components/LiveActivitySync";
 import { FocusedTripAutoClear } from "@/components/FocusedTripAutoClear";
 import { ReviewPromptSync } from "@/components/ReviewPromptSync";
@@ -160,7 +160,7 @@ const RoutedApp = () => {
 };
 
 const App = () => {
-  useScheduleSync();
+  useScheduleSync(reconcileFocusedTripSchedule);
   useAppForegroundRefresh(async () => {
     emitAppRefreshEvent();
     // Re-read the focused trip so a reminder that fired while we were away

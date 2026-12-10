@@ -418,14 +418,17 @@ function nextRunningDay(
   from: Date,
   scheduleType?: ScheduleType,
 ): { date: Date; scheduleType: ScheduleType } {
-  // An Invalid Date never advances, so the search would not end.
-  if (Number.isNaN(from.getTime())) throw new RangeError("Invalid date");
-  for (const date = new Date(from); ; date.setDate(date.getDate() + 1)) {
+  for (
+    const date = new Date(from);
+    Number.isFinite(date.getTime());
+    date.setDate(date.getDate() + 1)
+  ) {
     const running = smartScheduleOn(date);
     if (running && (!scheduleType || running === scheduleType)) {
       return { date, scheduleType: running };
     }
   }
+  throw new RangeError("Service date is outside the supported date range");
 }
 
 /**

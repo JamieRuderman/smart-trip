@@ -19,6 +19,7 @@ import {
   FOCUSED_TRIP_CHANGED_EVENT,
   focusedPlaces,
   loadFocusedTrip,
+  loadStoredFocusedTrip,
 } from "@/lib/focusedTrip";
 import {
   StationSelectionContext,
@@ -328,10 +329,9 @@ export function StationSelectionProvider({ children }: { children: ReactNode }) 
     if (!focusedTrip) return;
     const tick = window.setInterval(() => {
       if (loadFocusedTrip() === null) {
-        // The storage layer auto-cleared the trip (arrival passed / timetable
-        // changed) but can't reach the plugin — end its Live Activity here so
-        // the lock-screen countdown doesn't linger past arrival.
-        if (focusedTrip.liveActivityId) {
+        // An unresolved trip can recover after a refresh. End the activity
+        // here only if storage actually evicted the trip after arrival.
+        if (focusedTrip.liveActivityId && !loadStoredFocusedTrip()) {
           void endTripActivity(focusedTrip.liveActivityId);
         }
         window.dispatchEvent(new Event(FOCUSED_TRIP_CHANGED_EVENT));

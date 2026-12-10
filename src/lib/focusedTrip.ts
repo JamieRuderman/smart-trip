@@ -269,7 +269,7 @@ function serviceDateInstant(
  * service date. Overnight trips (arrival clock-time before departure) roll to
  * the next calendar day.
  */
-function arrivalInstant(focused: FocusedTrip, trip: ProcessedTrip): number {
+export function arrivalInstant(focused: FocusedTrip, trip: ProcessedTrip): number {
   const depMin = hhmmToMinutes(trip.departureTime);
   const arrMin = hhmmToMinutes(trip.arrivalTime);
   const dayOffset = arrMin < depMin ? 1 : 0;
@@ -289,6 +289,7 @@ export type FocusedRun = Pick<
  * if the trip no longer exists in that schedule.
  */
 export function reconstructFocusedTrip(focused: FocusedRun): ProcessedTrip | null {
+  if (smartScheduleOn(focused.serviceDate) !== focused.scheduleType) return null;
   const trips = getFilteredTrips(
     focused.fromStation,
     focused.toStation,
@@ -324,7 +325,15 @@ export function focusedBoardingInstant(
   liveDepartureTime?: string | null,
 ): number | null {
   const trip = reconstructFocusedTrip(focused);
-  if (!trip) return null;
+  return trip && boardingInstant(focused, trip, liveDepartureTime);
+}
+
+/** {@link focusedBoardingInstant} for a run already reconstructed as `trip`. */
+export function boardingInstant(
+  focused: FocusedRun,
+  trip: ProcessedTrip,
+  liveDepartureTime?: string | null,
+): number {
   if (trip.inboundFerry) {
     return serviceDateInstant(focused.serviceDate, hhmmToMinutes(trip.inboundFerry.depart));
   }
@@ -483,13 +492,8 @@ export function focusedTripClearInstant({
   return null;
 }
 
-/**
- * Read the focused trip, clearing it once its scheduled arrival has passed by
- * more than the storage backstop (the prompt, delay-aware clear is done live by
- * FocusedTripAutoClear), or when the trip can no longer be found in the schedule
- * (timetable changed under a stale focus).
- */
-export function loadFocusedTrip(): FocusedTrip | null {
+/** Read the persisted focus and its alert IDs before validating the timetable. */
+export function loadStoredFocusedTrip(): FocusedTrip | null {
   if (typeof localStorage === "undefined") return null;
   try {
     const raw = localStorage.getItem(FOCUSED_TRIP_STORAGE_KEY);
@@ -499,42 +503,36 @@ export function loadFocusedTrip(): FocusedTrip | null {
       localStorage.removeItem(FOCUSED_TRIP_STORAGE_KEY);
       return null;
     }
-    const trip = reconstructFocusedTrip(parsed);
-    if (!trip) {
-      localStorage.removeItem(FOCUSED_TRIP_STORAGE_KEY);
-      return null;
-    }
-    if (
-      arrivalInstant(parsed, trip) +
-        FOCUS_ARRIVAL_EVICT_GRACE_MIN * 60_000 <=
-      Date.now()
-    ) {
-      localStorage.removeItem(FOCUSED_TRIP_STORAGE_KEY);
-      return null;
-    }
-    // The reminder has already fired — stamp `firedAt` (once) so the card can
-    // swap the "edit reminder" pill for a "time to go" indicator, rather than
-    // dropping the sub-object and reverting to a bare "Add reminder" that hides
-    // that the alarm went off. On native the OS delivered the alert at fire time
-    // but there's no JS callback (bootFocusedTrip skips the timer re-arm on
-    // native); on web a closed-tab miss has no way to deliver late anyway.
-    // Either way, "reminderAt is in the past" means it fired.
-    if (
-      parsed.reminder &&
-      parsed.reminder.firedAt == null &&
-      parsed.reminder.reminderAt <= Date.now()
-    ) {
-      const fired: FocusedTrip = {
-        ...parsed,
-        reminder: { ...parsed.reminder, firedAt: Date.now() },
-      };
-      saveFocusedTrip(fired);
-      return fired;
-    }
     return parsed;
   } catch {
     return null;
   }
+}
+
+/** A focus unresolved by the active timetable stays in storage until a
+ *  successful remote refresh can recover it or confirm its cancellation. */
+export function loadFocusedTrip(): FocusedTrip | null {
+  const parsed = loadStoredFocusedTrip();
+  if (!parsed) return null;
+  const trip = reconstructFocusedTrip(parsed);
+  if (!trip) return null;
+  if (
+    arrivalInstant(parsed, trip) + FOCUS_ARRIVAL_EVICT_GRACE_MIN * 60_000 <= Date.now()
+  ) {
+    saveFocusedTrip(null);
+    return null;
+  }
+  // The OS delivers native alerts without a JS callback. A web tab can also
+  // miss its timer while closed. Stamp the fired time so the card catches up.
+  if (parsed.reminder && parsed.reminder.firedAt == null && parsed.reminder.reminderAt <= Date.now()) {
+    const fired: FocusedTrip = {
+      ...parsed,
+      reminder: { ...parsed.reminder, firedAt: Date.now() },
+    };
+    saveFocusedTrip(fired);
+    return fired;
+  }
+  return parsed;
 }
 
 export function saveFocusedTrip(trip: FocusedTrip | null): void {
@@ -587,9 +585,9 @@ export function migrateLegacyReminders(): FocusedTrip | null {
   future.sort((a, b) => (b.departureAt as number) - (a.departureAt as number));
   const r = future[0];
   const departureAt = r.departureAt as number;
-  const scheduleType = naturalScheduleType(new Date(departureAt));
   const tripNumber = r.tripNumber as number;
   const serviceDate = toServiceDate(departureAt);
+  const scheduleType = smartScheduleOn(serviceDate) ?? naturalScheduleType(new Date(departureAt));
 
   // Reuse the legacy reminder's own id as the notification id. The old system
   // scheduled the native notification under `r.id`, so that — not a freshly
@@ -641,13 +639,17 @@ export function bootFocusedTrip(): void {
   if (migrated && typeof window !== "undefined") {
     window.dispatchEvent(new Event(FOCUSED_TRIP_CHANGED_EVENT));
   }
-  if (Capacitor.isNativePlatform()) return;
-  const focused = loadFocusedTrip();
-  if (focused?.getOffAlarm && focused.getOffAlarm.reminderAt > Date.now()) {
+  restoreFocusedTripWebTimers(loadFocusedTrip());
+}
+
+/** Re-arm a persisted web reminder on boot or once its trip can be rebuilt. */
+export function restoreFocusedTripWebTimers(focused: FocusedTrip | null): void {
+  if (Capacitor.isNativePlatform() || !focused) return;
+  if (focused.getOffAlarm && focused.getOffAlarm.reminderAt > Date.now()) {
     const { notificationId, title, body, reminderAt } = focused.getOffAlarm;
     armWebTimer({ id: notificationId, title, body, at: reminderAt }, () => {});
   }
-  if (!focused?.reminder) return;
+  if (!focused.reminder || focused.reminder.firedAt != null) return;
   armWebTimer(
     {
       id: focused.reminder.notificationId,
@@ -657,7 +659,7 @@ export function bootFocusedTrip(): void {
     },
     () => {
       const after = loadFocusedTrip();
-      if (after?.reminder) {
+      if (after?.reminder && sameFocusIdentity(after, focused)) {
         saveFocusedTrip({
           ...after,
           reminder: { ...after.reminder, firedAt: Date.now() },

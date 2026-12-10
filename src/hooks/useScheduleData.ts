@@ -7,12 +7,13 @@ import { scheduleUrl } from "@/lib/env";
 import { APP_REFRESH_EVENT } from "@/lib/refreshEvents";
 import {
   getScheduleMeta,
+  parseGeneratedAt,
   setScheduleData,
   subscribeSchedule,
   type ScheduleSource,
 } from "@/lib/scheduleUtils";
 
-const STORAGE_KEY = "smart-schedule-payload";
+export const SCHEDULE_STORAGE_KEY = "smart-schedule-payload";
 
 export type { ScheduleSource };
 
@@ -30,7 +31,7 @@ export interface ScheduleDataState {
 function loadCachedPayload(): SchedulePayload | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(SCHEDULE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     return isSchedulePayload(parsed) ? parsed : null;
@@ -39,10 +40,26 @@ function loadCachedPayload(): SchedulePayload | null {
   }
 }
 
+function applyScheduleUpdate(payload: SchedulePayload, source: "cached" | "remote"): boolean {
+  const current = getScheduleMeta().generatedAt;
+  const incoming = parseGeneratedAt(payload.generatedAt);
+  if (current && (!incoming || incoming < current)) {
+    return false;
+  }
+  return setScheduleData(payload, source);
+}
+
+/** Restore the offline schedule before launch routing or the providers read a
+ *  focused trip. Both reconstruct the ferry leg from the active calendar. */
+export function restoreCachedSchedule(): void {
+  const cached = loadCachedPayload();
+  if (cached) applyScheduleUpdate(cached, "cached");
+}
+
 function storeCachedPayload(payload: SchedulePayload): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage errors (quota, privacy mode).
   }
@@ -71,18 +88,19 @@ function getRefreshing(): boolean {
   return refreshing;
 }
 
-function refreshSchedulePayload(): Promise<void> {
+type ScheduleApplied = (hasServiceCalendars: boolean) => Promise<void>;
+
+function refreshSchedulePayload(onApplied?: ScheduleApplied): Promise<void> {
   if (inFlightRefresh) return inFlightRefresh;
 
   setRefreshing(true);
   inFlightRefresh = fetch(scheduleUrl, { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
-      if (!data || !isSchedulePayload(data)) return;
-      // setScheduleData publishes cache + meta atomically and notifies
-      // subscribers; useSyncExternalStore picks up the new snapshot.
-      setScheduleData(data, "remote");
-      storeCachedPayload(data);
+      if (isSchedulePayload(data) && applyScheduleUpdate(data, "remote")) {
+        storeCachedPayload(data);
+        return onApplied?.(data.serviceCalendars !== undefined);
+      }
     })
     .catch(() => {
       // Ignore network errors and keep bundled or cached data.
@@ -94,18 +112,17 @@ function refreshSchedulePayload(): Promise<void> {
   return inFlightRefresh;
 }
 
-/** Mount once at the app root: applies the cached payload, then refreshes on
- *  launch and on every app refresh (foreground, focus, reconnect). */
-export function useScheduleSync(): void {
+/** Mount once at the app root to refresh on launch and on app refresh
+ *  (foreground, focus, reconnect). */
+export function useScheduleSync(onApplied?: ScheduleApplied): void {
   useEffect(() => {
-    const cached = loadCachedPayload();
-    if (cached) setScheduleData(cached, "cached");
-    void refreshSchedulePayload();
-    window.addEventListener(APP_REFRESH_EVENT, refreshSchedulePayload);
+    const refresh = () => void refreshSchedulePayload(onApplied);
+    refresh();
+    window.addEventListener(APP_REFRESH_EVENT, refresh);
     return () => {
-      window.removeEventListener(APP_REFRESH_EVENT, refreshSchedulePayload);
+      window.removeEventListener(APP_REFRESH_EVENT, refresh);
     };
-  }, []);
+  }, [onApplied]);
 }
 
 export function useScheduleData(): ScheduleDataState {

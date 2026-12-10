@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useScheduleData } from "@/hooks/useScheduleData";
 import {
   isFocusedTripToday,
   reconstructFocusedTrip,
@@ -37,7 +38,12 @@ export function useFocusedTripLive(
   focusedTrip: FocusedTrip,
   now: number,
 ): FocusedTripLive {
-  const trip = useMemo(() => reconstructFocusedTrip(focusedTrip), [focusedTrip]);
+  const { version } = useScheduleData();
+  const trip = useMemo(
+    () => reconstructFocusedTrip(focusedTrip),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reconstruction reads the active schedule
+    [focusedTrip, version],
+  );
   const trips = useMemo(() => (trip ? [trip] : []), [trip]);
   const { statusMap, canceledByStartTime, lastUpdated } =
     useTripRealtimeStatusMap(

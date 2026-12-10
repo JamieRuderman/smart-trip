@@ -7,10 +7,10 @@ import {
   type FocusedTrip,
 } from "@/lib/focusedTrip";
 import { isFerryLeg, placeStation } from "@/lib/places";
-import { futureServiceDate } from "@/lib/scheduleUtils";
-import { toLocalDateKey } from "@/lib/timeUtils";
+import { nextServiceDate } from "@/lib/scheduleUtils";
 import { useLeaveTripView } from "@/hooks/useTripViewNavigation";
 import { useMinuteClock } from "@/hooks/useMinuteClock";
+import { useScheduleData } from "@/hooks/useScheduleData";
 import { MyTripGate } from "@/components/MyTripGate";
 import { TripPageView } from "@/components/TripPageView";
 
@@ -64,6 +64,7 @@ export default function MyTrip() {
 /** The previewed train as an unsaved run, for the green page. */
 function usePreviewRun(currentTime: Date): FocusedTrip | null {
   const { previewTrip } = useStationSelection();
+  const { version } = useScheduleData();
   return useMemo(() => {
     if (!previewTrip) return null;
     const { tripNumber, from, to, scheduleType } = previewTrip;
@@ -74,10 +75,9 @@ function usePreviewRun(currentTime: Date): FocusedTrip | null {
       ...(isFerryLeg(from, to) ? { viaFerry: true as const } : {}),
       scheduleType,
     };
-    // Today's schedule is today's runs, departed ones included, as in its list.
-    const serviceDate =
-      futureServiceDate(currentTime, scheduleType) ?? toLocalDateKey(currentTime);
+    const serviceDate = nextServiceDate(currentTime, scheduleType);
     if (!reconstructFocusedTrip({ ...run, serviceDate })) return null;
     return { source: "user", ...run, serviceDate, reminder: null };
-  }, [previewTrip, currentTime]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dates and connections use the active schedule
+  }, [previewTrip, currentTime, version]);
 }

@@ -70,6 +70,8 @@ export async function hasNotificationPermission(): Promise<boolean> {
 
 const WEB_NOTIFICATION_ICON = "/apple-touch-icon.png";
 
+// Browsers represent a timeout delay as a signed 32-bit integer.
+const MAX_WEB_TIMER_DELAY = 2_147_483_647;
 /** In-flight web setTimeout handles, keyed by notification id. */
 const webTimers = new Map<number, number>();
 
@@ -97,19 +99,18 @@ export function armWebTimer(
   n: ScheduledNotification,
   onFired: () => void,
 ): void {
-  const existing = webTimers.get(n.id);
-  if (existing != null) window.clearTimeout(existing);
-  const run = () => {
+  clearWebTimer(n.id);
+  const checkTime = () => {
+    const delay = n.at - Date.now();
+    if (delay > 0) {
+      webTimers.set(n.id, window.setTimeout(checkTime, Math.min(delay, MAX_WEB_TIMER_DELAY)));
+      return;
+    }
     webTimers.delete(n.id);
     fireWebNotification(n);
     onFired();
   };
-  const delay = n.at - Date.now();
-  if (delay <= 0) {
-    run();
-    return;
-  }
-  webTimers.set(n.id, window.setTimeout(run, delay));
+  checkTime();
 }
 
 function clearWebTimer(id: number): void {
@@ -151,14 +152,16 @@ export async function scheduleNotification(
   armWebTimer(n, onFired);
 }
 
-export async function cancelNotification(id: number): Promise<void> {
+export async function cancelNotification(id: number): Promise<boolean> {
   if (Capacitor.isNativePlatform()) {
     try {
       await LocalNotifications.cancel({ notifications: [{ id }] });
     } catch (error) {
       logger.warn("Failed to cancel native notification", error);
+      return false;
     }
-    return;
+  } else {
+    clearWebTimer(id);
   }
-  clearWebTimer(id);
+  return true;
 }

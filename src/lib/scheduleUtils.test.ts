@@ -344,6 +344,10 @@ describe("tripServesLeg", () => {
 });
 
 describe("scheduleSwitchOffer", () => {
+  afterEach(() => {
+    setScheduleData(bundledSchedulePayload, "bundled");
+  });
+
   const SAT = new Date(2099, 4, 23, 8, 0);
   const MON = new Date(2099, 4, 25, 8, 0);
 
@@ -362,6 +366,16 @@ describe("scheduleSwitchOffer", () => {
   it("still asks on Monday after a weekend the shown schedule matched", () => {
     expect(scheduleSwitchOffer("weekend", "2099-05-22", MON)).toBe("weekday");
   });
+
+  it("does not offer tomorrow's schedule as today's during a shutdown", () => {
+    setScheduleData({
+      ...bundledSchedulePayload,
+      serviceCalendars: { smart: { "2099-05-22": "none" }, ferry: {} },
+    });
+    const friday = new Date(2099, 4, 22, 8, 0);
+    expect(getTodayScheduleType(friday)).toBe("weekend");
+    expect(scheduleSwitchOffer("weekday", "2099-05-21", friday)).toBeNull();
+  });
 });
 
 describe("futureServiceDate", () => {
@@ -371,6 +385,12 @@ describe("futureServiceDate", () => {
   it("is null for today's schedule", () => {
     expect(futureServiceDate(WED, "weekday")).toBeNull();
     expect(futureServiceDate(SAT, "weekend")).toBeNull();
+  });
+
+  it("stops if searching from a valid date would exceed the Date range", () => {
+    const lastDate = new Date(8.64e15);
+    const otherType = [0, 6].includes(lastDate.getDay()) ? "weekday" : "weekend";
+    expect(() => futureServiceDate(lastDate, otherType)).toThrow(RangeError);
   });
 
   it("is the next day the other schedule runs", () => {

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useDeferredCommit } from "@/hooks/useDeferredCommit";
 import {
-  focusedBoardingInstant,
+  boardingInstant,
   loadFocusedTrip,
   sameFocusIdentity,
   type FocusedTrip,
@@ -54,13 +54,10 @@ export function ReminderControl({
   const { t, i18n } = useTranslation();
   const { setReminder } = useStationSelection();
 
-  const departureAt = useMemo(
-    () => focusedBoardingInstant(focusedTrip, live?.liveDepartureTime),
-    [focusedTrip, live?.liveDepartureTime]
-  );
+  const departureAt = boardingInstant(focusedTrip, trip, live?.liveDepartureTime);
   const byFerry = trip.inboundFerry != null;
   const { maxLeadMinutes, tooLate } = reminderLeadRange(
-    departureAt ?? 0,
+    departureAt,
     currentTime.getTime()
   );
 
@@ -79,7 +76,6 @@ export function ReminderControl({
 
   const commit = useCallback(
     async (pickedLead: number | null) => {
-      if (departureAt == null) return;
       // setReminder acts on whatever trip is focused now; a deferred wheel
       // change outliving a train switch would arm the new one at this one's time.
       if (!sameFocusIdentity(loadFocusedTrip(), focusedTrip)) return;
@@ -140,7 +136,6 @@ export function ReminderControl({
   };
 
   const canSetReminder =
-    departureAt != null &&
     !isCanceledOrSkipped &&
     isReminderSupported() &&
     !tooLate &&
@@ -154,7 +149,7 @@ export function ReminderControl({
       </div>
     );
   }
-  if (departureAt == null || (!isSet && !canSetReminder)) return null;
+  if (!isSet && !canSetReminder) return null;
 
   const ceiling = Math.max(MIN_LEAD_MINUTES, maxLeadMinutes, storedLead ?? 0);
   const lead = Math.min(draftLead, ceiling);

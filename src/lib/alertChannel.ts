@@ -99,16 +99,16 @@ export async function armReplacingAlert<T>(
   return { ok: true, saved };
 }
 
-/** Cancel both channels an alert might own. Both are dispatched before the
- *  first await, so a suspension mid-teardown can't strand the alarm. */
+/** Cancel both channels and return true when both are cleared. */
 export async function cancelAlertChannels(
   alert: { notificationId: number; alarmId?: string } | null | undefined,
-): Promise<void> {
-  if (!alert) return;
-  await Promise.all([
+): Promise<boolean> {
+  if (!alert) return true;
+  const [notificationCanceled, alarmCanceled] = await Promise.all([
     cancelNotification(alert.notificationId),
-    alert.alarmId ? cancelLeaveAlarm(alert.alarmId) : undefined,
+    alert.alarmId ? cancelLeaveAlarm(alert.alarmId) : true,
   ]);
+  return notificationCanceled && alarmCanceled;
 }
 
 /** Whether an alert can be scheduled without a permission prompt. Where alarms

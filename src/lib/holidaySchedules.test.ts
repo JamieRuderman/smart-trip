@@ -16,6 +16,7 @@ import {
   upcomingFerries,
 } from "@/lib/scheduleUtils";
 import { bundledSchedulePayload, type SchedulePayload } from "@/data/scheduleData";
+import { reconstructFocusedTrip } from "@/lib/focusedTrip";
 import { parseTimeToMinutes } from "@/lib/timeUtils";
 import type { FerryConnection } from "@/types/smartSchedule";
 
@@ -101,6 +102,8 @@ describe("holiday calendars", () => {
     );
     expect(smartScheduleOn(DEC_25)).toBe("weekday");
     expect(ferryScheduleOn(DEC_30)).toBeNull();
+    expect(ferryScheduleOn(DEC_25)).toBeNull();
+    expect(ferryScheduleOn(JAN_1)).toBeNull();
   });
 });
 
@@ -120,6 +123,19 @@ describe("rail-only trips on the holidays", () => {
     expect(futureServiceDate(DEC_31, "weekend")).toBeNull();
     expect(futureServiceDate(DEC_30, "weekday")).toBeNull();
     expect(getTodayScheduleType(DEC_30)).toBe("weekday");
+  });
+
+  it("do not reconstruct a trip saved before its service day was canceled", () => {
+    const [trip] = getFilteredTrips("Windsor", "Larkspur", "weekend");
+    for (const serviceDate of ["2026-12-25", "2027-01-01"]) {
+      expect(reconstructFocusedTrip({
+        fromStation: trip.fromStation,
+        toStation: trip.toStation,
+        tripNumber: trip.trip,
+        scheduleType: "weekend",
+        serviceDate,
+      })).toBeNull();
+    }
   });
 
   it("match no live train on a shutdown day", () => {

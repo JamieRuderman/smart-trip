@@ -30,6 +30,8 @@ export interface RoutePairLandingPageProps {
   lang: Lang;
   scheduleGeneratedAt: string;
   smartLogoHref: string;
+  /** Build date in the transit agencies’ Pacific time zone (YYYY-MM-DD). */
+  buildDate: string;
 }
 
 const linkTo = (lang: Lang, path: string): string =>
@@ -131,6 +133,7 @@ export function RoutePairLandingPage({
   lang,
   scheduleGeneratedAt,
   smartLogoHref,
+  buildDate,
 }: RoutePairLandingPageProps) {
   const t = translator(lang);
   const fromStation = placeStation(from);
@@ -143,6 +146,9 @@ export function RoutePairLandingPage({
     FERRY_CONSTANTS.FERRY_STATION,
   );
   const scheduleCard = { fromStation, toStation, viaFerry, direction, lang };
+  // Daily static-page builds retire this dated message after New Year’s Day.
+  const showYearEndNotice =
+    viaFerry && buildDate >= "2026-12-01" && buildDate <= "2027-01-01";
 
   return (
     <Layout
@@ -221,7 +227,31 @@ export function RoutePairLandingPage({
         }}
       />
 
-      {/* Schedules */}
+      {/* Schedules: these tables show the regular weekday and weekend service,
+          not a specific travel date. */}
+      <div className="space-y-2 px-6 text-sm text-muted-foreground">
+        {showYearEndNotice && (
+          <p>{t("seo.route.ferryYearEndNotice")}</p>
+        )}
+        <p>
+          {t(viaFerry ? "seo.route.ferryHolidayNotice" : "seo.route.railHolidayNotice")}{" "}
+          <a href={`/?${webappQuery}`} className="underline">
+            {t("seo.route.planTravelDate")}
+          </a>{" "}
+          {t("seo.route.checkHolidayCalendars")}{" "}
+          <a href="https://www.sonomamarintrain.org/holidays" className="underline">
+            {t("seo.route.smartHolidayCalendar")}
+          </a>
+          {viaFerry && (
+            <>
+              {" · "}
+              <a href="https://www.goldengate.org/ferry/riding-the-ferry/holiday-calendar/" className="underline">
+                {t("seo.route.ferryHolidayCalendar")}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
       <RouteScheduleCard {...scheduleCard} type="weekday" />
       <RouteScheduleCard {...scheduleCard} type="weekend" />
 

@@ -29,6 +29,7 @@ import {
   type Station,
 } from "../../src/data/generated/stations.generated.ts";
 import { isFerryLeg, type Place } from "../../src/lib/places.ts";
+import { agencyDateKey } from "../../src/lib/timeUtils.ts";
 import { StationLandingPage } from "../../src/seo/StationLandingPage.tsx";
 import { RoutePairLandingPage } from "../../src/seo/RoutePairLandingPage.tsx";
 import { FerryConnectionLandingPage } from "../../src/seo/FerryConnectionLandingPage.tsx";
@@ -221,6 +222,7 @@ function buildRoutePairPage(
   scheduleGeneratedAt: string,
   stylesheetHref: string,
   smartLogoHref: string,
+  buildDate: string,
 ): string {
   const t = translator(lang);
   const body = renderToStaticMarkup(
@@ -230,6 +232,7 @@ function buildRoutePairPage(
       lang,
       scheduleGeneratedAt,
       smartLogoHref,
+      buildDate,
     }),
   );
 
@@ -453,6 +456,7 @@ function main(): void {
   }
 
   // Route-pair pages
+  const buildDate = agencyDateKey(new Date());
   for (const [from, to] of ROUTE_PAIRS) {
     for (const lang of LANGUAGES) {
       const slug = routePairSlug(from, to);
@@ -463,6 +467,7 @@ function main(): void {
         scheduleGeneratedAt,
         stylesheetHref,
         smartLogoHref,
+        buildDate,
       );
       writePage({
         outputPath: path.join(

@@ -1,4 +1,6 @@
-const DEFAULT_SCHEDULE_URL = "/data/schedules.json";
+// `calendars` tells the Worker this build reads `serviceCalendars`; app requests
+// without it get holidays rewritten for 1.17.0 and older.
+const DEFAULT_SCHEDULE_URL = "/data/schedules.json?calendars=1";
 
 export function readOptionalEnvString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;

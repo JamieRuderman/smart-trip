@@ -27,6 +27,7 @@ import {
   getTripUpdates,
   getVehiclePositions,
 } from "./lib/gtfsrt.js";
+import { isLegacyApp, legacyScheduleFor, type PublishedSchedule } from "./lib/legacySchedule.js";
 
 /** Wildcard CORS for the public GTFS-RT data + native Live Activity routes: the
  *  responses are identical for every caller, and the iOS app reads them from
@@ -113,6 +114,15 @@ async function rateLimited(request: Request, env: Env): Promise<Response | null>
     : withCors(Response.json({ error: "Too many requests" }, { status: 429 }));
 }
 
+async function serveLegacySchedule(request: Request, env: Env): Promise<Response> {
+  const asset = await env.ASSETS.fetch(new Request(request.url));
+  if (!asset.ok) return withCors(asset);
+  const schedule = (await asset.json()) as PublishedSchedule;
+  return Response.json(legacyScheduleFor(schedule, new Date()), {
+    headers: { ...CORS, "cache-control": "no-store" },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -196,6 +206,9 @@ export default {
     if (path === "/data/schedules.json") {
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: CORS });
+      }
+      if (request.method === "GET" && isLegacyApp(request)) {
+        return serveLegacySchedule(request, env);
       }
       return withCors(await env.ASSETS.fetch(request));
     }

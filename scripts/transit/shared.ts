@@ -391,7 +391,8 @@ export function deriveServiceCalendar(
 /**
  * SMART's calendar in the shape app builds before per-agency calendars read
  * from schedules.json, which only accepts "weekday" | "weekend": a no-service
- * day becomes "weekend" there.
+ * day becomes "weekend" there. The Worker corrects the current day
+ * (workers/web/src/lib/legacySchedule.ts).
  */
 export function legacyScheduleOverrides(
   smartCalendar: ServiceCalendar,

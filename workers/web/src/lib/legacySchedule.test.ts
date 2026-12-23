@@ -38,8 +38,8 @@ describe("legacyScheduleFor", () => {
     expect(christmas.ferrySchedules.weekendFerries).toEqual(schedule.ferrySchedules.weekendFerries);
   });
 
-  it("pairs weekend trains with weekday ferries on Christmas Eve", () => {
-    const eve = at("2026-12-24T12:00:00-08:00");
+  it.each(["2026-12-23", "2026-12-24"])("pairs Christmas Eve's trains with weekday ferries on %s", (date) => {
+    const eve = at(`${date}T12:00:00-08:00`);
     expect(eve.scheduleOverrides?.["2026-12-24"]).toBe("weekend");
     expect(eve.trainSchedules).toEqual(schedule.trainSchedules);
     expect(eve.ferrySchedules.weekendFerries).toEqual(schedule.ferrySchedules.weekdayFerries);
@@ -48,13 +48,13 @@ describe("legacyScheduleFor", () => {
     );
   });
 
-  it.each(["2026-11-27", "2026-12-23", "2026-12-26"])("leaves %s alone", (date) => {
-    expect(at(`${date}T12:00:00-08:00`)).toBe(schedule);
+  it.each(["2026-11-27", "2026-12-16", "2026-12-26"])("leaves %s alone", (date) => {
+    expect(at(`${date}T12:00:00-08:00`)).toEqual(schedule);
   });
 
   it("changes over at midnight Pacific", () => {
     expect(at("2026-12-25T23:59:00-08:00").trainSchedules.weekday.southbound).toEqual([]);
-    expect(at("2026-12-26T00:00:00-08:00")).toBe(schedule);
+    expect(at("2026-12-26T00:00:00-08:00")).toEqual(schedule);
   });
 });
 

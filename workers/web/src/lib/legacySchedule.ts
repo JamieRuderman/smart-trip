@@ -1,27 +1,19 @@
 import type { SchedulePayload } from "../../../../src/data/scheduleData.js";
-import type { DayService, FerryConnection, ServiceCalendar } from "../../../../src/types/smartSchedule.js";
+import { agencyDateKey } from "../../../../src/lib/timeUtils.js";
+import type { DayService, ServiceCalendar } from "../../../../src/types/smartSchedule.js";
 
 export type PublishedSchedule = SchedulePayload & {
   scheduleOverrides?: Record<string, "weekday" | "weekend">;
 };
 
-const APP_ORIGINS = new Set(["capacitor://localhost", "https://localhost"]);
-
 /** App builds through 1.17.0, which read `scheduleOverrides`. Later builds read
- *  `serviceCalendars` and say so with `?calendars=1`. */
+ *  `serviceCalendars` and say so with `?calendars=1`. The apps fetch this from
+ *  another origin; the website's own fetch sends no Origin header. */
 export function isLegacyApp(request: Request): boolean {
   return (
-    APP_ORIGINS.has(request.headers.get("origin") ?? "") &&
-    !new URL(request.url).searchParams.has("calendars")
+    request.headers.has("origin") && !new URL(request.url).searchParams.has("calendars")
   );
 }
-
-const pacificDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Los_Angeles",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
 
 function serviceOn(calendar: ServiceCalendar, date: string): DayService {
   const day = new Date(`${date}T12:00:00Z`).getUTCDay();
@@ -40,25 +32,23 @@ function serviceOn(calendar: ServiceCalendar, date: string): DayService {
 export function legacyScheduleFor(schedule: PublishedSchedule, now: Date): PublishedSchedule {
   const calendars = schedule.serviceCalendars;
   if (!calendars) return schedule;
-  const date = pacificDate.format(now);
+  const date = agencyDateKey(now);
   const smart = serviceOn(calendars.smart, date);
   const ferry = serviceOn(calendars.ferry, date);
   if (smart === ferry && smart !== "none") return schedule;
 
   const { trainSchedules, ferrySchedules } = schedule;
   const shownAs = smart === "none" ? "weekday" : smart;
-  const outbound: FerryConnection[] = ferry === "none" ? [] : ferrySchedules[`${ferry}Ferries`];
-  const inbound: FerryConnection[] = ferry === "none" ? [] : ferrySchedules[`${ferry}InboundFerries`];
   return {
     ...schedule,
-    trainSchedules:
-      smart === "none"
-        ? { ...trainSchedules, weekday: { southbound: [], northbound: [] } }
-        : trainSchedules,
+    trainSchedules: {
+      ...trainSchedules,
+      [shownAs]: smart === "none" ? { southbound: [], northbound: [] } : trainSchedules[smart],
+    },
     ferrySchedules: {
       ...ferrySchedules,
-      [`${shownAs}Ferries`]: outbound,
-      [`${shownAs}InboundFerries`]: inbound,
+      [`${shownAs}Ferries`]: ferry === "none" ? [] : ferrySchedules[`${ferry}Ferries`],
+      [`${shownAs}InboundFerries`]: ferry === "none" ? [] : ferrySchedules[`${ferry}InboundFerries`],
     },
     scheduleOverrides: { ...schedule.scheduleOverrides, [date]: shownAs },
   };

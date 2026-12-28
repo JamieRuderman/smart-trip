@@ -10,7 +10,6 @@ import type { ServiceCalendars } from "@/types/smartSchedule";
  */
 export const serviceCalendars: ServiceCalendars = {
   "smart": {
-    "2026-11-26": "none",
     "2026-11-27": "weekend",
     "2026-12-24": "weekend",
     "2026-12-25": "none",
@@ -20,7 +19,6 @@ export const serviceCalendars: ServiceCalendars = {
   "ferry": {
     "2026-12-25": "none",
     "2027-01-01": "none",
-    "2026-11-26": "none",
     "2026-11-27": "weekend"
   }
 };

@@ -80,28 +80,78 @@ describe("parseFerryAlerts", () => {
     expect(parseFerryAlerts(page([]), TODAY)).toEqual([]);
     expect(() => parseFerryAlerts("<html>Maintenance</html>", TODAY)).toThrow(/Larkspur/);
   });
+
+  it("throws when the alerts Larkspur counts can't be read", () => {
+    const html = page([item("12/30 LARKSPUR")]);
+    expect(() => parseFerryAlerts(html.replaceAll("alert-item", "alert-row"), TODAY)).toThrow(/readable/);
+    expect(() => parseFerryAlerts(html.replace(/<(\/?)b>/g, "<$1strong>"), TODAY)).toThrow(/readable/);
+  });
+
+  it("keeps an alert for every ferry that also names another route", () => {
+    const title = "12/30 ALL GGFERRY SERVICE CANCELED INCLUDING ANGEL ISLAND";
+    expect(parseFerryAlerts(page([item(title)]), TODAY)).toMatchObject([{ title }]);
+  });
 });
 
 describe("alertDates", () => {
+  const days = (title: string, today = TODAY) =>
+    alertDates(title, today).map(({ startDate, endDate }) => `${startDate}..${endDate ?? ""}`);
+
   it("covers the canceled Monday sailing from the day before", () => {
-    expect(alertDates("12/14 RIDER ALERT LARKSPUR SERVICE DISRUPTIONS", "2026-12-13")).toEqual({
-      startDate: "2026-12-14",
-      endDate: "2026-12-14",
-    });
+    expect(days("12/14 RIDER ALERT LARKSPUR SERVICE DISRUPTIONS", "2026-12-13")).toEqual([
+      "2026-12-14..2026-12-14",
+    ]);
   });
 
-  it("picks the year nearest today", () => {
-    expect(alertDates("1/2 ALERT", "2026-12-30")?.startDate).toBe("2027-01-02");
-    expect(alertDates("12/31 ALERT", "2027-01-02")?.startDate).toBe("2026-12-31");
+  it("picks the year the alert is posted for", () => {
+    expect(days("1/2 ALERT")).toEqual(["2027-01-02..2027-01-02"]);
+    expect(days("12/31 ALERT", "2027-01-02")).toEqual(["2026-12-31..2026-12-31"]);
+    expect(days("12/30/26 ALERT")).toEqual(["2026-12-30..2026-12-30"]);
   });
 
-  it("leaves a change that begins on a date open-ended", () => {
-    expect(alertDates("2/8 NEW LARKSPUR SCHEDULE BEGINS", "2027-02-01")?.endDate).toBeNull();
+  it("keeps a long-running alert in effect past its sixth month", () => {
+    expect(days("3/15 - 10/31 GATE C", "2026-10-15")).toEqual(["2026-03-15..2026-10-31"]);
+    expect(days("12/17 GATE B UNTIL FURTHER NOTICE", "2027-07-01")).toEqual(["2026-12-17.."]);
+  });
+
+  it("covers a range but not the days between separate dates", () => {
+    expect(days("12/24 - 1/1 HOLIDAY SERVICE")).toEqual(["2026-12-24..2027-01-01"]);
+    expect(days("12/24-26 HOLIDAY SERVICE")).toEqual(["2026-12-24..2026-12-26"]);
+    expect(days("12/25 & 1/1 NO FERRY SERVICE")).toEqual([
+      "2026-12-25..2026-12-25",
+      "2027-01-01..2027-01-01",
+    ]);
+    expect(days("12/30 UPDATE TO 12/28 ALERT")).toEqual([
+      "2026-12-30..2026-12-30",
+      "2026-12-28..2026-12-28",
+    ]);
+  });
+
+  it("does not read fractions as dates", () => {
+    expect(days("EXPECT 1/2 HOUR DELAYS ON LARKSPUR FERRY")).toEqual([]);
+    expect(days("12/30 LARKSPUR 1/2 HR DELAYS")).toEqual(["2026-12-30..2026-12-30"]);
+  });
+
+  it("does not read sailing times as dates", () => {
+    expect(days("12/30 LARKSPUR 5:10/6:10 PM TRIPS CANCELED")).toEqual(["2026-12-30..2026-12-30"]);
+    expect(days("12/5-7AM LARKSPUR TRIP CANCELED", "2026-12-04")).toEqual(["2026-12-05..2026-12-05"]);
+  });
+
+  it("leaves a change that begins on a date open-ended, unless it names its end", () => {
+    expect(days("2/8 NEW LARKSPUR SCHEDULE BEGINS", "2027-02-01")).toEqual(["2027-02-08.."]);
+    expect(days("12/30 - 1/2 LARKSPUR SERVICE STARTING AT 5PM")).toEqual(["2026-12-30..2027-01-02"]);
+  });
+
+  it("starts today when the headline only says how long it lasts", () => {
+    expect(days("LARKSPUR SERVICE SUSPENDED UNTIL FURTHER NOTICE")).toEqual(["2026-12-30.."]);
+    expect(days("LARKSPUR GATE CLOSED THROUGH 1/15")).toEqual(["2026-12-30..2027-01-15"]);
+    expect(days("LARKSPUR GATE CLOSED THROUGH 6/30")).toEqual(["2026-12-30..2027-06-30"]);
+    expect(days("LARKSPUR GATE CLOSED THROUGH 12/28")).toEqual(["2026-12-28..2026-12-28"]);
   });
 
   it("ignores headlines without a date", () => {
-    expect(alertDates("PARKING OPEN 24/7", TODAY)).toBeNull();
-    expect(alertDates("PARK SMART AT GOLDEN GATE FERRY", TODAY)).toBeNull();
+    expect(days("PARKING OPEN 24/7")).toEqual([]);
+    expect(days("PARK SMART AT GOLDEN GATE FERRY")).toEqual([]);
   });
 });
 

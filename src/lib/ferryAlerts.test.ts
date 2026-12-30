@@ -25,6 +25,14 @@ describe("ferryAlertsOn", () => {
     expect(titlesOn("2026-12-15")).toEqual(["week", "gate"]);
   });
 
+  it("lists a headline once when its dates overlap", () => {
+    const overlapping = [
+      alert("holiday", "2026-12-24", "2027-01-01"),
+      alert("holiday", "2026-12-25", "2026-12-25"),
+    ];
+    expect(ferryAlertsOn(overlapping, "2026-12-25")).toHaveLength(1);
+  });
+
   it("is empty before any alert starts", () => {
     expect(titlesOn("2026-12-09")).toEqual([]);
   });

@@ -21,7 +21,7 @@ export function FerryAlertNotice({ serviceDate }: { serviceDate: string }) {
       <p>{t("ferryAlert.body")}</p>
       <ul className="mt-1.5 space-y-1.5 font-medium text-foreground">
         {alerts.map((alert) => (
-          <li key={alert.title} className="break-words">
+          <li key={`${alert.title} ${alert.url}`} className="break-words">
             {alert.url ? (
               <a
                 href={alert.url}

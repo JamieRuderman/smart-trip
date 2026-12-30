@@ -56,41 +56,70 @@ function dateKey(year: number, month: number, day: number): string | null {
     : null;
 }
 
-/** The days a headline names ("12/14 …", "12/24 - 1/1 …"), which never carry a
- *  year: the first date is the one nearest `today`. Null when it names none. */
+/** How far ahead of its first day an alert is posted, at most. */
+const MAX_LEAD_DAYS = 90;
+/** The same for the end day of an alert that is already in effect. */
+const MAX_END_LEAD_DAYS = 270;
+
+const DATE = String.raw`(\d{1,2})\/(\d{1,2})(?:\/(?:\d{4}|\d{2}))?`;
+/** "12/14", "12/24 - 1/1", "12/24-26" or "through 1/15", but not the times in
+ *  "5:10/6:10 PM" or the fraction in "1/2 hour delays". */
+const NAMED_DAYS = new RegExp(
+  String.raw`(?<![\d/:])(?:\b(through|thru|until|till)\s+)?${DATE}` +
+    String.raw`(?:\s*(?:[-–—]|to|through|thru|until|till)\s*${DATE}|[-–](\d{1,2})(?!\s*[ap]\.?m))?(?![\d/:]|\s*(?:hours?|hrs?|price)\b)`,
+  "gi",
+);
+
+/** The days a headline names, one entry per day or range. Headlines rarely carry
+ *  a year, so each start is the latest that is at most `MAX_LEAD_DAYS` ahead. */
 export function alertDates(
   title: string,
   today: string,
-): Pick<FerryAlert, "startDate" | "endDate"> | null {
+): Pick<FerryAlert, "startDate" | "endDate">[] {
   const year = Number(today.slice(0, 4));
-  const named = [...title.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g)]
-    .map(([, month, day]) =>
-      [year - 1, year, year + 1, year + 2].flatMap(
-        (y) => dateKey(y, Number(month), Number(day)) ?? [],
-      ),
-    )
-    .filter((occurrences) => occurrences.length > 0);
-  if (named.length === 0) return null;
+  const occurrences = (month: string, day: string) =>
+    [year - 1, year, year + 1, year + 2].flatMap((y) => dateKey(y, Number(month), Number(day)) ?? []);
+  const daysAhead = (days: number) =>
+    new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 
-  const daysAway = (key: string) => Math.abs(Date.parse(key) - Date.parse(today));
-  const startDate = named[0].reduce((a, b) => (daysAway(b) < daysAway(a) ? b : a));
-  if (/until further notice|\bbegin|\bstart|\beffective\b/i.test(title)) {
-    return { startDate, endDate: null };
+  const spans = [...title.matchAll(NAMED_DAYS)].flatMap(
+    ([, through, month, day, endMonth = month, toDay, lastDay]) => {
+      const horizon = daysAhead(through ? MAX_END_LEAD_DAYS : MAX_LEAD_DAYS);
+      const first = occurrences(month, day)
+        .filter((key) => key <= horizon)
+        .pop();
+      if (!first) return [];
+      const endDay = toDay ?? (Number(lastDay) > Number(day) ? lastDay : day);
+      const endDate = occurrences(endMonth, endDay).find((key) => key >= first) ?? first;
+      return [{ startDate: through && today < first ? today : first, endDate }];
+    },
+  );
+
+  if (/until further notice/i.test(title)) {
+    return [{ startDate: spans[0]?.startDate ?? today, endDate: null }];
   }
-  const endDate = named[named.length - 1].find((key) => key >= startDate) ?? startDate;
-  return { startDate, endDate };
+  const [only] = spans;
+  if (
+    spans.length === 1 &&
+    only.startDate === only.endDate &&
+    /\bbegin|\bstart|\beffective\b/i.test(title)
+  ) {
+    return [{ ...only, endDate: null }];
+  }
+  return spans;
 }
 
 /** The page repeats alerts for the agency's other ferries under Larkspur. */
 function isForAnotherRoute(title: string): boolean {
   return (
     /\b(angel island|tib|tiburon|saus|sausalito|oracle park|chase center)\b/i.test(title) &&
-    !/\blark/i.test(title)
+    !/\blark|\ball (?:gg ?|golden gate )?ferr/i.test(title)
   );
 }
 
-/** The dated alerts under "Larkspur Ferry". Throws when that section is gone, so
- *  a redesign of the page fails loudly instead of reading as "no alerts". */
+/** The dated alerts under "Larkspur Ferry". Throws when that section is gone or
+ *  none of the alerts it counts can be read, so a redesign of the page fails
+ *  loudly instead of reading as "no alerts". */
 export function parseFerryAlerts(html: string, today: string): FerryAlert[] {
   const section = html
     .split(/<div class="service-name">/)
@@ -98,17 +127,25 @@ export function parseFerryAlerts(html: string, today: string): FerryAlert[] {
     .find((part) => textOf(part.slice(0, part.indexOf("</div>"))) === "Larkspur Ferry");
   if (!section) throw new Error("No Larkspur Ferry section on the alerts page");
 
-  return section
+  const items = section
     .split(/<div class="alert-item">/)
     .slice(1)
-    .flatMap((part) => {
+    .map((part) => {
       const item = part.slice(0, part.indexOf("</div>"));
-      const title = textOf(item.match(/<b>([\s\S]*?)<\/b>/)?.[1] ?? "");
-      const dates = alertDates(title, today);
-      if (!dates || isForAnotherRoute(title)) return [];
-      const url = bulletinUrl(item.match(/<a\s[^>]*href="([^"]*)"/)?.[1]);
-      return [{ title, ...dates, url }];
+      return {
+        title: textOf(item.match(/<b>([\s\S]*?)<\/b>/)?.[1] ?? ""),
+        url: bulletinUrl(item.match(/<a\s[^>]*href="([^"]*)"/)?.[1]),
+      };
     });
+  if (/<div class="service-alert">\s*[1-9]/.test(section) && !items.some(({ title }) => title)) {
+    throw new Error("No readable alerts in the Larkspur Ferry section");
+  }
+
+  return items
+    .filter(({ title }) => !isForAnotherRoute(title))
+    .flatMap(({ title, url }) =>
+      alertDates(title, today).map((dates) => ({ title, ...dates, url })),
+    );
 }
 
 export async function getFerryAlerts(origin: string): Promise<FerryAlertsResponse> {

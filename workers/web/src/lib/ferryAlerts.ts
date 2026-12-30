@@ -70,6 +70,10 @@ const NAMED_DAYS = new RegExp(
   "gi",
 );
 
+/** A change that lasts from its date on, unlike service "starting at 5PM" that day. */
+const BEGINS =
+  /\b(?:begin\w*|start\w*|effective)\b(?!\s+(?:at\s+(?:noon|midday|midnight|approx|about|around|\d)|noon\b|\d{1,2}(?::\d{2})?\s*[ap]\.?m))/i;
+
 /** The days a headline names, one entry per day or range. A start without a year,
  *  which is the usual form, is the latest that is at most `MAX_LEAD_DAYS` ahead. */
 export function alertDates(
@@ -107,7 +111,7 @@ export function alertDates(
   if (
     spans.length === 1 &&
     only.startDate === only.endDate &&
-    /\bbegin|\bstart|\beffective\b/i.test(title)
+    BEGINS.test(title)
   ) {
     return [{ ...only, endDate: null }];
   }

@@ -151,6 +151,19 @@ describe("alertDates", () => {
     expect(days("12/30 - 1/2 LARKSPUR SERVICE STARTING AT 5PM")).toEqual(["2026-12-30..2027-01-02"]);
   });
 
+  it("keeps an alert about a start time to its own day", () => {
+    for (const time of ["AT 5PM", "AT NOON", "AT APPROX. 5PM", "AT 5:10/6:10 PM", "5:10 PM", "NOON"]) {
+      expect(days(`12/30 LARKSPUR SERVICE STARTING ${time}`)).toEqual(["2026-12-30..2026-12-30"]);
+    }
+    expect(days("NEW LARKSPUR SCHEDULE STARTING 2/8", "2027-02-01")).toEqual(["2027-02-08.."]);
+  });
+
+  it("leaves a change that begins at a place open-ended", () => {
+    for (const place of ["LARKSPUR TERMINAL", "GATE C"]) {
+      expect(days(`2/8 CONSTRUCTION BEGINS AT ${place}`, "2027-02-01")).toEqual(["2027-02-08.."]);
+    }
+  });
+
   it("starts today when the headline only says how long it lasts", () => {
     expect(days("LARKSPUR SERVICE SUSPENDED UNTIL FURTHER NOTICE")).toEqual(["2026-12-30.."]);
     expect(days("LARKSPUR GATE CLOSED THROUGH 1/15")).toEqual(["2026-12-30..2027-01-15"]);

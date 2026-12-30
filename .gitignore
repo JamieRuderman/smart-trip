@@ -31,3 +31,4 @@ public/data/schedules.json
 
 # Superpowers brainstorming session artifacts
 .superpowers/
+.wrangler

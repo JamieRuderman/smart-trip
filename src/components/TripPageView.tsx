@@ -275,6 +275,7 @@ export function TripPageView({
               ferry={trip.inboundFerry}
               trainTime={model.departureTime}
               ferrySchedule={ferrySchedule}
+              serviceDate={focusedTrip.serviceDate}
               timeFormat={TIME_FORMAT}
               inbound
             />
@@ -324,6 +325,7 @@ export function TripPageView({
               ferry={trip.outboundFerry}
               trainTime={model.arrivalTime}
               ferrySchedule={ferrySchedule}
+              serviceDate={focusedTrip.serviceDate}
               timeFormat={TIME_FORMAT}
             />
           </SectionCard>

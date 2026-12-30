@@ -14,6 +14,7 @@ import { calculateTimeDifference, isQuickConnection } from "@/lib/timeUtils";
 import { stateIconText, stateLineColor, stateText } from "@/lib/tripTheme";
 import type { ScheduleType } from "@/data/trainSchedules";
 import type { FerryConnection } from "@/types/smartSchedule";
+import { FerryAlertNotice } from "./FerryAlertNotice";
 import { GutterRow } from "./GutterRow";
 import { TimeDisplay } from "./TimeDisplay";
 import { WalkIcon } from "./icons/WalkIcon";
@@ -27,6 +28,8 @@ interface FerryLegProps {
   trainTime: string;
   /** The ferry timetable running that day. */
   ferrySchedule: ScheduleType | null;
+  /** The day the trip runs, "YYYY-MM-DD". */
+  serviceDate: string;
   timeFormat: "12h" | "24h";
 }
 
@@ -41,6 +44,7 @@ export function FerryLeg({
   inbound = false,
   trainTime,
   ferrySchedule,
+  serviceDate,
   timeFormat,
 }: FerryLegProps) {
   const { t } = useTranslation();
@@ -72,6 +76,7 @@ export function FerryLeg({
 
   return (
     <div>
+      <FerryAlertNotice serviceDate={serviceDate} />
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

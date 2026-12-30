@@ -414,6 +414,7 @@ export function TripDetailContent({
               ferry={trip.inboundFerry}
               trainTime={departureTime}
               ferrySchedule={ferrySchedule}
+              serviceDate={serviceDate}
               timeFormat={timeFormat}
               inbound
             />
@@ -444,6 +445,7 @@ export function TripDetailContent({
               ferry={trip.outboundFerry}
               trainTime={arrivalTime}
               ferrySchedule={ferrySchedule}
+              serviceDate={serviceDate}
               timeFormat={timeFormat}
             />
           </div>

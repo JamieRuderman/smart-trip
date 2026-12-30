@@ -15,6 +15,9 @@ Also reachable at <https://smart-trip-web.smart-trip.workers.dev>.
 - **GTFS-Realtime API (native)** — `/api/gtfsrt/{tripupdates,vehiclepositions,alerts}`
   are served directly by the Worker (511 fetch + protobuf decode + normalize,
   cached in the edge Cache API). See `src/lib/gtfsrt.ts`.
+- **Golden Gate Ferry alerts** — `/api/ferry/alerts` serves the dated Larkspur
+  alerts read from goldengate.org/service-alerts, which has no feed. See
+  `src/lib/ferryAlerts.ts`.
 - **Live Activity push (native)** — `/api/liveactivity/{register,token,deregister}`
   drive a per-activity Durable Object (`TripActivityDO`, implemented by the
   separate **smart-trip-liveactivity** Worker — see `workers/liveactivity/`)

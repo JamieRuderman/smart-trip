@@ -145,6 +145,10 @@
     "lastFerry": "Último ferry del día",
     "goldenGateSchedule": "Horario de Golden Gate Ferry"
   },
+  "ferryAlert": {
+    "title": "Alertas del ferry para el {{day}}",
+    "body": "Los horarios del ferry mostrados son los habituales. Algunos pueden estar cancelados o modificados; consulta con Golden Gate Ferry antes de salir."
+  },
   "tripCard": {
     "nextTrain": "Próximo tren",
     "onTime": "A tiempo",

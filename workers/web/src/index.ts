@@ -5,7 +5,6 @@
  *   wrangler.toml).
  * - Native GTFS-RT feeds: /api/gtfsrt/{tripupdates,vehiclepositions,alerts}
  *   (511 fetch + protobuf decode + edge Cache API) — see ./lib/gtfsrt.ts.
- * - Golden Gate Ferry alerts: /api/ferry/alerts — see ./lib/ferryAlerts.ts.
  * - Native Live Activity backend: /api/liveactivity/{register,token,deregister}
  *   are handled here → routed to a per-activity Durable Object
  *   (`TripActivityDO`) that drives EXACT-TIME push transitions via DO alarms.
@@ -28,7 +27,6 @@ import {
   getTripUpdates,
   getVehiclePositions,
 } from "./lib/gtfsrt.js";
-import { getFerryAlerts } from "./lib/ferryAlerts.js";
 import { isLegacyApp, legacyScheduleFor, type PublishedSchedule } from "./lib/legacySchedule.js";
 
 /** Wildcard CORS for the public GTFS-RT data + native Live Activity routes: the
@@ -41,9 +39,9 @@ const CORS: Record<string, string> = {
   "access-control-max-age": "86400",
 };
 
-/** Serve a native JSON feed with CORS + Cache-Control; 502 on upstream
+/** Serve a native GTFS-RT feed with CORS + Cache-Control; 502 on upstream
  *  failure (the client falls back to its cached data / static schedule). */
-async function serveFeed(
+async function serveGtfsRt(
   request: Request,
   getData: () => Promise<unknown>,
   cacheControl: string,
@@ -52,7 +50,7 @@ async function serveFeed(
   try {
     return Response.json(await getData(), { headers: { ...CORS, "cache-control": cacheControl } });
   } catch (err) {
-    console.warn(`[feed] ${new URL(request.url).pathname} failed: ${String(err)}`);
+    console.warn(`[gtfsrt] ${new URL(request.url).pathname} failed: ${String(err)}`);
     return Response.json({ error: "Upstream feed unavailable" }, { status: 502, headers: CORS });
   }
 }
@@ -183,17 +181,13 @@ export default {
 
     // --- Native GTFS-RT feeds (511 + protobuf + edge Cache API; no Vercel, no Upstash) ---
     if (path === "/api/gtfsrt/tripupdates") {
-      return serveFeed(request, () => getTripUpdates(env, url.origin), "s-maxage=30, stale-while-revalidate=15");
+      return serveGtfsRt(request, () => getTripUpdates(env, url.origin), "s-maxage=30, stale-while-revalidate=15");
     }
     if (path === "/api/gtfsrt/vehiclepositions") {
-      return serveFeed(request, () => getVehiclePositions(env, url.origin), "s-maxage=15");
+      return serveGtfsRt(request, () => getVehiclePositions(env, url.origin), "s-maxage=15");
     }
     if (path === "/api/gtfsrt/alerts") {
-      return serveFeed(request, () => getServiceAlerts(env, url.origin), "s-maxage=60, stale-while-revalidate=30");
-    }
-
-    if (path === "/api/ferry/alerts") {
-      return serveFeed(request, () => getFerryAlerts(url.origin), "s-maxage=60, stale-while-revalidate=30");
+      return serveGtfsRt(request, () => getServiceAlerts(env, url.origin), "s-maxage=60, stale-while-revalidate=30");
     }
 
     // --- Any other /api/* is unknown: all routes are native now (the legacy

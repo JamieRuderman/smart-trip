@@ -18,7 +18,7 @@ import {
   upcomingFerries,
 } from "@/lib/scheduleUtils";
 import { stationHslChannels, stationZoneMap } from "@/lib/stationUtils";
-import { minutesOfDay, parseTimeToMinutes, toLocalDateKey } from "@/lib/timeUtils";
+import { minutesOfDay, parseTimeToMinutes } from "@/lib/timeUtils";
 import {
   cardTripState,
   myTripCardStyle,
@@ -27,8 +27,7 @@ import {
 } from "@/lib/tripTheme";
 import { SectionCard } from "@/components/ui/section-card";
 import { PAGE_CONTENT_WIDTH, PageBand } from "@/components/PageBand";
-import { FerryAlertNotice } from "@/components/FerryAlertNotice";
-import { FerryScheduleLink } from "@/components/FerryLeg";
+import { FerryAlertsNote, FerryScheduleLink } from "@/components/FerryLeg";
 import { TimeDisplay, formatTime } from "@/components/TimeDisplay";
 import { TrainBadge } from "@/components/TrainBadge";
 import { TripRow } from "@/components/TripRow";
@@ -393,7 +392,7 @@ function FerryDepartures() {
 
   return (
     <>
-      <FerryAlertNotice serviceDate={toLocalDateKey(currentTime)} />
+      <FerryAlertsNote className="mb-3" />
       {ferries.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           {t("stationInfo.noMoreFerries")}

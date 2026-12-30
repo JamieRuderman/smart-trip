@@ -23,7 +23,7 @@ import { AlarmStatusIcon, AlarmStatusLabel } from "./AlarmStatusLabel";
 import { ShareTripButton } from "./ShareTripButton";
 import { sharedTripServiceDate } from "@/lib/sharedTrip";
 import { DepartureReminder } from "./DepartureReminder";
-import { nextServiceDate, type ProcessedTrip } from "@/lib/scheduleUtils";
+import { ferryScheduleFor, type ProcessedTrip } from "@/lib/scheduleUtils";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import type { Station } from "@/types/smartSchedule";
 import { useTranslation } from "react-i18next";
@@ -141,9 +141,7 @@ export function TripDetailContent({
   const isAtDestination = !isOtherDay && alarmAtDestination;
 
   const serviceDate = futureServiceDate ?? sharedTripServiceDate(currentTime, scheduleType);
-  // The device's day, as in the trip list: `serviceDate` is the Pacific one, which
-  // is still yesterday for a rider east of it just after midnight.
-  const ferryServiceDate = nextServiceDate(currentTime, scheduleType);
+  const ferrySchedule = ferryScheduleFor(currentTime, scheduleType);
 
   const shareButton = (
     <ShareTripButton
@@ -415,7 +413,7 @@ export function TripDetailContent({
             <FerryLeg
               ferry={trip.inboundFerry}
               trainTime={departureTime}
-              serviceDate={ferryServiceDate}
+              ferrySchedule={ferrySchedule}
               timeFormat={timeFormat}
               inbound
             />
@@ -445,7 +443,7 @@ export function TripDetailContent({
             <FerryLeg
               ferry={trip.outboundFerry}
               trainTime={arrivalTime}
-              serviceDate={ferryServiceDate}
+              ferrySchedule={ferrySchedule}
               timeFormat={timeFormat}
             />
           </div>

@@ -143,11 +143,9 @@
     "nextFerry": "Next ferry",
     "earlierFerry": "Earlier ferry",
     "lastFerry": "Last ferry of the day",
-    "goldenGateSchedule": "Golden Gate Ferry schedule"
-  },
-  "ferryAlert": {
-    "title": "Ferry alerts for {{day}}",
-    "body": "Ferry times shown are the regular schedule. Some may be canceled or changed, so check with Golden Gate Ferry before you go."
+    "goldenGateSchedule": "Golden Gate Ferry schedule",
+    "cancellationsNotShown": "Ferry times don't include cancellations.",
+    "checkAlerts": "Check ferry alerts"
   },
   "tripCard": {
     "nextTrain": "Next train",

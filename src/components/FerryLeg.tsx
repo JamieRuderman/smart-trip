@@ -9,11 +9,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { FERRY_CONSTANTS } from "@/lib/fareConstants";
-import { adjacentFerry, ferryScheduleOn } from "@/lib/scheduleUtils";
+import { adjacentFerry } from "@/lib/scheduleUtils";
 import { calculateTimeDifference, isQuickConnection } from "@/lib/timeUtils";
 import { stateIconText, stateLineColor, stateText } from "@/lib/tripTheme";
+import type { ScheduleType } from "@/data/trainSchedules";
 import type { FerryConnection } from "@/types/smartSchedule";
-import { FerryAlertNotice } from "./FerryAlertNotice";
 import { GutterRow } from "./GutterRow";
 import { TimeDisplay } from "./TimeDisplay";
 import { WalkIcon } from "./icons/WalkIcon";
@@ -25,8 +25,8 @@ interface FerryLegProps {
   /** Live-aware train time at Larkspur: its departure for an inbound ferry,
    *  its arrival for an outbound one. */
   trainTime: string;
-  /** The day the trip runs, "YYYY-MM-DD". */
-  serviceDate: string;
+  /** The ferry timetable running that day. */
+  ferrySchedule: ScheduleType | null;
   timeFormat: "12h" | "24h";
 }
 
@@ -40,7 +40,7 @@ export function FerryLeg({
   ferry,
   inbound = false,
   trainTime,
-  serviceDate,
+  ferrySchedule,
   timeFormat,
 }: FerryLegProps) {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ export function FerryLeg({
     ? calculateTimeDifference(ferry.arrive, trainTime)
     : calculateTimeDifference(trainTime, ferry.depart);
   const rideMinutes = calculateTimeDifference(ferry.depart, ferry.arrive);
-  const alternative = adjacentFerry(ferry, inbound, ferryScheduleOn(serviceDate));
+  const alternative = adjacentFerry(ferry, inbound, ferrySchedule);
 
   const sfStop = (
     <TerminalName
@@ -72,7 +72,6 @@ export function FerryLeg({
 
   return (
     <div>
-      <FerryAlertNotice serviceDate={serviceDate} />
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
@@ -170,6 +169,9 @@ export function FerryLeg({
           </div>
         </div>
       )}
+      <GutterRow>
+        <FerryAlertsNote className="py-1" />
+      </GutterRow>
     </div>
   );
 }
@@ -289,8 +291,38 @@ export function FerryTransfer({
 export function FerryScheduleLink({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
+    <FerryLink href={FERRY_CONSTANTS.SCHEDULE_URL} className={className}>
+      {t("ferry.goldenGateSchedule")}
+    </FerryLink>
+  );
+}
+
+/** Points riders to Golden Gate Ferry's alerts page, since no feed was found
+ *  that carries its cancellations (#187). */
+export function FerryAlertsNote({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className={cn("text-xs text-muted-foreground", className)}>
+      {t("ferry.cancellationsNotShown")}{" "}
+      <FerryLink href={FERRY_CONSTANTS.ALERTS_URL} className="text-foreground">
+        {t("ferry.checkAlerts")}
+      </FerryLink>
+    </p>
+  );
+}
+
+function FerryLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
     <a
-      href={FERRY_CONSTANTS.SCHEDULE_URL}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
@@ -298,7 +330,7 @@ export function FerryScheduleLink({ className }: { className?: string }) {
         className,
       )}
     >
-      {t("ferry.goldenGateSchedule")}
+      {children}
       <ExternalLink className="h-3 w-3" aria-hidden="true" />
     </a>
   );

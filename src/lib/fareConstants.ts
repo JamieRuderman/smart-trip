@@ -86,6 +86,8 @@ export const FERRY_CONSTANTS = {
 
   FARES_URL: "https://www.goldengate.org/ferry/ferry-fares-payment/",
 
+  ALERTS_URL: "https://www.goldengate.org/service-alerts/",
+
   ADULT_PAPER_TICKET_FARE: 14,
 } as const;
 

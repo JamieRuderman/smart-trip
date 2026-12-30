@@ -61,7 +61,7 @@ const MAX_LEAD_DAYS = 90;
 /** The same for the end day of an alert that is already in effect. */
 const MAX_END_LEAD_DAYS = 270;
 
-const DATE = String.raw`(\d{1,2})\/(\d{1,2})(?:\/(?:\d{4}|\d{2}))?`;
+const DATE = String.raw`(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?`;
 /** "12/14", "12/24 - 1/1", "12/24-26" or "through 1/15", but not the times in
  *  "5:10/6:10 PM" or the fraction in "1/2 hour delays". */
 const NAMED_DAYS = new RegExp(
@@ -70,27 +70,32 @@ const NAMED_DAYS = new RegExp(
   "gi",
 );
 
-/** The days a headline names, one entry per day or range. Headlines rarely carry
- *  a year, so each start is the latest that is at most `MAX_LEAD_DAYS` ahead. */
+/** The days a headline names, one entry per day or range. A start without a year,
+ *  which is the usual form, is the latest that is at most `MAX_LEAD_DAYS` ahead. */
 export function alertDates(
   title: string,
   today: string,
 ): Pick<FerryAlert, "startDate" | "endDate">[] {
   const year = Number(today.slice(0, 4));
-  const occurrences = (month: string, day: string) =>
-    [year - 1, year, year + 1, year + 2].flatMap((y) => dateKey(y, Number(month), Number(day)) ?? []);
+  const occurrences = (month: string, day: string, named?: string) =>
+    (named ? [2000 + (Number(named) % 100)] : [year - 1, year, year + 1, year + 2]).flatMap(
+      (y) => dateKey(y, Number(month), Number(day)) ?? [],
+    );
   const daysAhead = (days: number) =>
     new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 
   const spans = [...title.matchAll(NAMED_DAYS)].flatMap(
-    ([, through, month, day, endMonth = month, toDay, lastDay]) => {
+    ([, through, month, day, namedYear, endMonth = month, toDay, namedEndYear, lastDay]) => {
       const horizon = daysAhead(through ? MAX_END_LEAD_DAYS : MAX_LEAD_DAYS);
-      const first = occurrences(month, day)
-        .filter((key) => key <= horizon)
+      const endYear = namedEndYear ?? (toDay ? undefined : namedYear);
+      const endDay = toDay ?? (Number(lastDay) > Number(day) ? lastDay : day);
+      const ends = occurrences(endMonth, endDay, endYear);
+      const latest = (namedEndYear && ends[0]) || horizon;
+      const first = occurrences(month, day, namedYear)
+        .filter((key) => namedYear || key <= latest)
         .pop();
       if (!first) return [];
-      const endDay = toDay ?? (Number(lastDay) > Number(day) ? lastDay : day);
-      const endDate = occurrences(endMonth, endDay).find((key) => key >= first) ?? first;
+      const endDate = ends.find((key) => key >= first) ?? first;
       return [{ startDate: through && today < first ? today : first, endDate }];
     },
   );

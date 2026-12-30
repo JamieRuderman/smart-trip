@@ -109,6 +109,15 @@ describe("alertDates", () => {
     expect(days("12/30/26 ALERT")).toEqual(["2026-12-30..2026-12-30"]);
   });
 
+  it("honors a year the headline names", () => {
+    expect(days("12/30/2025 LARKSPUR CANCELED")).toEqual(["2025-12-30..2025-12-30"]);
+    expect(days("12/30/27 LARKSPUR CANCELED")).toEqual(["2027-12-30..2027-12-30"]);
+    expect(days("12/24/25 - 1/1/26 HOLIDAY SERVICE")).toEqual(["2025-12-24..2026-01-01"]);
+    expect(days("12/24 - 1/1/26 HOLIDAY SERVICE")).toEqual(["2025-12-24..2026-01-01"]);
+    expect(days("12/24/26 - 1/1 HOLIDAY SERVICE")).toEqual(["2026-12-24..2027-01-01"]);
+    expect(days("GATE CLOSED THROUGH 1/15/27")).toEqual(["2026-12-30..2027-01-15"]);
+  });
+
   it("keeps a long-running alert in effect past its sixth month", () => {
     expect(days("3/15 - 10/31 GATE C", "2026-10-15")).toEqual(["2026-03-15..2026-10-31"]);
     expect(days("12/17 GATE B UNTIL FURTHER NOTICE", "2027-07-01")).toEqual(["2026-12-17.."]);

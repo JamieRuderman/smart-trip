@@ -120,7 +120,10 @@ describe("getFerryAlerts", () => {
       },
     });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it("reads the page once while the result is cached", async () => {
     fetchSpy.mockImplementation(async () => new Response(page([item("12/30 LARKSPUR")])));
@@ -130,8 +133,20 @@ describe("getFerryAlerts", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("throws on an error page and caches nothing", async () => {
-    fetchSpy.mockImplementation(async () => new Response("busy", { status: 503 }));
+  it("keeps the last alerts when a later read fails or the page changes", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-30T12:00:00-08:00") });
+    fetchSpy.mockResolvedValueOnce(new Response(page([item("12/30 LARKSPUR")])));
+    const first = await getFerryAlerts("https://t.test");
+
+    vi.advanceTimersByTime(6 * 60_000);
+    fetchSpy.mockResolvedValueOnce(new Response("<html>Redesigned</html>"));
+    expect(await getFerryAlerts("https://t.test")).toEqual(first);
+    expect(await getFerryAlerts("https://t.test")).toEqual(first);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws on an error page with nothing cached", async () => {
+    fetchSpy.mockResolvedValue(new Response("busy", { status: 503 }));
     await expect(getFerryAlerts("https://t.test")).rejects.toThrow("503");
     expect(store.size).toBe(0);
   });

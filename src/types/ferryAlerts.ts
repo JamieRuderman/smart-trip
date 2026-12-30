@@ -1,5 +1,4 @@
 export interface FerryAlert {
-  id: string;
   /** Golden Gate Ferry's own headline, which carries its dates. */
   title: string;
   /** First day it covers, "YYYY-MM-DD". */

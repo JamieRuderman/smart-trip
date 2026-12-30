@@ -9,10 +9,9 @@ import {
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { FERRY_CONSTANTS } from "@/lib/fareConstants";
-import { adjacentFerry } from "@/lib/scheduleUtils";
+import { adjacentFerry, ferryScheduleOn } from "@/lib/scheduleUtils";
 import { calculateTimeDifference, isQuickConnection } from "@/lib/timeUtils";
 import { stateIconText, stateLineColor, stateText } from "@/lib/tripTheme";
-import type { ScheduleType } from "@/data/trainSchedules";
 import type { FerryConnection } from "@/types/smartSchedule";
 import { FerryAlertNotice } from "./FerryAlertNotice";
 import { GutterRow } from "./GutterRow";
@@ -26,8 +25,6 @@ interface FerryLegProps {
   /** Live-aware train time at Larkspur: its departure for an inbound ferry,
    *  its arrival for an outbound one. */
   trainTime: string;
-  /** The ferry timetable running that day. */
-  ferrySchedule: ScheduleType | null;
   /** The day the trip runs, "YYYY-MM-DD". */
   serviceDate: string;
   timeFormat: "12h" | "24h";
@@ -43,7 +40,6 @@ export function FerryLeg({
   ferry,
   inbound = false,
   trainTime,
-  ferrySchedule,
   serviceDate,
   timeFormat,
 }: FerryLegProps) {
@@ -55,7 +51,7 @@ export function FerryLeg({
     ? calculateTimeDifference(ferry.arrive, trainTime)
     : calculateTimeDifference(trainTime, ferry.depart);
   const rideMinutes = calculateTimeDifference(ferry.depart, ferry.arrive);
-  const alternative = adjacentFerry(ferry, inbound, ferrySchedule);
+  const alternative = adjacentFerry(ferry, inbound, ferryScheduleOn(serviceDate));
 
   const sfStop = (
     <TerminalName

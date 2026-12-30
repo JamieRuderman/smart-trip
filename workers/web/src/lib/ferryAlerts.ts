@@ -1,12 +1,13 @@
 import { agencyDateKey } from "../../../../src/lib/timeUtils.js";
 import type { FerryAlert, FerryAlertsResponse } from "../../../../src/types/ferryAlerts.js";
-import { edgeCache } from "./gtfsrt.js";
+import { cachedFeed } from "./feedCache.js";
 
 // 511 carries no Golden Gate Ferry disruptions and the agency has no alert feed,
 // so this reads the page its riders are sent to.
 const ALERTS_PAGE = "https://www.goldengate.org/service-alerts/";
 const UPSTREAM_TIMEOUT_MS = 10_000;
-const CACHE_SECONDS = 300;
+const FRESHNESS_MS = 300_000;
+const CACHE_BACKSTOP_SECONDS = 3600;
 
 const ENTITIES: Record<string, string> = {
   amp: "&",
@@ -21,28 +22,26 @@ const ENTITIES: Record<string, string> = {
   lsquo: "‘",
 };
 
-function decodeEntities(html: string): string {
-  return html.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (match, hex, dec, name) => {
+/** Decodes entities and drops the zero-width characters editors paste in, which
+ *  break links. */
+function decodeText(html: string): string {
+  const decoded = html.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (match, hex, dec, name) => {
     if (name) return ENTITIES[name.toLowerCase()] ?? match;
     const code = hex ? parseInt(hex, 16) : Number(dec);
     return code <= 0x10ffff ? String.fromCodePoint(code) : match;
   });
+  return decoded.replace(/[\u200b-\u200d\ufeff]/g, "");
 }
 
 function textOf(html: string): string {
-  return decodeEntities(html.replace(/<[^>]*>/g, " "))
-    .replace(/[\u200b-\u200d\ufeff]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeText(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 /** The alert's link, when it goes to the agency or its bulletin service. */
 function bulletinUrl(href: string | undefined): string | undefined {
   if (!href) return undefined;
-  // Editors paste links with a trailing zero-width space, which breaks them.
-  const cleaned = decodeEntities(href).replace(/[\u200b-\u200d\ufeff]/g, "").trim();
   try {
-    const url = new URL(cleaned, ALERTS_PAGE);
+    const url = new URL(decodeText(href).trim(), ALERTS_PAGE);
     const trusted = /(^|\.)(goldengate\.org|govdelivery\.com)$/.test(url.hostname);
     return url.protocol === "https:" && trusted ? url.href : undefined;
   } catch {
@@ -65,26 +64,21 @@ export function alertDates(
 ): Pick<FerryAlert, "startDate" | "endDate"> | null {
   const year = Number(today.slice(0, 4));
   const named = [...title.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g)]
-    .map(([, month, day]) => [Number(month), Number(day)] as const)
-    .filter(([month, day]) => dateKey(2024, month, day) !== null);
+    .map(([, month, day]) =>
+      [year - 1, year, year + 1, year + 2].flatMap(
+        (y) => dateKey(y, Number(month), Number(day)) ?? [],
+      ),
+    )
+    .filter((occurrences) => occurrences.length > 0);
   if (named.length === 0) return null;
 
   const daysAway = (key: string) => Math.abs(Date.parse(key) - Date.parse(today));
-  const [startDate] = [year - 1, year, year + 1]
-    .map((y) => dateKey(y, ...named[0]))
-    .filter((key): key is string => key !== null)
-    .sort((a, b) => daysAway(a) - daysAway(b));
-  if (!startDate) return null;
+  const startDate = named[0].reduce((a, b) => (daysAway(b) < daysAway(a) ? b : a));
   if (/until further notice|\bbegin|\bstart|\beffective\b/i.test(title)) {
     return { startDate, endDate: null };
   }
-
-  const startYear = Number(startDate.slice(0, 4));
-  const last = named[named.length - 1];
-  const sameYear = dateKey(startYear, ...last);
-  const endDate =
-    sameYear && sameYear >= startDate ? sameYear : dateKey(startYear + 1, ...last);
-  return { startDate, endDate: endDate ?? startDate };
+  const endDate = named[named.length - 1].find((key) => key >= startDate) ?? startDate;
+  return { startDate, endDate };
 }
 
 /** The page repeats alerts for the agency's other ferries under Larkspur. */
@@ -113,21 +107,22 @@ export function parseFerryAlerts(html: string, today: string): FerryAlert[] {
       const dates = alertDates(title, today);
       if (!dates || isForAnotherRoute(title)) return [];
       const url = bulletinUrl(item.match(/<a\s[^>]*href="([^"]*)"/)?.[1]);
-      return [{ id: `${dates.startDate} ${title}`, title, ...dates, url }];
+      return [{ title, ...dates, url }];
     });
 }
 
 export async function getFerryAlerts(origin: string): Promise<FerryAlertsResponse> {
-  const cache = edgeCache();
-  const key = new Request(`${origin}/__feed-cache/ferry-alerts`);
-  const cached = await cache.match(key).catch(() => undefined);
-  if (cached) return (await cached.json()) as FerryAlertsResponse;
-
-  const res = await fetch(ALERTS_PAGE, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`Golden Gate alerts page responded ${res.status}`);
-  const body = { alerts: parseFerryAlerts(await res.text(), agencyDateKey(new Date())) };
-  await cache
-    .put(key, Response.json(body, { headers: { "cache-control": `max-age=${CACHE_SECONDS}` } }))
-    .catch(() => {});
-  return body;
+  const bytes = await cachedFeed({
+    name: "ferry-alerts",
+    freshnessMs: FRESHNESS_MS,
+    backstopSeconds: CACHE_BACKSTOP_SECONDS,
+    origin,
+    load: async () => {
+      const res = await fetch(ALERTS_PAGE, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`Golden Gate alerts page responded ${res.status}`);
+      const alerts = parseFerryAlerts(await res.text(), agencyDateKey(new Date()));
+      return new TextEncoder().encode(JSON.stringify({ alerts }));
+    },
+  });
+  return JSON.parse(new TextDecoder().decode(bytes)) as FerryAlertsResponse;
 }

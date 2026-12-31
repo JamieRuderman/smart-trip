@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useDeferredCommit } from "@/hooks/useDeferredCommit";
 import {
   boardingInstant,
-  loadFocusedTrip,
-  sameFocusIdentity,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
+import { loadReminderLead, saveReminderDefault, saveReminderLead } from "@/lib/leaveReminder";
 import { isReminderSupported } from "@/lib/notificationScheduler";
 import { MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
 import { buildReminderText } from "@/lib/reminderText";
@@ -19,7 +18,6 @@ import { BandSwitch } from "./ui/switch";
 import { WheelPicker } from "./ui/wheel-picker";
 import { WalkIcon } from "./icons/WalkIcon";
 
-const DEFAULT_LEAD_MINUTES = 15;
 const CLOSE_TO_DEPARTURE_MINUTES = 3;
 
 interface ReminderControlProps {
@@ -66,7 +64,7 @@ export function ReminderControl({
   const storedLead = reminder && !reminderFired ? reminder.leadMinutes : null;
   const isSet = storedLead != null;
 
-  const [draftLead, setDraftLead] = useState(storedLead ?? DEFAULT_LEAD_MINUTES);
+  const [draftLead, setDraftLead] = useState(() => storedLead ?? loadReminderLead());
   const [pendingOn, setPendingOn] = useState<boolean | null>(null);
   const [error, setError] = useState<ReminderError>(null);
 
@@ -76,9 +74,6 @@ export function ReminderControl({
 
   const commit = useCallback(
     async (pickedLead: number | null) => {
-      // setReminder acts on whatever trip is focused now; a deferred wheel
-      // change outliving a train switch would arm the new one at this one's time.
-      if (!sameFocusIdentity(loadFocusedTrip(), focusedTrip)) return;
       // The minute clock can be ~60s stale, which would put the max lead's alarm at "now".
       const range = reminderLeadRange(departureAt, Date.now());
       if (pickedLead != null && range.tooLate) return;
@@ -92,7 +87,7 @@ export function ReminderControl({
         byFerry,
         timeFormat,
       });
-      const result = await setReminder(lead, departureAt, text);
+      const result = await setReminder(focusedTrip, lead, departureAt, text);
       if (result.ok === false && result.reason !== "no-focus") {
         setError(
           result.reason === "permission" ? "permission" : "schedule-failed"
@@ -113,25 +108,18 @@ export function ReminderControl({
   );
 
   const leadChange = useDeferredCommit(700);
-  // A wheel change still scheduling would re-save the reminder after a switch-off
-  // cleared it, leaving its new alarm armed; run commits one at a time.
-  const commitQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const enqueueCommit = (pickedLead: number | null) => {
-    const task = () => commit(pickedLead);
-    const run = commitQueue.current.then(task, task);
-    commitQueue.current = run.catch(() => undefined);
-    return run;
-  };
 
   const onWheelChange = (value: number) => {
     setDraftLead(value);
-    if (isSet) leadChange.schedule(() => void enqueueCommit(value));
+    saveReminderLead(value);
+    if (isSet) leadChange.schedule(() => void commit(value));
   };
 
   const toggle = async (on: boolean) => {
     leadChange.cancel();
+    saveReminderDefault(on);
     setPendingOn(on);
-    await enqueueCommit(on ? draftLead : null);
+    await commit(on ? draftLead : null);
     setPendingOn(null);
   };
 

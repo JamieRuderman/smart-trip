@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requestReview = vi.fn();
 let native = true;
+let platform = "ios";
 let active = true;
-vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native } }));
+vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native, getPlatform: () => platform } }));
 vi.mock("@capacitor/app", () => ({ App: { getState: async () => ({ isActive: active }) } }));
 vi.mock("@capawesome/capacitor-app-review", () => ({ AppReview: { requestReview: () => requestReview() } }));
 
@@ -15,8 +16,10 @@ import {
   isSmoothTrip,
   loadReviewPromptState,
   markRoughTrip,
+  markReviewAsked,
   recordCompletedTrip,
   requestReviewIfDue,
+  storeReviewUrl,
 } from "./reviewPrompt";
 
 const HOUR = 3_600_000;
@@ -38,9 +41,9 @@ describe("isSmoothTrip", () => {
 });
 
 describe("isReviewDue", () => {
-  it("waits for the third trip", () => {
-    expect(isReviewDue({ completedTrips: 2, lastCompletedAt: T0 }, T0)).toBe(false);
-    expect(isReviewDue({ completedTrips: 3, lastCompletedAt: T0 }, T0)).toBe(true);
+  it("waits for the first trip", () => {
+    expect(isReviewDue({ completedTrips: 0, lastCompletedAt: T0 }, T0)).toBe(false);
+    expect(isReviewDue({ completedTrips: 1, lastCompletedAt: T0 }, T0)).toBe(true);
   });
 
   it("only asks soon after a trip", () => {
@@ -67,15 +70,20 @@ describe("requestReviewIfDue", () => {
     active = true;
   });
 
-  it("asks once after the third trip and remembers it", async () => {
-    recordCompletedTrip("a", T0);
-    recordCompletedTrip("b", T0);
+  it("asks once after the first trip and remembers it", async () => {
     expect(await requestReviewIfDue(T0)).toBe(false);
-    recordCompletedTrip("c", T0);
+    recordCompletedTrip("a", T0);
     expect(await requestReviewIfDue(T0 + HOUR)).toBe(true);
     expect(await requestReviewIfDue(T0 + HOUR)).toBe(false);
     expect(requestReview).toHaveBeenCalledTimes(1);
-    expect(loadReviewPromptState()).toMatchObject({ lastAskedAt: T0 + HOUR, tripsAtLastAsk: 3 });
+    expect(loadReviewPromptState()).toMatchObject({ lastAskedAt: T0 + HOUR, tripsAtLastAsk: 1 });
+  });
+
+  it("does not ask a rider who just opened the store from the menu", async () => {
+    recordCompletedTrip("a", T0);
+    markReviewAsked(T0);
+    expect(await requestReviewIfDue(T0 + HOUR)).toBe(false);
+    expect(requestReview).not.toHaveBeenCalled();
   });
 
   it("never asks on the web", async () => {
@@ -116,5 +124,17 @@ describe("requestReviewIfDue", () => {
     expect(await requestReviewIfDue(T0)).toBe(false);
     expect(await requestReviewIfDue(T0)).toBe(false);
     expect(requestReview).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("storeReviewUrl", () => {
+  it("opens the review page of the app's own store, and nothing on the web", () => {
+    native = true;
+    platform = "ios";
+    expect(storeReviewUrl()).toMatch(/^https:\/\/apps\.apple\.com\/.*\?action=write-review$/);
+    platform = "android";
+    expect(storeReviewUrl()).toContain("play.google.com");
+    native = false;
+    expect(storeReviewUrl()).toBeNull();
   });
 });

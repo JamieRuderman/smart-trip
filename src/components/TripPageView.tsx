@@ -110,6 +110,7 @@ export function TripPageView({
           )}
           <ShareTripButton
             trip={trip}
+            live={live}
             serviceDate={focusedTrip.serviceDate}
             scheduleType={focusedTrip.scheduleType}
             timeFormat={TIME_FORMAT}
@@ -213,7 +214,6 @@ export function TripPageView({
                   realtimeArrivalTime={live?.liveArrivalTime ?? null}
                   liveStopDepartures={live?.allStopLiveDepartures}
                   currentTime={clockTime}
-                  timeFormat={TIME_FORMAT}
                   scheduleType={focusedTrip.scheduleType}
                   isFocused={false}
                   sheetOpen

@@ -9,6 +9,7 @@ import {
   findRealtimeStatus,
   useTripRealtimeStatusMap,
 } from "@/hooks/useTripUpdates";
+import { isLegSkipped } from "@/lib/legSkip";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 
@@ -21,6 +22,9 @@ export interface FocusedTripLive {
   live: TripRealtimeStatus | null;
   /** When the GTFS-RT data was last fetched (null if never — i.e. not loaded). */
   lastUpdated: Date | null;
+  /** Not cancelled or skipping the leg. False for today's run until the feed
+   *  loads, since a cancelled one looks like it runs before then. */
+  knownToRun: boolean;
 }
 
 /**
@@ -58,9 +62,13 @@ export function useFocusedTripLive(
     [statusMap, canceledByStartTime, trip],
   );
 
-  const live = isFocusedTripToday(focusedTrip, new Date(now))
-    ? realtimeStatus
-    : null;
+  const today = isFocusedTripToday(focusedTrip, new Date(now));
+  const live = today ? realtimeStatus : null;
+  const knownToRun =
+    !today ||
+    (lastUpdated != null &&
+      !live?.isCanceled &&
+      !isLegSkipped(live, focusedTrip.fromStation, focusedTrip.toStation));
 
-  return { trip, live, lastUpdated };
+  return { trip, live, lastUpdated, knownToRun };
 }

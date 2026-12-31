@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { TripIcon } from "./icons/TripIcon";
 import { Button } from "@/components/ui/button";
@@ -19,14 +19,12 @@ import {
 import {
   focusedBoardingInstant,
   focusedPlaces,
-  isFocusedTripToday,
   keepsFerry,
   replacementRun,
   sameFocusIdentity,
   type FocusedRun,
 } from "@/lib/focusedTrip";
 import { SAN_FRANCISCO, legPlaces } from "@/lib/places";
-import { buildReminderText } from "@/lib/reminderText";
 import {
   buildDepartureTimestamp,
   parseServiceDate,
@@ -59,7 +57,6 @@ interface DepartureReminderProps {
   liveStopDepartures?: Partial<Record<string, string>>;
   currentTime: Date;
   /** "12h" — controls the time format shown in the active reminder pill. */
-  timeFormat: "12h" | "24h";
   /** The schedule (weekday/weekend) the displayed trip belongs to — passed in
    *  from whatever surface rendered it (home list = the user's selected type,
    *  line map = today). NEVER inferred from "today" here: train numbers
@@ -104,14 +101,13 @@ export function DepartureReminder({
   realtimeArrivalTime,
   liveStopDepartures,
   currentTime,
-  timeFormat,
   scheduleType,
   isFocused,
   sheetOpen,
   onClose,
   variant = "sheet",
 }: DepartureReminderProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const openTripView = useOpenTripView();
 
   // A schedule other than today's runs on a later day: anchor its clock times
@@ -155,7 +151,6 @@ export function DepartureReminder({
     viaFerry: homeViaFerry,
     focusedTrip,
     focusTrip,
-    rescheduleReminder,
     setFromStation,
     setToStation,
     openStationsUpdated,
@@ -182,25 +177,6 @@ export function DepartureReminder({
     const a = buildDepartureTimestamp(anchorTime, effectiveArrival);
     return a < departureAt ? a + 24 * 60 * 60 * 1000 : a;
   }, [anchorTime, effectiveArrival, departureAt]);
-
-  // Departure used for ALL reminder math (lead range, fire time, drift). A
-  // focused view is the focused leg (see `isFocused`), so on today's service
-  // with the focus on today this view's live departureAt is the rider's
-  // boarding departure. Otherwise it's anchored to another day than the
-  // focus's — a non-today service (e.g. a weekend train picked on a weekday)
-  // to the next day running that schedule, a focus on another date (one picked
-  // past the next-day rollover, or an overnight run after midnight) to today —
-  // so use the stored serviceDate's departure instead, as ReminderDriftSync
-  // does (it reads the feed only on the focus's own day).
-  const reminderDepartureAt = useMemo(() => {
-    if (
-      thisFocus &&
-      (otherDayServiceDate != null || !isFocusedTripToday(thisFocus, currentTime))
-    ) {
-      return focusedBoardingInstant(thisFocus) ?? departureAt;
-    }
-    return departureAt;
-  }, [thisFocus, otherDayServiceDate, departureAt, currentTime]);
 
   // A "switch trains?" confirmation waiting on the rider: what to take if
   // they confirm.
@@ -374,34 +350,6 @@ export function DepartureReminder({
     openStationsUpdated();
     onClose();
   };
-
-  const byFerry = ferryDepartureTime != null;
-  const buildText = useCallback(
-    (leadMinutes: number) =>
-      buildReminderText(t, i18n.language, {
-        leadMinutes,
-        departureAt: reminderDepartureAt,
-        fromStation,
-        tripNumber,
-        byFerry,
-        timeFormat,
-      }),
-    [reminderDepartureAt, fromStation, byFerry, i18n.language, t, timeFormat, tripNumber]
-  );
-
-  // Live drift: when this focused trip has a reminder and the live departure
-  // implies a different fire time than what's stored, reschedule it.
-  // reminderDepartureAt is the live boarding departure on a focused view (see
-  // `isFocused`); off focus both reminder fields are null, so nothing runs.
-  const focusedReminderAt = thisFocus?.reminder?.reminderAt ?? null;
-  const focusedReminderLead = thisFocus?.reminder?.leadMinutes ?? null;
-  useEffect(() => {
-    if (focusedReminderAt == null || focusedReminderLead == null) return;
-    const expected = reminderDepartureAt - focusedReminderLead * 60_000;
-    if (expected === focusedReminderAt) return;
-    void rescheduleReminder(reminderDepartureAt, buildText(focusedReminderLead));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminderDepartureAt, focusedReminderAt, focusedReminderLead]);
 
   // Whether the pending switch keeps the focused run (same train, service day
   // and schedule) and only changes its leg. Trip numbers repeat across the

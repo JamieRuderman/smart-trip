@@ -9,6 +9,7 @@ import {
   MapPin,
   Monitor,
   Moon,
+  Star,
   Sun,
   Ticket,
   X,
@@ -33,6 +34,7 @@ import {
   setLanguageChoice,
   type LanguageChoice,
 } from "@/lib/languagePreference";
+import { markReviewAsked, storeReviewUrl } from "@/lib/reviewPrompt";
 import {
   isMenuOpen,
   searchWithMenu,
@@ -44,7 +46,10 @@ interface Item {
   icon: LucideIcon;
   path?: string;
   href?: string;
+  onClick?: () => void;
 }
+
+const REVIEW_URL = storeReviewUrl();
 
 const GROUPS: Item[][] = [
   [
@@ -55,6 +60,9 @@ const GROUPS: Item[][] = [
   [
     { path: SUPPORT_PATH, labelKey: "support.title", icon: LifeBuoy },
     { href: FEEDBACK_ISSUES_URL, labelKey: "support.suggest", icon: Github },
+    ...(REVIEW_URL
+      ? [{ href: REVIEW_URL, labelKey: "menu.rate", icon: Star, onClick: () => markReviewAsked() }]
+      : []),
   ],
 ];
 
@@ -213,11 +221,11 @@ export function AppMenuSheet() {
           <Fragment key={index}>
             {index > 0 && <hr className="my-2 border-border/60" />}
             <ul className={cn("-mx-5", index === 0 && "mt-2")}>
-              {items.map(({ path, href, labelKey, icon: Icon }) => (
+              {items.map(({ path, href, onClick, labelKey, icon: Icon }) => (
                 <LinkRow
                   key={labelKey}
                   href={href}
-                  onClick={path ? () => openPage(path) : undefined}
+                  onClick={path ? () => openPage(path) : onClick}
                   className="min-h-11 py-2"
                   leading={
                     <Icon

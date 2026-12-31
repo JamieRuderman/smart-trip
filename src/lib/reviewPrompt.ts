@@ -2,11 +2,12 @@ import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { AppReview } from "@capawesome/capacitor-app-review";
 import { logger } from "@/lib/logger";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/seo/constants";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 
 const STORAGE_KEY = "smart-train-review-prompt";
 
-const TRIPS_BEFORE_FIRST_ASK = 3;
+const TRIPS_BEFORE_FIRST_ASK = 1;
 const TRIPS_BETWEEN_ASKS = 5;
 export const DAYS_BETWEEN_ASKS = 120;
 const MAX_DELAY_MIN = 5;
@@ -76,6 +77,18 @@ export function recordCompletedTrip(tripKey: string, now = Date.now()) {
   saveReviewPromptState({ ...state, completedTrips: state.completedTrips + 1, lastCompletedAt: now });
 }
 
+/** The app's store listing, open to writing a review; null on the web. */
+export function storeReviewUrl(): string | null {
+  if (!Capacitor.isNativePlatform()) return null;
+  return Capacitor.getPlatform() === "ios" ? `${APP_STORE_URL}?action=write-review` : PLAY_STORE_URL;
+}
+
+/** Start the wait before the next ask, now that the rider has seen one. */
+export function markReviewAsked(now = Date.now()) {
+  const state = loadReviewPromptState();
+  saveReviewPromptState({ ...state, lastAskedAt: now, tripsAtLastAsk: state.completedTrips });
+}
+
 export async function requestReviewIfDue(now = Date.now()): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
   if (!isReviewDue(loadReviewPromptState(), now)) return false;
@@ -84,9 +97,8 @@ export async function requestReviewIfDue(now = Date.now()): Promise<boolean> {
   } catch {
     return false;
   }
-  const state = loadReviewPromptState();
-  if (!isReviewDue(state, now)) return false;
-  saveReviewPromptState({ ...state, lastAskedAt: now, tripsAtLastAsk: state.completedTrips });
+  if (!isReviewDue(loadReviewPromptState(), now)) return false;
+  markReviewAsked(now);
   try {
     await AppReview.requestReview();
     return true;

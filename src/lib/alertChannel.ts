@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import i18n from "@/lib/i18n";
 import { logger } from "@/lib/logger";
 import {
@@ -11,6 +12,7 @@ import {
   cancelNotification,
   ensureNotificationPermission,
   hasNotificationPermission,
+  isNotificationPermissionUndecided,
   scheduleNotification,
 } from "@/lib/notificationScheduler";
 
@@ -28,6 +30,8 @@ export type ScheduleAlertResult =
   | { ok: true; alarmId?: string }
   | { ok: false; reason: "permission" | "schedule-failed" };
 
+const SOONEST_ALARM_MS = 5_000;
+
 /**
  * Schedule an alert as a true alarm (iOS AlarmKit / Android) when one is
  * available and authorized, else as a local notification. Notification
@@ -43,7 +47,9 @@ async function scheduleAlertChannel(
 ): Promise<ScheduleAlertResult> {
   const alarm = await scheduleLeaveAlarm({
     label: alert.title,
-    fireAt: alert.at,
+    // The alarm plugins reject a past time, which kept the old, later alarm when a
+    // late train made up enough time to put the new one behind us.
+    fireAt: Math.max(alert.at, Date.now() + SOONEST_ALARM_MS),
     prompt,
     buttons: {
       stop: i18n.t("departureReminder.alarmStop"),
@@ -52,9 +58,12 @@ async function scheduleAlertChannel(
   });
   if (alarm.scheduled && alarm.alarmId) return { ok: true, alarmId: alarm.alarmId };
 
-  const granted = prompt
-    ? await ensureNotificationPermission()
-    : await hasNotificationPermission();
+  // Android's alarm prompt already asked for this same permission; asking again
+  // here showed it twice in a row, and a second no is permanent.
+  const granted =
+    prompt && Capacitor.getPlatform() !== "android"
+      ? await ensureNotificationPermission()
+      : await hasNotificationPermission();
   if (!granted) return { ok: false, reason: "permission" };
   try {
     await scheduleNotification(
@@ -111,13 +120,14 @@ export async function cancelAlertChannels(
   return notificationCanceled && alarmCanceled;
 }
 
-/** Whether an alert can be scheduled without a permission prompt. Where alarms
- *  exist and the rider hasn't decided on alarm access, the first alert should
- *  be the one that asks, so this says no. */
-export async function canAlertWithoutPrompt(): Promise<boolean> {
+/** Whether an alert can be scheduled now ("allowed"), only after the system
+ *  prompt ("undecided"), or not at all. Where alarms exist, a rider who hasn't
+ *  decided on alarm access is undecided even with notifications allowed. */
+export async function alertAccess(): Promise<"allowed" | "undecided" | "denied"> {
   if (await isAlarmAvailable()) {
-    if ((await checkAlarmAuth()) === "authorized") return true;
-    if (await isAlarmAuthUndecided()) return false;
+    if ((await checkAlarmAuth()) === "authorized") return "allowed";
+    if (await isAlarmAuthUndecided()) return "undecided";
   }
-  return hasNotificationPermission();
+  if (await hasNotificationPermission()) return "allowed";
+  return (await isNotificationPermissionUndecided()) ? "undecided" : "denied";
 }

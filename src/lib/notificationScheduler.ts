@@ -68,6 +68,18 @@ export async function hasNotificationPermission(): Promise<boolean> {
   );
 }
 
+/** Whether the app's rider has never answered the notification prompt. Always
+ *  false on the web, where browsers want a tap behind the request. */
+export async function isNotificationPermissionUndecided(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    return (await LocalNotifications.checkPermissions()).display === "prompt";
+  } catch (error) {
+    logger.warn("Failed to check native notification permission", error);
+    return false;
+  }
+}
+
 const WEB_NOTIFICATION_ICON = "/apple-touch-icon.png";
 
 // Browsers represent a timeout delay as a signed 32-bit integer.

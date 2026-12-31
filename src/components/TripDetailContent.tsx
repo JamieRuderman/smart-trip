@@ -146,6 +146,7 @@ export function TripDetailContent({
   const shareButton = (
     <ShareTripButton
       trip={trip}
+      live={isOtherDay ? null : realtimeStatus}
       serviceDate={serviceDate}
       scheduleType={scheduleType}
       timeFormat={timeFormat}
@@ -386,7 +387,6 @@ export function TripDetailContent({
             realtimeArrivalTime={realtimeStatus?.liveArrivalTime ?? null}
             liveStopDepartures={realtimeStatus?.allStopLiveDepartures}
             currentTime={currentTime}
-            timeFormat={timeFormat}
             scheduleType={scheduleType}
             isFocused={isFocused}
             sheetOpen={isOpen}

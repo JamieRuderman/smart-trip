@@ -3,11 +3,8 @@ import type { Station } from "@/types/smartSchedule";
 import type { Place } from "@/lib/places";
 import type { FocusedTrip } from "@/lib/focusedTrip";
 import type { syncFocusedActivityContent } from "@/lib/liveActivityController";
-import type {
-  FocusTripInput,
-  ReminderText,
-  SetReminderResult,
-} from "@/hooks/useFocusedTrip";
+import type { FocusTripInput } from "@/hooks/useFocusedTrip";
+import type { ReminderText, SetReminderResult } from "@/lib/leaveReminder";
 
 /** A train the trip page shows before (or without) it being taken: its run
  *  between two places on one schedule. */
@@ -48,11 +45,16 @@ export interface StationSelection {
   focusedTrip: FocusedTrip | null;
   focusTrip: (input: FocusTripInput) => Promise<void>;
   setReminder: (
+    target: FocusTripInput,
     leadMinutes: number | null,
     departureAt: number,
     text: ReminderText,
   ) => Promise<SetReminderResult>;
-  rescheduleReminder: (departureAt: number, text: ReminderText) => Promise<void>;
+  rescheduleReminder: (
+    target: FocusTripInput,
+    departureAt: number,
+    text: ReminderText,
+  ) => Promise<void>;
   /** Push live departure/arrival/delay into the focused trip's iOS Live
    *  Activity (no-op when none is running — non-iOS, unsupported, off). */
   updateLiveActivity: typeof syncFocusedActivityContent;

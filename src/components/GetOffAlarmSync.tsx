@@ -15,7 +15,6 @@ import {
   loadExitAlarmLead,
   rescheduleGetOffAlarm,
 } from "@/lib/getOffAlarm";
-import { isLegSkipped } from "@/lib/legSkip";
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import { useNow } from "@/hooks/useNow";
 
@@ -34,21 +33,18 @@ export function GetOffAlarmSync() {
 function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const { t, i18n } = useTranslation();
   const now = useNow(30_000) * 1000;
-  const { live, lastUpdated } = useFocusedTripLive(focusedTrip, now);
-  const feedLoaded = lastUpdated != null;
+  const { live, lastUpdated, knownToRun } = useFocusedTripLive(focusedTrip, now);
+  const stopsRunning = lastUpdated != null && !knownToRun;
   const armed = focusedTrip.getOffAlarm != null;
   const lead = armed ? armedLeadMinutes(focusedTrip) : loadExitAlarmLead();
   const timing = getOffAlarmTiming(focusedTrip, live, lead);
   const fireAt = timing?.fireAt ?? null;
   const arrivalAt = timing?.arrivalAt ?? null;
   const hasLiveArrival = live?.liveArrivalTime != null;
-  const runs =
-    !live?.isCanceled &&
-    !isLegSkipped(live, focusedTrip.fromStation, focusedTrip.toStation);
 
   useEffect(() => {
-    if (armed && feedLoaded && !runs) void clearGetOffAlarm(focusedTrip);
-  }, [focusedTrip, armed, feedLoaded, runs]);
+    if (armed && stopsRunning) void clearGetOffAlarm(focusedTrip);
+  }, [focusedTrip, armed, stopsRunning]);
 
   useEffect(() => {
     if (fireAt == null || arrivalAt == null) return;
@@ -58,8 +54,7 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
       arrivalAt,
     });
     if (!armed) {
-      // Before the feed loads, a cancelled or skipped run looks like it runs.
-      if (feedLoaded && runs) void autoArmGetOffAlarm(focusedTrip, fireAt, text, lead);
+      if (knownToRun) void autoArmGetOffAlarm(focusedTrip, fireAt, text, lead);
       return;
     }
     // Only a live prediction moves the alarm: before the feed loads, or while a
@@ -71,8 +66,7 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     arrivalAt,
     armed,
     lead,
-    feedLoaded,
-    runs,
+    knownToRun,
     hasLiveArrival,
     t,
     i18n.language,

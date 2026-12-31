@@ -66,6 +66,9 @@ export interface FocusedTrip {
    *  departure/arrival are derived from static schedule + this date. */
   serviceDate: string;
   reminder: FocusedTripReminder | null;
+  /** Set when the trip is taken, until the reminder's automatic arm is decided
+   *  either way. Absent on a trip taken before the reminder defaulted on. */
+  reminderAutoPending?: true;
   getOffAlarm?: FocusedTripGetOffAlarm;
   /** Caller-chosen id of the running iOS Live Activity (lock screen + Dynamic
    *  Island countdown) for this trip, when one was started. iOS 16.2+ only;
@@ -228,6 +231,7 @@ function isFocusedTrip(value: unknown): value is FocusedTrip {
     typeof r.serviceDate === "string" &&
     SERVICE_DATE_RE.test(r.serviceDate as string) &&
     reminderOk &&
+    (r.reminderAutoPending === undefined || r.reminderAutoPending === true) &&
     getOffAlarmOk &&
     liveActivityIdOk &&
     liveActivityScheduledForOk &&

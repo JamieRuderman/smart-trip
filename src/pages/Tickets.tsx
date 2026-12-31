@@ -1,10 +1,18 @@
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, CreditCard, Smartphone } from "lucide-react";
+import { AlertTriangle, CalendarDays, CreditCard, Ship, Users, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useStationSelection } from "@/contexts/stationSelection";
 import { useRouteFare } from "@/hooks/useRouteFare";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
-import { formatFarePrice } from "@/lib/fareConstants";
+import {
+  CLIPPER_ADULT_DAILY_MAX,
+  FARE_CONSTANTS,
+  FARE_TYPES,
+  formatFarePrice,
+  TRANSFER_DISCOUNT_MAX,
+  WEEKEND_DAY_PASS_PRICES,
+} from "@/lib/fareConstants";
 import { isFerryLeg } from "@/lib/places";
 import { SectionCard, TintedCard } from "@/components/ui/section-card";
 import { FareSelect } from "@/components/FareSelect";
@@ -43,8 +51,23 @@ function RouteFare() {
   );
 }
 
-function TapSteps() {
+function StepRow({ marker, lead, body }: { marker: ReactNode; lead: string; body: string }) {
+  return (
+    <div className="flex gap-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
+        {marker}
+      </span>
+      <p>
+        <span className="block font-medium text-foreground">{lead}</span>
+        <span className="block text-sm leading-relaxed text-muted-foreground">{body}</span>
+      </p>
+    </div>
+  );
+}
+
+function TapSteps({ viaFerry }: { viaFerry: boolean }) {
   const { t } = useTranslation();
+  const { preferences } = useUserPreferences();
   const steps = [
     { lead: t("tickets.steps.onLead"), body: t("tickets.steps.onBody") },
     { lead: t("tickets.steps.offLead"), body: t("tickets.steps.offBody") },
@@ -54,20 +77,30 @@ function TapSteps() {
       <h2 className="text-lg font-semibold text-foreground">{t("tickets.steps.title")}</h2>
       <ol className="mt-4 space-y-4">
         {steps.map(({ lead, body }, index) => (
-          <li key={lead} className="flex gap-3">
-            <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
-              aria-hidden="true"
-            >
-              {index + 1}
-            </span>
-            <span>
-              <span className="block font-medium text-foreground">{lead}</span>
-              <span className="block text-sm leading-relaxed text-muted-foreground">{body}</span>
-            </span>
+          <li key={lead}>
+            <StepRow
+              marker={
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                  {index + 1}
+                </span>
+              }
+              lead={lead}
+              body={body}
+            />
           </li>
         ))}
       </ol>
+      {viaFerry && (
+        <div className="mt-4">
+          <StepRow
+            marker={<Ship className="h-5 w-5 text-primary" />}
+            lead={t("tickets.steps.ferryLead")}
+            body={t("tickets.steps.ferryBody", {
+              discount: TRANSFER_DISCOUNT_MAX[preferences.selectedFareType].toFixed(2),
+            })}
+          />
+        </div>
+      )}
       <p className="mt-5 flex gap-2.5 rounded-lg bg-smart-gold/10 p-3 text-sm leading-relaxed text-smart-gold-foreground">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         {t("tickets.steps.warning")}
@@ -76,42 +109,87 @@ function TapSteps() {
   );
 }
 
-function OtherWays() {
+function PaymentOption({ icon: Icon, lead, children }: { icon: LucideIcon; lead: string; children: ReactNode }) {
+  return (
+    <div>
+      <h3 className="flex items-center gap-2 font-medium text-foreground">
+        <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        {lead}
+      </h3>
+      <div className="mt-0.5 space-y-1 text-sm leading-relaxed text-muted-foreground">{children}</div>
+    </div>
+  );
+}
+
+function DayPassAdvice({ passPrice }: { passPrice: number }) {
   const { t } = useTranslation();
+  const { preferences } = useUserPreferences();
+  const { fromPlace, toPlace } = useStationSelection();
+  const oneWay = useRouteFare(fromPlace, toPlace);
+  if (fromPlace && toPlace && isFerryLeg(fromPlace, toPlace)) return <p>{t("tickets.app.passFerry")}</p>;
+  if (oneWay == null) {
+    const perZone = FARE_CONSTANTS.ADULT_FARE_PER_ZONE * FARE_TYPES[preferences.selectedFareType].multiplier;
+    const zones = Math.floor(passPrice / (2 * perZone)) + 1;
+    return <p>{t("tickets.app.passAnyTrip", { zones })}</p>;
+  }
+
+  const roundTrip = oneWay * 2;
+  const saving = roundTrip - passPrice;
+  return (
+    <p>
+      {t(saving > 0 ? "tickets.app.passSaves" : "tickets.app.passCostsMore", {
+        from: fromPlace,
+        to: toPlace,
+        roundTrip: roundTrip.toFixed(2),
+        saving: saving.toFixed(2),
+      })}
+    </p>
+  );
+}
+
+function WhenYouNeedTheApp({ viaFerry }: { viaFerry: boolean }) {
+  const { t } = useTranslation();
+  const { preferences } = useUserPreferences();
+  const passPrice = WEEKEND_DAY_PASS_PRICES[preferences.selectedFareType];
   const platform = Capacitor.getPlatform();
   return (
     <SectionCard className="p-5">
-      <h2 className="text-lg font-semibold text-foreground">{t("tickets.other.title")}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{t("tickets.app.title")}</h2>
       <div className="mt-4 space-y-5">
-        <div>
-          <p className="flex items-center gap-2 font-medium text-foreground">
-            <CreditCard className="h-4 w-4 text-primary" aria-hidden="true" />
-            {t("tickets.other.clipperLead")}
-          </p>
-          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-            {t("tickets.other.clipperBody")}
-          </p>
-          <div className="mt-2">
-            <ExternalLink href="https://www.clippercard.com/">{t("tickets.clipperLink")}</ExternalLink>
-          </div>
-        </div>
-        <div>
-          <p className="flex items-center gap-2 font-medium text-foreground">
-            <Smartphone className="h-4 w-4 text-primary" aria-hidden="true" />
-            {t("tickets.other.eticketsLead")}
-          </p>
-          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-            {t("tickets.other.eticketsBody")}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {platform !== "android" && (
-              <ExternalLink href={ETICKETS_APP_STORE_URL}>App Store</ExternalLink>
-            )}
-            {platform !== "ios" && (
-              <ExternalLink href={ETICKETS_PLAY_URL}>Google Play</ExternalLink>
-            )}
-          </div>
-        </div>
+        {passPrice != null && (
+          <PaymentOption icon={CalendarDays} lead={t("tickets.app.passLead", { price: passPrice })}>
+            <p>{t("tickets.app.passBody")}</p>
+            <DayPassAdvice passPrice={passPrice} />
+          </PaymentOption>
+        )}
+        <PaymentOption icon={Users} lead={t("tickets.app.groupLead")}>
+          <p>{t("tickets.app.groupBody")}</p>
+          {preferences.selectedFareType === "clipper-start" && <p>{t("tickets.app.groupStart")}</p>}
+          {viaFerry && <p>{t("tickets.app.groupFerry")}</p>}
+        </PaymentOption>
+      </div>
+      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{t("tickets.app.activate")}</p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {platform !== "android" && <ExternalLink href={ETICKETS_APP_STORE_URL}>App Store</ExternalLink>}
+        {platform !== "ios" && <ExternalLink href={ETICKETS_PLAY_URL}>Google Play</ExternalLink>}
+      </div>
+    </SectionCard>
+  );
+}
+
+function ClipperCard() {
+  const { t } = useTranslation();
+  return (
+    <SectionCard className="p-5">
+      <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
+        <CreditCard className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        {t("tickets.clipper.title")}
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {t("tickets.clipper.body", { max: CLIPPER_ADULT_DAILY_MAX })}
+      </p>
+      <div className="mt-2">
+        <ExternalLink href="https://www.clippercard.com/">{t("tickets.clipper.link")}</ExternalLink>
       </div>
     </SectionCard>
   );
@@ -148,8 +226,9 @@ export default function TicketsPage() {
         {(answer !== "free" || freeTrainPaidFerry) && <RouteFare />}
       </TintedCard>
 
-      {answer !== "free" && <TapSteps />}
-      {answer === "tap" && <OtherWays />}
+      {answer !== "free" && <TapSteps viaFerry={viaFerry} />}
+      {answer === "tap" && <ClipperCard />}
+      {answer !== "free" && <WhenYouNeedTheApp viaFerry={viaFerry} />}
 
       {answer !== "free" && (
         <p className="px-1 text-sm text-muted-foreground">{t("tickets.noCash")}</p>

@@ -558,16 +558,29 @@
       "onBody": "Tap the Clipper reader on the platform.",
       "offLead": "When you get off",
       "offBody": "Tap the reader on that platform with the same card or phone.",
+      "ferryLead": "On the ferry, tap once",
+      "ferryBody": "Tap as you board, with the same card or phone you use for the train. Transferring can take up to ${{discount}} off.",
       "warning": "Forget to tap off and you pay the highest fare from the station where you started."
     },
-    "other": {
-      "title": "Other ways to pay",
-      "clipperLead": "Clipper card",
-      "clipperBody": "A plastic card, or Clipper in Apple Wallet or Google Wallet. You need it for the 31-Day Pass. Fare machines at every station sell cards and add value.",
-      "eticketsLead": "SMART eTickets app",
-      "eticketsBody": "Buy a ticket and activate it just before you board, with no tapping. It's the only place to buy the Weekend Day Pass."
+    "clipper": {
+      "title": "Clipper card",
+      "body": "A plastic card, or Clipper in Apple Wallet or Google Wallet. Adults pay at most ${{max}} a day on SMART with one. You also need it for the 31-Day Pass. Fare machines at every station sell cards and add value.",
+      "link": "Clipper website"
     },
-    "clipperLink": "Clipper website",
+    "app": {
+      "title": "When you need the SMART eTickets app",
+      "passLead": "Weekend Day Pass, ${{price}}",
+      "passBody": "Unlimited train rides for one Saturday or Sunday. Only sold in the app.",
+      "passAnyTrip": "It beats tapping if you go {{zones}} or more zones each way, or ride several times that day.",
+      "passSaves": "{{from}} to {{to}} and back costs ${{roundTrip}} by tapping, so the pass saves you ${{saving}}.",
+      "passCostsMore": "{{from}} to {{to}} and back costs ${{roundTrip}} by tapping, so skip the pass unless you're riding more that day.",
+      "passFerry": "It doesn't cover the ferry, and you don't get the transfer discount you get by tapping.",
+      "groupLead": "One person paying for a group",
+      "groupBody": "To tap, each rider needs their own card or phone. In the app you can buy everyone's tickets and show them on one phone. Youth 18 and under and seniors 65 and over ride the train free, so skip theirs.",
+      "groupStart": "The app doesn't offer the Clipper START fare, so keep tapping your own card.",
+      "groupFerry": "App tickets only cover the train, and you don't get the transfer discount you get by tapping.",
+      "activate": "Activate your ticket or pass in the app just before you board. You don't tap the reader."
+    },
     "noCash": "The train doesn't take cash."
   },
   "tips": {

@@ -558,16 +558,29 @@
       "onBody": "Toca el lector Clipper del andén.",
       "offLead": "Al bajar",
       "offBody": "Toca el lector de ese andén con la misma tarjeta o teléfono.",
+      "ferryLead": "En el ferry, toca una sola vez",
+      "ferryBody": "Toca al abordar, con la misma tarjeta o teléfono que usas en el tren. El transbordo puede descontarte hasta ${{discount}}.",
       "warning": "Si olvidas tocar al bajar, pagas la tarifa más alta desde la estación donde empezaste."
     },
-    "other": {
-      "title": "Otras formas de pagar",
-      "clipperLead": "Tarjeta Clipper",
-      "clipperBody": "Una tarjeta física, o Clipper en Apple Wallet o Google Wallet. La necesitas para el pase de 31 días. Las máquinas de cada estación venden tarjetas y recargan saldo.",
-      "eticketsLead": "App SMART eTickets",
-      "eticketsBody": "Compra un boleto y actívalo justo antes de abordar, sin tocar el lector. Es el único lugar donde se vende el pase de fin de semana (Weekend Day Pass)."
+    "clipper": {
+      "title": "Tarjeta Clipper",
+      "body": "Una tarjeta física, o Clipper en Apple Wallet o Google Wallet. Con ella, los adultos pagan como máximo ${{max}} al día en SMART. También la necesitas para el pase de 31 días. Las máquinas de cada estación venden tarjetas y recargan saldo.",
+      "link": "Sitio de Clipper"
     },
-    "clipperLink": "Sitio de Clipper",
+    "app": {
+      "title": "Cuándo necesitas la app SMART eTickets",
+      "passLead": "Pase de fin de semana (Weekend Day Pass), ${{price}}",
+      "passBody": "Viajes en tren ilimitados durante un sábado o un domingo. Solo se vende en la app.",
+      "passAnyTrip": "Conviene más que tocar si recorres {{zones}} zonas o más en cada sentido, o si viajas varias veces ese día.",
+      "passSaves": "De {{from}} a {{to}}, ida y vuelta, cuesta ${{roundTrip}} si tocas, así que el pase te ahorra ${{saving}}.",
+      "passCostsMore": "De {{from}} a {{to}}, ida y vuelta, cuesta ${{roundTrip}} si tocas, así que el pase no conviene a menos que viajes más ese día.",
+      "passFerry": "No cubre el ferry, y pierdes el descuento por transbordo que recibes al tocar.",
+      "groupLead": "Una persona paga por un grupo",
+      "groupBody": "Para tocar, cada pasajero necesita su propia tarjeta o teléfono. En la app puedes comprar los boletos de todos y mostrarlos en un solo teléfono. Los jóvenes de 18 años o menos y los adultos mayores de 65 o más viajan gratis en el tren, así que no compres los suyos.",
+      "groupStart": "La app no ofrece la tarifa de Clipper START, así que sigue tocando con tu propia tarjeta.",
+      "groupFerry": "Los boletos de la app solo cubren el tren, y pierdes el descuento por transbordo que recibes al tocar.",
+      "activate": "Activa tu boleto o pase en la app justo antes de abordar. No tocas el lector."
+    },
     "noCash": "El tren no acepta efectivo."
   },
   "tips": {

@@ -7,12 +7,13 @@ import { useRouteFare } from "@/hooks/useRouteFare";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
 import {
   CLIPPER_ADULT_DAILY_MAX,
+  FARE_CONSTANTS,
+  FARE_TYPES,
   formatFarePrice,
   TRANSFER_DISCOUNT_MAX,
   WEEKEND_DAY_PASS_PRICES,
 } from "@/lib/fareConstants";
-import { isFerryLeg, placeStation } from "@/lib/places";
-import { calculateFare } from "@/lib/scheduleUtils";
+import { isFerryLeg } from "@/lib/places";
 import { SectionCard, TintedCard } from "@/components/ui/section-card";
 import { FareSelect } from "@/components/FareSelect";
 import { InfoPageFrame } from "@/components/info/InfoPageFrame";
@@ -50,6 +51,20 @@ function RouteFare() {
   );
 }
 
+function StepRow({ marker, lead, body }: { marker: ReactNode; lead: string; body: string }) {
+  return (
+    <div className="flex gap-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
+        {marker}
+      </span>
+      <p>
+        <span className="block font-medium text-foreground">{lead}</span>
+        <span className="block text-sm leading-relaxed text-muted-foreground">{body}</span>
+      </p>
+    </div>
+  );
+}
+
 function TapSteps({ viaFerry }: { viaFerry: boolean }) {
   const { t } = useTranslation();
   const steps = [
@@ -61,31 +76,26 @@ function TapSteps({ viaFerry }: { viaFerry: boolean }) {
       <h2 className="text-lg font-semibold text-foreground">{t("tickets.steps.title")}</h2>
       <ol className="mt-4 space-y-4">
         {steps.map(({ lead, body }, index) => (
-          <li key={lead} className="flex gap-3">
-            <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
-              aria-hidden="true"
-            >
-              {index + 1}
-            </span>
-            <span>
-              <span className="block font-medium text-foreground">{lead}</span>
-              <span className="block text-sm leading-relaxed text-muted-foreground">{body}</span>
-            </span>
+          <li key={lead}>
+            <StepRow
+              marker={
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                  {index + 1}
+                </span>
+              }
+              lead={lead}
+              body={body}
+            />
           </li>
         ))}
       </ol>
       {viaFerry && (
-        <div className="mt-4 flex gap-3">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
-            <Ship className="h-5 w-5 text-primary" />
-          </span>
-          <p>
-            <span className="block font-medium text-foreground">{t("tickets.steps.ferryLead")}</span>
-            <span className="block text-sm leading-relaxed text-muted-foreground">
-              {t("tickets.steps.ferryBody", { discount: TRANSFER_DISCOUNT_MAX.toFixed(2) })}
-            </span>
-          </p>
+        <div className="mt-4">
+          <StepRow
+            marker={<Ship className="h-5 w-5 text-primary" />}
+            lead={t("tickets.steps.ferryLead")}
+            body={t("tickets.steps.ferryBody", { discount: TRANSFER_DISCOUNT_MAX.toFixed(2) })}
+          />
         </div>
       )}
       <p className="mt-5 flex gap-2.5 rounded-lg bg-smart-gold/10 p-3 text-sm leading-relaxed text-smart-gold-foreground">
@@ -112,17 +122,15 @@ function DayPassAdvice({ passPrice }: { passPrice: number }) {
   const { t } = useTranslation();
   const { preferences } = useUserPreferences();
   const { fromPlace, toPlace } = useStationSelection();
-  if (!fromPlace || !toPlace) return <p>{t("tickets.app.passAnyTrip")}</p>;
-  if (isFerryLeg(fromPlace, toPlace)) return <p>{t("tickets.app.passFerry")}</p>;
+  const oneWay = useRouteFare(fromPlace, toPlace);
+  if (fromPlace && toPlace && isFerryLeg(fromPlace, toPlace)) return <p>{t("tickets.app.passFerry")}</p>;
+  if (oneWay == null) {
+    const perZone = FARE_CONSTANTS.ADULT_FARE_PER_ZONE * FARE_TYPES[preferences.selectedFareType].multiplier;
+    const zones = Math.floor(passPrice / (2 * perZone)) + 1;
+    return <p>{t("tickets.app.passAnyTrip", { zones })}</p>;
+  }
 
-  const { zones, trainPrice } = calculateFare(
-    placeStation(fromPlace),
-    placeStation(toPlace),
-    preferences.selectedFareType,
-  );
-  if (zones === 0) return <p>{t("tickets.app.passAnyTrip")}</p>;
-
-  const roundTrip = trainPrice * 2;
+  const roundTrip = oneWay * 2;
   const saving = roundTrip - passPrice;
   return (
     <p>
@@ -136,17 +144,21 @@ function DayPassAdvice({ passPrice }: { passPrice: number }) {
   );
 }
 
-function WhenYouNeedTheApp({ passPrice }: { passPrice: number }) {
+function WhenYouNeedTheApp() {
   const { t } = useTranslation();
+  const { preferences } = useUserPreferences();
+  const passPrice = WEEKEND_DAY_PASS_PRICES[preferences.selectedFareType];
   const platform = Capacitor.getPlatform();
   return (
     <SectionCard className="p-5">
       <h2 className="text-lg font-semibold text-foreground">{t("tickets.app.title")}</h2>
       <div className="mt-4 space-y-5">
-        <PaymentOption icon={CalendarDays} lead={t("tickets.app.passLead", { price: passPrice })}>
-          <p>{t("tickets.app.passBody")}</p>
-          <DayPassAdvice passPrice={passPrice} />
-        </PaymentOption>
+        {passPrice != null && (
+          <PaymentOption icon={CalendarDays} lead={t("tickets.app.passLead", { price: passPrice })}>
+            <p>{t("tickets.app.passBody")}</p>
+            <DayPassAdvice passPrice={passPrice} />
+          </PaymentOption>
+        )}
         <PaymentOption icon={Users} lead={t("tickets.app.groupLead")}>
           <p>{t("tickets.app.groupBody")}</p>
         </PaymentOption>
@@ -183,7 +195,6 @@ export default function TicketsPage() {
   const { fromPlace, toPlace } = useStationSelection();
   const answer = ANSWERS[preferences.selectedFareType];
   const viaFerry = !!fromPlace && !!toPlace && isFerryLeg(fromPlace, toPlace);
-  const passPrice = WEEKEND_DAY_PASS_PRICES[preferences.selectedFareType];
   const freeTrainPaidFerry = answer === "free" && viaFerry;
 
   return (
@@ -211,7 +222,7 @@ export default function TicketsPage() {
 
       {answer !== "free" && <TapSteps viaFerry={viaFerry} />}
       {answer === "tap" && <ClipperCard />}
-      {passPrice != null && <WhenYouNeedTheApp passPrice={passPrice} />}
+      {answer !== "free" && <WhenYouNeedTheApp />}
 
       {answer !== "free" && (
         <p className="px-1 text-sm text-muted-foreground">{t("tickets.noCash")}</p>

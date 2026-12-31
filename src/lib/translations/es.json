@@ -571,7 +571,7 @@
       "title": "Cuándo necesitas la app SMART eTickets",
       "passLead": "Pase de fin de semana (Weekend Day Pass), ${{price}}",
       "passBody": "Viajes en tren ilimitados durante un sábado o un domingo. Solo se vende en la app.",
-      "passAnyTrip": "Conviene más que tocar si recorres 4 zonas o más en cada sentido, o si viajas varias veces ese día.",
+      "passAnyTrip": "Conviene más que tocar si recorres {{zones}} zonas o más en cada sentido, o si viajas varias veces ese día.",
       "passSaves": "De {{from}} a {{to}}, ida y vuelta, cuesta ${{roundTrip}} si tocas, así que el pase te ahorra ${{saving}}.",
       "passCostsMore": "De {{from}} a {{to}}, ida y vuelta, cuesta ${{roundTrip}} si tocas, así que el pase no conviene a menos que viajes más ese día.",
       "passFerry": "No cubre el ferry, y pierdes el descuento por transbordo que recibes al tocar.",

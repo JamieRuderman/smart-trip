@@ -571,7 +571,7 @@
       "title": "When you need the SMART eTickets app",
       "passLead": "Weekend Day Pass, ${{price}}",
       "passBody": "Unlimited train rides for one Saturday or Sunday. Only sold in the app.",
-      "passAnyTrip": "It beats tapping if you go 4 or more zones each way, or ride several times that day.",
+      "passAnyTrip": "It beats tapping if you go {{zones}} or more zones each way, or ride several times that day.",
       "passSaves": "{{from}} to {{to}} and back costs ${{roundTrip}} by tapping, so the pass saves you ${{saving}}.",
       "passCostsMore": "{{from}} to {{to}} and back costs ${{roundTrip}} by tapping, so skip the pass unless you're riding more that day.",
       "passFerry": "It doesn't cover the ferry, and you don't get the transfer discount you get by tapping.",

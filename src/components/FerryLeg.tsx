@@ -169,6 +169,9 @@ export function FerryLeg({
           </div>
         </div>
       )}
+      <GutterRow>
+        <FerryAlertsNote className="py-1" />
+      </GutterRow>
     </div>
   );
 }
@@ -288,8 +291,38 @@ export function FerryTransfer({
 export function FerryScheduleLink({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
+    <FerryLink href={FERRY_CONSTANTS.SCHEDULE_URL} className={className}>
+      {t("ferry.goldenGateSchedule")}
+    </FerryLink>
+  );
+}
+
+/** Points riders to Golden Gate Ferry's alerts page, since no feed was found
+ *  that carries its cancellations (#187). */
+export function FerryAlertsNote({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className={cn("text-xs text-muted-foreground", className)}>
+      {t("ferry.cancellationsNotShown")}{" "}
+      <FerryLink href={FERRY_CONSTANTS.ALERTS_URL} className="text-foreground">
+        {t("ferry.checkAlerts")}
+      </FerryLink>
+    </p>
+  );
+}
+
+function FerryLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
     <a
-      href={FERRY_CONSTANTS.SCHEDULE_URL}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
@@ -297,7 +330,7 @@ export function FerryScheduleLink({ className }: { className?: string }) {
         className,
       )}
     >
-      {t("ferry.goldenGateSchedule")}
+      {children}
       <ExternalLink className="h-3 w-3" aria-hidden="true" />
     </a>
   );

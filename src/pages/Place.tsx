@@ -27,7 +27,7 @@ import {
 } from "@/lib/tripTheme";
 import { SectionCard } from "@/components/ui/section-card";
 import { PAGE_CONTENT_WIDTH, PageBand } from "@/components/PageBand";
-import { FerryScheduleLink } from "@/components/FerryLeg";
+import { FerryAlertsNote, FerryScheduleLink } from "@/components/FerryLeg";
 import { TimeDisplay, formatTime } from "@/components/TimeDisplay";
 import { TrainBadge } from "@/components/TrainBadge";
 import { TripRow } from "@/components/TripRow";
@@ -392,6 +392,7 @@ function FerryDepartures() {
 
   return (
     <>
+      <FerryAlertsNote className="mb-3" />
       {ferries.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           {t("stationInfo.noMoreFerries")}

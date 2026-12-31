@@ -3,12 +3,14 @@ import { SectionCard } from "@/components/ui/section-card";
 import { TripCard } from "./TripCard";
 import { ScheduleHeader } from "./ScheduleHeader";
 import { NoMoreTrainsAlert } from "./NoMoreTrainsAlert";
+import { FerryAlertsNote } from "./FerryLeg";
 import { FutureScheduleNotice } from "./FutureScheduleNotice";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
 import {
   isTimeInPast,
   getNextTripIndex,
   getFirstInProgressTripIndex,
+  ferryTransfer,
   futureServiceDate,
   tripEnds,
 } from "@/lib/scheduleUtils";
@@ -143,6 +145,9 @@ export function ScheduleResults({
           />
         ) : (
           nextTripIndex === -1 && !showAllTrips && <NoMoreTrainsAlert />
+        )}
+        {filteredTrips.some((trip) => ferryTransfer(trip)) && (
+          <FerryAlertsNote className="mb-3" />
         )}
         <div
           className="space-y-2"

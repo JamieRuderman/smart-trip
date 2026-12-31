@@ -128,10 +128,11 @@ async function arm(
   // Re-align the Live Activity with the new leave alarm: a pending
   // (scheduled) one is re-pinned an hour before the alarm, a running one
   // gets the alarm stage pushed, and a focus inside the new window gets one
-  // started. Fire-and-forget, like focus.
+  // started. Fire-and-forget, like focus. Skipped for a text-only change: the
+  // refresh knows no live status, so it put "On time" back over "Cancelled".
   if (result.ok) {
     const latest = loadFocusedTrip();
-    if (latest) void ensureActivityForFocus(latest);
+    if (latest && current.reminder?.reminderAt !== reminderAt) void ensureActivityForFocus(latest);
     if (current.reminder && current.reminder.notificationId !== notificationId) {
       await cancelNotification(current.reminder.notificationId);
     }

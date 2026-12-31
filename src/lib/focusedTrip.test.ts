@@ -308,6 +308,19 @@ describe("focusedTripClearInstant", () => {
     ).toBe(SCHED + GRACE);
   });
 
+  it("waits for a cancelled train's delayed reminder to ring", () => {
+    const reminderAt = SCHED + 15 * 60_000;
+    expect(
+      focusedTripClearInstant({
+        scheduledArrivalAt: SCHED,
+        liveArrivalAt: null,
+        reminderAt,
+        feedLoaded: true,
+        graceMs: GRACE,
+      }),
+    ).toBe(reminderAt + GRACE);
+  });
+
   it("defers (null) while the vehicle position shows the train still short of the destination", () => {
     // Delayed run past its scheduled arrival whose arrival prediction dropped
     // out of the trip updates feed — the positions feed is the only evidence

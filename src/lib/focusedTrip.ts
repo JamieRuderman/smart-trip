@@ -468,17 +468,22 @@ export function anchorLiveTime(staticInstant: number, liveHHMM: string): number 
  *     dropped the prediction) → scheduled + grace;
  *   • feed not loaded yet (cold boot) → null: we can't tell a delayed run apart
  *     from an arrived one, so defer to loadFocusedTrip's storage backstop rather
- *     than risk clearing early.
+ *     than risk clearing early;
+ *   • never before the leave reminder + grace: a delayed train that is then
+ *     cancelled keeps its reminder past the scheduled arrival, and clearing the
+ *     trip would cancel it.
  */
 export function focusedTripClearInstant({
   scheduledArrivalAt,
   liveArrivalAt,
+  reminderAt = null,
   feedLoaded,
   graceMs,
   vehicleShortOfDestination = false,
 }: {
   scheduledArrivalAt: number | null;
   liveArrivalAt: number | null;
+  reminderAt?: number | null;
   feedLoaded: boolean;
   graceMs: number;
   /** Fresh vehicle-position evidence that the train hasn't reached the rider's
@@ -489,10 +494,9 @@ export function focusedTripClearInstant({
 }): number | null {
   if (scheduledArrivalAt == null) return null;
   if (vehicleShortOfDestination) return null;
-  if (liveArrivalAt != null) {
-    return Math.max(scheduledArrivalAt, liveArrivalAt) + graceMs;
-  }
-  if (feedLoaded) return scheduledArrivalAt + graceMs;
+  const earliest = Math.max(scheduledArrivalAt, reminderAt ?? 0);
+  if (liveArrivalAt != null) return Math.max(earliest, liveArrivalAt) + graceMs;
+  if (feedLoaded) return earliest + graceMs;
   return null;
 }
 

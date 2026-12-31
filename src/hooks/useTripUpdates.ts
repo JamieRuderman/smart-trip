@@ -20,7 +20,7 @@ import type {
 } from "@/types/gtfsRt";
 import type { Station } from "@/types/smartSchedule";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
-import { findRun } from "@/lib/runMatch";
+import { agrees, findRun } from "@/lib/runMatch";
 import { agencyClockHHMM, agencyWallTimeToEpochSeconds } from "@/lib/timeUtils";
 import { tripOriginStartTime } from "@/lib/tripProgress";
 
@@ -511,6 +511,8 @@ export function useTripRealtimeStatusMap(
     const canceledByStartTime = new Map<string, TripRealtimeStatus>();
 
     for (const update of data.updates) {
+      // The maps are keyed by clock time, which another day's run shares.
+      if (!agrees(update.startDate, serviceDay)) continue;
       const staticTrip = staticByUpdate.get(update) ?? null;
       const scheduledDepartureParam = staticTrip?.departureTime ?? null;
       const scheduledArrivalParam = staticTrip?.arrivalTime ?? null;

@@ -110,6 +110,7 @@ export function TripPageView({
           )}
           <ShareTripButton
             trip={trip}
+            live={live}
             serviceDate={focusedTrip.serviceDate}
             scheduleType={focusedTrip.scheduleType}
             timeFormat={TIME_FORMAT}

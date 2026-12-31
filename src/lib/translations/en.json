@@ -253,9 +253,9 @@
   "shareTrip": {
     "share": "Share trip",
     "title": "SMART trip itinerary",
-    "message": "Catching the {{departure}} to {{to}} {{emoji}} Follow along!",
-    "messageTomorrow": "Catching the {{departure}} to {{to}} tomorrow {{emoji}}",
-    "messageLater": "Catching the {{departure}} to {{to}} on {{date}} {{emoji}}",
+    "message": "{{emoji}} to {{to}}: {{departure}} → {{arrival}}",
+    "messageTomorrow": "{{emoji}} to {{to}} tomorrow: {{departure}} → {{arrival}}",
+    "messageLater": "{{emoji}} to {{to}} {{date}}: {{departure}} → {{arrival}}",
     "pacificDate": "{{date}} · Pacific time",
     "loading": "Checking the schedule…",
     "unavailable": "This trip link is invalid or the departure is no longer in the schedule.",

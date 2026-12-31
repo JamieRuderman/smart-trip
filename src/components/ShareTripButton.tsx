@@ -7,6 +7,7 @@ import type { ScheduleType } from "@/data/trainSchedules";
 import { legPlaces } from "@/lib/places";
 import { formatSharedServiceDate, sharedTripDaysAhead, sharedTripUrl } from "@/lib/sharedTrip";
 import { tripEnds, type ProcessedTrip } from "@/lib/scheduleUtils";
+import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import { cn } from "@/lib/utils";
 import { formatTime } from "./TimeDisplay";
 import { Button } from "./ui/button";
@@ -16,6 +17,7 @@ const SHORT_DATE: Intl.DateTimeFormatOptions = { weekday: "short", month: "short
 
 interface ShareTripButtonProps {
   trip: ProcessedTrip;
+  live?: TripRealtimeStatus | null;
   serviceDate: string;
   scheduleType: ScheduleType;
   timeFormat: "12h" | "24h";
@@ -23,7 +25,7 @@ interface ShareTripButtonProps {
 }
 
 export function ShareTripButton({
-  trip, serviceDate, scheduleType, timeFormat, className,
+  trip, live, serviceDate, scheduleType, timeFormat, className,
 }: ShareTripButtonProps) {
   const { t, i18n } = useTranslation();
   const button = useRef<HTMLButtonElement>(null);
@@ -41,12 +43,14 @@ export function ShareTripButton({
     const url = sharedTripUrl(trip, scheduleType, serviceDate, previewOrigin).href;
     const { to } = legPlaces(trip.fromStation, trip.toStation, !!(trip.inboundFerry || trip.outboundFerry));
     const daysAhead = sharedTripDaysAhead(serviceDate, new Date());
+    const { start, end } = tripEnds(trip, live);
     const title = t("shareTrip.title");
     const text = t(
       daysAhead <= 0 ? "shareTrip.message" : daysAhead === 1 ? "shareTrip.messageTomorrow" : "shareTrip.messageLater",
       {
         to,
-        departure: formatTime(tripEnds(trip).start, timeFormat),
+        departure: formatTime(start, timeFormat),
+        arrival: formatTime(end, timeFormat),
         date: formatSharedServiceDate(serviceDate, i18n.language, SHORT_DATE),
         emoji: trip.inboundFerry ? "⛴️" : "🚆",
       },

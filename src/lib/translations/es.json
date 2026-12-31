@@ -253,9 +253,9 @@
   "shareTrip": {
     "share": "Compartir viaje",
     "title": "Itinerario de SMART trip",
-    "message": "¡Rumbo a {{to}}! {{emoji}} Salida: {{departure}}. ¡Sígueme!",
-    "messageTomorrow": "¡Mañana rumbo a {{to}}! {{emoji}} Salida: {{departure}}",
-    "messageLater": "¡Rumbo a {{to}} el {{date}}! {{emoji}} Salida: {{departure}}",
+    "message": "{{emoji}} a {{to}}: {{departure}} → {{arrival}}",
+    "messageTomorrow": "{{emoji}} a {{to}} mañana: {{departure}} → {{arrival}}",
+    "messageLater": "{{emoji}} a {{to}} el {{date}}: {{departure}} → {{arrival}}",
     "pacificDate": "{{date}} · hora del Pacífico",
     "loading": "Consultando el horario…",
     "unavailable": "Este enlace no es válido o la salida ya no figura en el horario.",

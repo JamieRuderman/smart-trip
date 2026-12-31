@@ -40,7 +40,7 @@ import {
   autoArmReminder,
   loadReminderDefault,
   loadReminderLead,
-  resetAutoArm,
+  rescheduleLeaveReminder,
   saveReminderDefault,
   saveReminderLead,
   setLeaveReminder,
@@ -71,7 +71,6 @@ beforeEach(() => {
   alarmStatus = "authorized";
   notifications = "denied";
   departureAt = Date.now() + 60 * MIN;
-  resetAutoArm(trip);
   saveFocusedTrip(trip);
 });
 afterEach(() => vi.clearAllMocks());
@@ -108,21 +107,50 @@ describe("autoArmReminder", () => {
 
   it("does not come back after being turned off, until the trip is taken again", async () => {
     await autoArm();
-    await setLeaveReminder(null, departureAt, text(0));
+    await setLeaveReminder(trip, null, departureAt, text(0));
     await autoArm();
     expect(loadFocusedTrip()?.reminder).toBeNull();
-    resetAutoArm(trip);
+    saveFocusedTrip(trip);
     await autoArm();
     expect(loadFocusedTrip()?.reminder).not.toBeNull();
   });
 
   it("leaves no alarm behind when turned off while still arming", async () => {
     const arming = autoArm();
-    await setLeaveReminder(null, departureAt, text(0));
+    await setLeaveReminder(trip, null, departureAt, text(0));
     await arming;
     expect(loadFocusedTrip()?.reminder).toBeNull();
     expect(cancelLeaveAlarm).toHaveBeenCalledWith(`alarm-${nextId}`);
   });
+});
+
+describe("rescheduleLeaveReminder", () => {
+  it("follows a delay, keeping the lead", async () => {
+    await autoArm();
+    await rescheduleLeaveReminder(trip, departureAt + 5 * MIN, text(15));
+    expect(loadFocusedTrip()?.reminder).toMatchObject({
+      leadMinutes: 15,
+      reminderAt: departureAt - 10 * MIN,
+    });
+  });
+
+  it("does not bring back a reminder turned off meanwhile", async () => {
+    await autoArm();
+    const moving = rescheduleLeaveReminder(trip, departureAt + 5 * MIN, text(15));
+    await setLeaveReminder(trip, null, departureAt, text(0));
+    await moving;
+    expect(loadFocusedTrip()?.reminder).toBeNull();
+    expect(cancelLeaveAlarm).toHaveBeenCalledWith(`alarm-${nextId}`);
+  });
+});
+
+it("leaves a trip switched to meanwhile alone", async () => {
+  saveFocusedTrip({ ...trip, tripNumber: trip.tripNumber + 1 });
+  expect(await setLeaveReminder(trip, 15, departureAt, text(15))).toEqual({
+    ok: false,
+    reason: "no-focus",
+  });
+  expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
 });
 
 describe("asking for access", () => {
@@ -137,7 +165,7 @@ describe("asking for access", () => {
     alarmAvailable = false;
     notifications = "prompt";
     await autoArm();
-    resetAutoArm(trip);
+    saveFocusedTrip(trip);
     await autoArm();
     expect(requestPermissions).toHaveBeenCalledTimes(1);
     expect(loadFocusedTrip()?.reminder).toBeNull();

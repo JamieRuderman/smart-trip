@@ -396,10 +396,10 @@ export function DepartureReminder({
   const focusedReminderAt = thisFocus?.reminder?.reminderAt ?? null;
   const focusedReminderLead = thisFocus?.reminder?.leadMinutes ?? null;
   useEffect(() => {
-    if (focusedReminderAt == null || focusedReminderLead == null) return;
+    if (!thisFocus || focusedReminderAt == null || focusedReminderLead == null) return;
     const expected = reminderDepartureAt - focusedReminderLead * 60_000;
     if (expected === focusedReminderAt) return;
-    void rescheduleReminder(reminderDepartureAt, buildText(focusedReminderLead));
+    void rescheduleReminder(thisFocus, reminderDepartureAt, buildText(focusedReminderLead));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reminderDepartureAt, focusedReminderAt, focusedReminderLead]);
 

@@ -1,16 +1,14 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
   boardingInstant,
   focusedTripKey,
-  isFocusedTripToday,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import { useNow } from "@/hooks/useNow";
 import { autoArmReminder } from "@/lib/leaveReminder";
-import { isLegSkipped } from "@/lib/legSkip";
 import { buildReminderText } from "@/lib/reminderText";
 
 /**
@@ -49,7 +47,7 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
 
   // Shared focused-trip realtime derivation (same lookup as My Trip
   // and LiveActivitySync, so all surfaces track the same live departure).
-  const { trip, live, lastUpdated } = useFocusedTripLive(focusedTrip, now);
+  const { trip, live, knownToRun } = useFocusedTripLive(focusedTrip, now);
   const byFerry = trip?.inboundFerry != null;
 
   // live ?? static — mirrors DepartureReminder exactly (see doc comment).
@@ -60,26 +58,25 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const reminderAt = reminder?.reminderAt ?? null;
   const leadMinutes = reminder?.leadMinutes ?? null;
 
-  // Before today's feed loads, a cancelled or skipped run looks like it runs.
-  const knownToRun =
-    !isFocusedTripToday(focusedTrip, new Date(now)) ||
-    (lastUpdated != null &&
-      !live?.isCanceled &&
-      !isLegSkipped(live, focusedTrip.fromStation, focusedTrip.toStation));
+  const { fromStation, tripNumber } = focusedTrip;
+  const buildText = useCallback(
+    (lead: number) =>
+      buildReminderText(t, i18n.language, {
+        leadMinutes: lead,
+        departureAt: departureAt ?? 0,
+        fromStation,
+        tripNumber,
+        byFerry,
+        // The app renders 12h everywhere today (see TrainScheduleApp).
+        timeFormat: "12h",
+      }),
+    [t, i18n.language, departureAt, fromStation, tripNumber, byFerry],
+  );
 
   useEffect(() => {
     if (reminder || departureAt == null || !knownToRun) return;
-    void autoArmReminder(focusedTrip, departureAt, (lead) =>
-      buildReminderText(t, i18n.language, {
-        leadMinutes: lead,
-        departureAt,
-        fromStation: focusedTrip.fromStation,
-        tripNumber: focusedTrip.tripNumber,
-        byFerry,
-        timeFormat: "12h",
-      }),
-    );
-  }, [focusedTrip, reminder, departureAt, knownToRun, byFerry, t, i18n.language]);
+    void autoArmReminder(focusedTrip, departureAt, buildText);
+  }, [focusedTrip, reminder, departureAt, knownToRun, buildText]);
 
   useEffect(() => {
     if (departureAt == null || reminderAt == null || leadMinutes == null) {
@@ -90,29 +87,8 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     // comparison non-deterministic and spin a re-arm loop.
     const expected = departureAt - leadMinutes * 60_000;
     if (expected === reminderAt) return;
-    void rescheduleReminder(
-      departureAt,
-      buildReminderText(t, i18n.language, {
-        leadMinutes,
-        departureAt,
-        fromStation: focusedTrip.fromStation,
-        tripNumber: focusedTrip.tripNumber,
-        byFerry,
-        // The app renders 12h everywhere today (see TrainScheduleApp).
-        timeFormat: "12h",
-      }),
-    );
-  }, [
-    departureAt,
-    reminderAt,
-    leadMinutes,
-    byFerry,
-    focusedTrip.fromStation,
-    focusedTrip.tripNumber,
-    rescheduleReminder,
-    t,
-    i18n.language,
-  ]);
+    void rescheduleReminder(focusedTrip, departureAt, buildText(leadMinutes));
+  }, [focusedTrip, departureAt, reminderAt, leadMinutes, rescheduleReminder, buildText]);
 
   return null;
 }

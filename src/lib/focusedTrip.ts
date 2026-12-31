@@ -66,6 +66,8 @@ export interface FocusedTrip {
    *  departure/arrival are derived from static schedule + this date. */
   serviceDate: string;
   reminder: FocusedTripReminder | null;
+  /** The reminder's automatic arm was decided, either way, so it isn't redone. */
+  reminderAutoTried?: true;
   getOffAlarm?: FocusedTripGetOffAlarm;
   /** Caller-chosen id of the running iOS Live Activity (lock screen + Dynamic
    *  Island countdown) for this trip, when one was started. iOS 16.2+ only;
@@ -130,7 +132,7 @@ export function focusedPlaces(focused: FocusedRun): { from: Place; to: Place } {
  * Stable identity of a focused run — train, service day and leg. Use as a React
  * `key` so per-trip state (refs, latches) resets when the user switches trips.
  */
-export function focusedTripKey(focused: FocusedRun): string {
+export function focusedTripKey(focused: FocusedTrip): string {
   return `${focused.tripNumber}-${focused.serviceDate}-${focused.fromStation}-${focused.toStation}${focused.viaFerry ? "-ferry" : ""}`;
 }
 
@@ -228,6 +230,7 @@ function isFocusedTrip(value: unknown): value is FocusedTrip {
     typeof r.serviceDate === "string" &&
     SERVICE_DATE_RE.test(r.serviceDate as string) &&
     reminderOk &&
+    (r.reminderAutoTried === undefined || r.reminderAutoTried === true) &&
     getOffAlarmOk &&
     liveActivityIdOk &&
     liveActivityScheduledForOk &&

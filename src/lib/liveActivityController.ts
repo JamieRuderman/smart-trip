@@ -841,7 +841,7 @@ export async function armAndPersistReminder(
   notifyChange();
   // Tell the push backend about the (re)armed lead so its locked-screen pushes
   // keep showing the leave-alarm countdown. Best-effort; never blocks the arm.
-  await reRegisterPushForFocus(saved);
+  void reRegisterPushForFocus(saved);
   return { ok: true };
 }
 

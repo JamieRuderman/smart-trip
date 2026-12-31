@@ -2,8 +2,8 @@ import type { TFunction } from "i18next";
 import type { Station } from "@/types/smartSchedule";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import {
+  alertAccess,
   armReplacingAlert,
-  canAlertWithoutPrompt,
   cancelAlertChannels,
 } from "@/lib/alertChannel";
 import {
@@ -20,6 +20,7 @@ import {
 import { notifyChange } from "@/lib/liveActivityController";
 import { logger } from "@/lib/logger";
 import { getOffAlarmIdFor } from "@/lib/notificationId";
+import { createSerialQueue } from "@/lib/serialQueue";
 import { formatClockTime } from "@/lib/timeUtils";
 
 export const DEFAULT_EXIT_ALARM_LEAD_MINUTES = 1;
@@ -137,12 +138,7 @@ export type GetOffAlarmResult =
 
 // Set, clear and the drift re-arm each read the stored alarm and retire it; run
 // overlapping, two re-arms both retire the same old id and orphan one new alarm.
-let queue: Promise<unknown> = Promise.resolve();
-function serialized<R>(task: () => Promise<R>): Promise<R> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
-}
+const serialized = createSerialQueue();
 
 async function armGetOffAlarm(
   current: FocusedTrip,
@@ -278,7 +274,7 @@ export function autoArmGetOffAlarm(
     const key = focusedTripKey(current);
     if (autoArmTried.has(key) || !loadStopAlarmDefault()) return;
     if (!canScheduleGetOffAlarm(fireAt, Date.now())) return;
-    if (!(await canAlertWithoutPrompt())) return;
+    if ((await alertAccess()) !== "allowed") return;
     autoArmTried.add(key);
     await armGetOffAlarm(current, fireAt, text, leadMinutes, { prompt: false });
   });

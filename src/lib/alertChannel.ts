@@ -112,20 +112,14 @@ export async function cancelAlertChannels(
   return notificationCanceled && alarmCanceled;
 }
 
-/** Whether an alert can be scheduled without a permission prompt. Where alarms
- *  exist and the rider hasn't decided on alarm access, the first alert should
- *  be the one that asks, so this says no. */
-export async function canAlertWithoutPrompt(): Promise<boolean> {
+/** Whether an alert can be scheduled now ("allowed"), only after the system
+ *  prompt ("undecided"), or not at all. Where alarms exist, a rider who hasn't
+ *  decided on alarm access is undecided even with notifications allowed. */
+export async function alertAccess(): Promise<"allowed" | "undecided" | "denied"> {
   if (await isAlarmAvailable()) {
-    if ((await checkAlarmAuth()) === "authorized") return true;
-    if (await isAlarmAuthUndecided()) return false;
+    if ((await checkAlarmAuth()) === "authorized") return "allowed";
+    if (await isAlarmAuthUndecided()) return "undecided";
   }
-  return hasNotificationPermission();
-}
-
-/** Whether asking for alert access unprompted would show the system prompt: in
- *  the app, and only while the rider hasn't answered one. */
-export async function canAskToAlert(): Promise<boolean> {
-  if ((await isAlarmAvailable()) && (await isAlarmAuthUndecided())) return true;
-  return isNotificationPermissionUndecided();
+  if (await hasNotificationPermission()) return "allowed";
+  return (await isNotificationPermissionUndecided()) ? "undecided" : "denied";
 }

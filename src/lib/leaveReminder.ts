@@ -1,6 +1,5 @@
-import { canAlertWithoutPrompt, canAskToAlert, cancelAlertChannels } from "@/lib/alertChannel";
+import { alertAccess, cancelAlertChannels } from "@/lib/alertChannel";
 import {
-  focusedTripKey,
   loadFocusedTrip,
   sameFocusIdentity,
   saveFocusedTrip,
@@ -17,6 +16,7 @@ import { logger } from "@/lib/logger";
 import { reminderIdFor } from "@/lib/notificationId";
 import { cancelNotification } from "@/lib/notificationScheduler";
 import { MAX_LEAD_MINUTES, MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
+import { createSerialQueue } from "@/lib/serialQueue";
 
 export type SetReminderResult =
   | { ok: true }
@@ -73,13 +73,14 @@ export function saveReminderLead(minutes: number): void {
   writeSetting(REMINDER_LEAD_KEY, String(minutes));
 }
 
-// A switch tapped while the automatic arm is still scheduling would otherwise
-// miss that alarm and leave it ringing.
-let queue: Promise<unknown> = Promise.resolve();
-function serialized<R>(task: () => Promise<R>): Promise<R> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
+// A switch tapped while the automatic arm or a drift re-arm is still scheduling
+// would otherwise miss that alarm and leave it ringing.
+const serialized = createSerialQueue();
+
+/** The stored trip, if it's still `target` once the queue reaches the request. */
+function stillTargeted(target: FocusedRun): FocusedTrip | null {
+  const current = loadFocusedTrip();
+  return sameFocusIdentity(current, target) ? current : null;
 }
 
 async function disarm(current: FocusedTrip): Promise<void> {
@@ -93,7 +94,7 @@ async function disarm(current: FocusedTrip): Promise<void> {
   notifyChange();
   // Refresh the push registration so the backend stops baking the (now
   // cancelled) leave-alarm countdown into its locked-screen pushes.
-  await reRegisterPushForFocus(cleared);
+  void reRegisterPushForFocus(cleared);
   // A pending (iOS 26 scheduled) activity is still pinned an hour before
   // the alarm that no longer exists — ActivityKit can't move it, so
   // re-ensure to replace it with one pinned to departure. Fire-and-forget,
@@ -138,15 +139,16 @@ async function arm(
   return result;
 }
 
-/** Arm (number) or disarm (null) the focused trip's reminder. `departureAt` is
+/** Arm (number) or disarm (null) `target`'s reminder. `departureAt` is
  *  the live-aware departure instant used to compute the fire time. */
 export function setLeaveReminder(
+  target: FocusedRun,
   leadMinutes: number | null,
   departureAt: number,
   text: ReminderText,
 ): Promise<SetReminderResult> {
   return serialized(async () => {
-    const current = loadFocusedTrip();
+    const current = stillTargeted(target);
     if (!current) return { ok: false, reason: "no-focus" };
     if (leadMinutes != null) return arm(current, leadMinutes, departureAt, text, true);
     await disarm(current);
@@ -154,14 +156,34 @@ export function setLeaveReminder(
   });
 }
 
-const autoArmTried = new Set<string>();
-
-/** Let a trip the rider takes again get its automatic reminder again. */
-export function resetAutoArm(run: FocusedRun): void {
-  autoArmTried.delete(focusedTripKey(run));
+/** Reschedule `target`'s armed reminder when the live departure drifts. No-op
+ *  when there's no reminder or the fire time/text is unchanged. */
+export function rescheduleLeaveReminder(
+  target: FocusedRun,
+  departureAt: number,
+  text: ReminderText,
+): Promise<void> {
+  return serialized(async () => {
+    const current = stillTargeted(target);
+    const armed = current?.reminder;
+    // Never re-arm a reminder that already fired — its `reminderAt` is now in
+    // the past, and rescheduling to a past time would either be rejected
+    // (AlarmKit) or fire the fallback notification immediately.
+    if (!current || !armed || armed.firedAt != null) return;
+    if (
+      departureAt - armed.leadMinutes * 60_000 === armed.reminderAt &&
+      text.title === armed.title &&
+      text.body === armed.body
+    ) {
+      return;
+    }
+    // Re-arming replaces the alert without cancelling it first, so a failure
+    // degrades to "fires at the old time" rather than silently vanishing.
+    await arm(current, armed.leadMinutes, departureAt, text, false);
+  });
 }
 
-/** Arm `target`'s reminder unasked when the rider's default is on. Judged once
+/** Arm `target`'s reminder unasked when the rider's default is on. Decided once
  *  per time the trip is taken, so a delay can't turn it on for a rider who was
  *  already too close to departure. Asks for alert access at most once ever. */
 export function autoArmReminder(
@@ -170,20 +192,20 @@ export function autoArmReminder(
   buildText: (leadMinutes: number) => ReminderText,
 ): Promise<void> {
   return serialized(async () => {
-    const current = loadFocusedTrip();
-    if (!current || !sameFocusIdentity(current, target) || current.reminder) return;
-    const key = focusedTripKey(current);
-    if (autoArmTried.has(key) || !loadReminderDefault()) return;
-    autoArmTried.add(key);
+    const current = stillTargeted(target);
+    if (!current || current.reminder || current.reminderAutoTried) return;
+    saveFocusedTrip({ ...current, reminderAutoTried: true });
+    if (!loadReminderDefault()) return;
 
     const lead = loadReminderLead();
     const { maxLeadMinutes, tooLate } = reminderLeadRange(departureAt, Date.now());
     if (tooLate || lead > maxLeadMinutes) return;
 
-    const prompt = !(await canAlertWithoutPrompt());
-    if (prompt) {
-      if (readSetting(REMINDER_ASKED_KEY) != null || !(await canAskToAlert())) return;
-      if (!writeSetting(REMINDER_ASKED_KEY, "1")) return;
+    const access = await alertAccess();
+    if (access === "denied") return;
+    const prompt = access === "undecided";
+    if (prompt && (readSetting(REMINDER_ASKED_KEY) != null || !writeSetting(REMINDER_ASKED_KEY, "1"))) {
+      return;
     }
     await arm(current, lead, departureAt, buildText(lead), prompt);
   });

@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import i18n from "@/lib/i18n";
 import { logger } from "@/lib/logger";
 import {
@@ -29,6 +30,8 @@ export type ScheduleAlertResult =
   | { ok: true; alarmId?: string }
   | { ok: false; reason: "permission" | "schedule-failed" };
 
+const SOONEST_ALARM_MS = 5_000;
+
 /**
  * Schedule an alert as a true alarm (iOS AlarmKit / Android) when one is
  * available and authorized, else as a local notification. Notification
@@ -44,7 +47,9 @@ async function scheduleAlertChannel(
 ): Promise<ScheduleAlertResult> {
   const alarm = await scheduleLeaveAlarm({
     label: alert.title,
-    fireAt: alert.at,
+    // The alarm plugins reject a past time, which kept the old, later alarm when a
+    // late train made up enough time to put the new one behind us.
+    fireAt: Math.max(alert.at, Date.now() + SOONEST_ALARM_MS),
     prompt,
     buttons: {
       stop: i18n.t("departureReminder.alarmStop"),
@@ -53,9 +58,12 @@ async function scheduleAlertChannel(
   });
   if (alarm.scheduled && alarm.alarmId) return { ok: true, alarmId: alarm.alarmId };
 
-  const granted = prompt
-    ? await ensureNotificationPermission()
-    : await hasNotificationPermission();
+  // Android's alarm prompt already asked for this same permission; asking again
+  // here showed it twice in a row, and a second no is permanent.
+  const granted =
+    prompt && Capacitor.getPlatform() !== "android"
+      ? await ensureNotificationPermission()
+      : await hasNotificationPermission();
   if (!granted) return { ok: false, reason: "permission" };
   try {
     await scheduleNotification(

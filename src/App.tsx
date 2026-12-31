@@ -118,9 +118,8 @@ const RoutedApp = () => {
         <ReviewPromptSync />
         {/* Likewise for the location fix's "stations updated" notice. */}
         <StationsUpdatedHost />
-        {/* Keeps an armed leave-reminder's fire time tracking live departure
-            drift on every platform — the in-sheet reschedule only runs while
-            the trip detail sheet is open. */}
+        {/* Turns the leave reminder on for a newly taken trip and keeps it on the
+            live departure, on every platform. */}
         <LeaveReminderSync />
         <GetOffAlarmSync />
         <Suspense fallback={null}>

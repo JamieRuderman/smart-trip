@@ -110,9 +110,6 @@ async function arm(
   prompt: boolean,
 ): Promise<SetReminderResult> {
   const notificationId = reminderIdFor(current.tripNumber, current.serviceDate);
-  if (current.reminder && current.reminder.notificationId !== notificationId) {
-    await cancelNotification(current.reminder.notificationId);
-  }
   // Intended fire time, kept UNCLAMPED. The near-now buffer is enforced on
   // the picker slider (it can't select a sub-buffer lead); clamping here with
   // Date.now() instead makes the value non-deterministic and spins the
@@ -135,6 +132,9 @@ async function arm(
   if (result.ok) {
     const latest = loadFocusedTrip();
     if (latest) void ensureActivityForFocus(latest);
+    if (current.reminder && current.reminder.notificationId !== notificationId) {
+      await cancelNotification(current.reminder.notificationId);
+    }
   }
   return result;
 }
@@ -193,8 +193,10 @@ export function autoArmReminder(
 ): Promise<void> {
   return serialized(async () => {
     const current = stillTargeted(target);
-    if (!current || current.reminder || current.reminderAutoTried) return;
-    saveFocusedTrip({ ...current, reminderAutoTried: true });
+    if (!current?.reminderAutoPending || current.reminder) return;
+    const decided: FocusedTrip = { ...current };
+    delete decided.reminderAutoPending;
+    saveFocusedTrip(decided);
     if (!loadReminderDefault()) return;
 
     const lead = loadReminderLead();
@@ -203,10 +205,12 @@ export function autoArmReminder(
 
     const access = await alertAccess();
     if (access === "denied") return;
-    const prompt = access === "undecided";
-    if (prompt && (readSetting(REMINDER_ASKED_KEY) != null || !writeSetting(REMINDER_ASKED_KEY, "1"))) {
-      return;
-    }
+    // Undecided on alarms can still mean notifications are allowed (a phone updated
+    // to iOS 26 after the one ask), so arm without asking rather than give up.
+    const prompt =
+      access === "undecided" &&
+      readSetting(REMINDER_ASKED_KEY) == null &&
+      writeSetting(REMINDER_ASKED_KEY, "1");
     await arm(current, lead, departureAt, buildText(lead), prompt);
   });
 }

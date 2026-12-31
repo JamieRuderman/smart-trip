@@ -111,16 +111,13 @@ export function ReminderControl({
 
   const onWheelChange = (value: number) => {
     setDraftLead(value);
-    leadChange.schedule(() => {
-      saveReminderLead(value);
-      if (isSet) void commit(value);
-    });
+    saveReminderLead(value);
+    if (isSet) leadChange.schedule(() => void commit(value));
   };
 
   const toggle = async (on: boolean) => {
     leadChange.cancel();
     saveReminderDefault(on);
-    saveReminderLead(draftLead);
     setPendingOn(on);
     await commit(on ? draftLead : null);
     setPendingOn(null);

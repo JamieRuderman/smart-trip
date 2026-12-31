@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const env = vi.hoisted(() => ({ native: true }));
+const env = vi.hoisted(() => ({ native: true, platform: "ios" }));
 vi.mock("@capacitor/core", () => ({
-  Capacitor: { isNativePlatform: () => env.native, getPlatform: () => (env.native ? "ios" : "web") },
+  Capacitor: { isNativePlatform: () => env.native, getPlatform: () => (env.native ? env.platform : "web") },
   registerPlugin: () => ({}),
 }));
 let alarmStatus = "authorized";
@@ -25,12 +25,16 @@ vi.mock("@/lib/native/leaveAlarm", () => ({
 }));
 let notifications = "denied";
 const requestPermissions = vi.fn(async () => ({ display: notifications }));
+let scheduleFails = false;
+const cancelNotifications = vi.fn();
 vi.mock("@capacitor/local-notifications", () => ({
   LocalNotifications: {
     checkPermissions: async () => ({ display: notifications }),
     requestPermissions: () => requestPermissions(),
-    schedule: async () => {},
-    cancel: async () => {},
+    schedule: async () => {
+      if (scheduleFails) throw new Error("refused");
+    },
+    cancel: async (opts: { notifications: { id: number }[] }) => cancelNotifications(opts.notifications[0].id),
   },
 }));
 
@@ -60,6 +64,7 @@ const trip: FocusedTrip = {
   scheduleType: "weekday",
   serviceDate: "2099-01-01",
   reminder: null,
+  reminderAutoPending: true,
 };
 let departureAt = 0;
 const autoArm = () => autoArmReminder(trip, departureAt, text);
@@ -67,6 +72,8 @@ const autoArm = () => autoArmReminder(trip, departureAt, text);
 beforeEach(() => {
   localStorage.clear();
   env.native = true;
+  env.platform = "ios";
+  scheduleFails = false;
   alarmAvailable = true;
   alarmStatus = "authorized";
   notifications = "denied";
@@ -115,6 +122,13 @@ describe("autoArmReminder", () => {
     expect(loadFocusedTrip()?.reminder).not.toBeNull();
   });
 
+  it("leaves a trip taken before the reminder defaulted on alone", async () => {
+    saveFocusedTrip({ ...trip, reminderAutoPending: undefined });
+    await autoArm();
+    expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.reminder).toBeNull();
+  });
+
   it("leaves no alarm behind when turned off while still arming", async () => {
     const arming = autoArm();
     await setLeaveReminder(trip, null, departureAt, text(0));
@@ -132,6 +146,37 @@ describe("rescheduleLeaveReminder", () => {
       leadMinutes: 15,
       reminderAt: departureAt - 10 * MIN,
     });
+  });
+
+  it("keeps a reminder stored under an older id until the new one is scheduled", async () => {
+    alarmAvailable = false;
+    notifications = "granted";
+    const reminder = {
+      leadMinutes: 15,
+      reminderAt: departureAt - 15 * MIN,
+      notificationId: 42,
+      ...text(15),
+    };
+    saveFocusedTrip({ ...trip, reminder });
+    scheduleFails = true;
+    await rescheduleLeaveReminder(trip, departureAt + 5 * MIN, text(15));
+    expect(cancelNotifications).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.reminder).toEqual(reminder);
+
+    scheduleFails = false;
+    await rescheduleLeaveReminder(trip, departureAt + 5 * MIN, text(15));
+    expect(cancelNotifications).toHaveBeenCalledWith(42);
+    expect(loadFocusedTrip()?.reminder?.reminderAt).toBe(departureAt - 10 * MIN);
+  });
+
+  it("rings right away when the train made up time and the leave time has passed", async () => {
+    await autoArm();
+    scheduleLeaveAlarm.mockImplementationOnce(async ({ fireAt }) =>
+      fireAt > Date.now() ? { scheduled: true, alarmId: "soon" } : { scheduled: false },
+    );
+    await rescheduleLeaveReminder(trip, Date.now() + 10 * MIN, text(15));
+    expect(loadFocusedTrip()?.reminder?.alarmId).toBe("soon");
+    expect(cancelLeaveAlarm).toHaveBeenCalledWith(`alarm-${nextId}`);
   });
 
   it("does not bring back a reminder turned off meanwhile", async () => {
@@ -169,6 +214,30 @@ describe("asking for access", () => {
     await autoArm();
     expect(requestPermissions).toHaveBeenCalledTimes(1);
     expect(loadFocusedTrip()?.reminder).toBeNull();
+  });
+
+  it("asks an Android rider once, not again right after a no", async () => {
+    env.platform = "android";
+    alarmStatus = "denied";
+    notifications = "prompt";
+    await autoArm();
+    expect(scheduleLeaveAlarm).toHaveBeenCalledWith(expect.objectContaining({ prompt: true }));
+    expect(requestPermissions).not.toHaveBeenCalled();
+    expect(loadFocusedTrip()?.reminder).toBeNull();
+  });
+
+  it("uses allowed notifications when alarms are still undecided after the one ask", async () => {
+    alarmAvailable = false;
+    notifications = "prompt";
+    await autoArm();
+    alarmAvailable = true;
+    alarmStatus = "notDetermined";
+    notifications = "granted";
+    saveFocusedTrip(trip);
+    await autoArm();
+    expect(scheduleLeaveAlarm).toHaveBeenLastCalledWith(expect.objectContaining({ prompt: false }));
+    expect(loadFocusedTrip()?.reminder).toMatchObject({ leadMinutes: 15 });
+    expect(loadFocusedTrip()?.reminder?.alarmId).toBeUndefined();
   });
 
   it("never asks a rider who already said no", async () => {

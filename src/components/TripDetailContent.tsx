@@ -387,7 +387,6 @@ export function TripDetailContent({
             realtimeArrivalTime={realtimeStatus?.liveArrivalTime ?? null}
             liveStopDepartures={realtimeStatus?.allStopLiveDepartures}
             currentTime={currentTime}
-            timeFormat={timeFormat}
             scheduleType={scheduleType}
             isFocused={isFocused}
             sheetOpen={isOpen}

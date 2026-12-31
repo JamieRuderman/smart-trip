@@ -37,6 +37,7 @@ export function useFocusedTrip() {
         scheduleType: input.scheduleType,
         serviceDate: input.serviceDate,
         reminder: null,
+        reminderAutoPending: true,
       }),
     [],
   );

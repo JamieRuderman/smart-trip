@@ -576,7 +576,10 @@
       "passCostsMore": "De {{from}} a {{to}}, ida y vuelta, cuesta ${{roundTrip}} si tocas, así que el pase no conviene a menos que viajes más ese día.",
       "passFerry": "No cubre el ferry, y pierdes el descuento por transbordo que recibes al tocar.",
       "groupLead": "Una persona paga por un grupo",
-      "groupBody": "Para tocar, cada pasajero necesita su propia tarjeta o teléfono. En la app puedes comprar los boletos de todos y mostrarlos en un solo teléfono. Los jóvenes de 18 años o menos y los adultos mayores de 65 o más viajan gratis en el tren, así que no compres los suyos."
+      "groupBody": "Para tocar, cada pasajero necesita su propia tarjeta o teléfono. En la app puedes comprar los boletos de todos y mostrarlos en un solo teléfono. Los jóvenes de 18 años o menos y los adultos mayores de 65 o más viajan gratis en el tren, así que no compres los suyos.",
+      "groupStart": "La app no ofrece la tarifa de Clipper START, así que sigue tocando con tu propia tarjeta.",
+      "groupFerry": "Los boletos de la app solo cubren el tren, y pierdes el descuento por transbordo que recibes al tocar.",
+      "activate": "Activa tu boleto o pase en la app justo antes de abordar. No tocas el lector."
     },
     "noCash": "El tren no acepta efectivo."
   },

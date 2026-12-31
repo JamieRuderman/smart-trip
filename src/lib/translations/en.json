@@ -576,7 +576,10 @@
       "passCostsMore": "{{from}} to {{to}} and back costs ${{roundTrip}} by tapping, so skip the pass unless you're riding more that day.",
       "passFerry": "It doesn't cover the ferry, and you don't get the transfer discount you get by tapping.",
       "groupLead": "One person paying for a group",
-      "groupBody": "To tap, each rider needs their own card or phone. In the app you can buy everyone's tickets and show them on one phone. Youth 18 and under and seniors 65 and over ride the train free, so skip theirs."
+      "groupBody": "To tap, each rider needs their own card or phone. In the app you can buy everyone's tickets and show them on one phone. Youth 18 and under and seniors 65 and over ride the train free, so skip theirs.",
+      "groupStart": "The app doesn't offer the Clipper START fare, so keep tapping your own card.",
+      "groupFerry": "App tickets only cover the train, and you don't get the transfer discount you get by tapping.",
+      "activate": "Activate your ticket or pass in the app just before you board. You don't tap the reader."
     },
     "noCash": "The train doesn't take cash."
   },

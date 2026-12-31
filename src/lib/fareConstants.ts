@@ -83,8 +83,14 @@ export const WEEKEND_DAY_PASS_PRICES: Partial<Record<FareType, number>> = {
 /** The most an adult Clipper card is charged for a day of SMART rides. */
 export const CLIPPER_ADULT_DAILY_MAX = 15;
 
-/** The most Clipper takes off when a rider transfers between SMART and the ferry. */
-export const TRANSFER_DISCOUNT_MAX = 2.85;
+/** The most Clipper takes off when a rider transfers between SMART and the ferry, by rider type. */
+export const TRANSFER_DISCOUNT_MAX = {
+  adult: 2.85,
+  youth: 1.4,
+  senior: 1.4,
+  disabled: 1.4,
+  "clipper-start": 1.4,
+} as const satisfies Record<FareType, number>;
 
 /**
  * Ferry-specific constants

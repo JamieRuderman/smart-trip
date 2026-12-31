@@ -67,6 +67,7 @@ function StepRow({ marker, lead, body }: { marker: ReactNode; lead: string; body
 
 function TapSteps({ viaFerry }: { viaFerry: boolean }) {
   const { t } = useTranslation();
+  const { preferences } = useUserPreferences();
   const steps = [
     { lead: t("tickets.steps.onLead"), body: t("tickets.steps.onBody") },
     { lead: t("tickets.steps.offLead"), body: t("tickets.steps.offBody") },
@@ -94,7 +95,9 @@ function TapSteps({ viaFerry }: { viaFerry: boolean }) {
           <StepRow
             marker={<Ship className="h-5 w-5 text-primary" />}
             lead={t("tickets.steps.ferryLead")}
-            body={t("tickets.steps.ferryBody", { discount: TRANSFER_DISCOUNT_MAX.toFixed(2) })}
+            body={t("tickets.steps.ferryBody", {
+              discount: TRANSFER_DISCOUNT_MAX[preferences.selectedFareType].toFixed(2),
+            })}
           />
         </div>
       )}
@@ -144,7 +147,7 @@ function DayPassAdvice({ passPrice }: { passPrice: number }) {
   );
 }
 
-function WhenYouNeedTheApp() {
+function WhenYouNeedTheApp({ viaFerry }: { viaFerry: boolean }) {
   const { t } = useTranslation();
   const { preferences } = useUserPreferences();
   const passPrice = WEEKEND_DAY_PASS_PRICES[preferences.selectedFareType];
@@ -161,9 +164,12 @@ function WhenYouNeedTheApp() {
         )}
         <PaymentOption icon={Users} lead={t("tickets.app.groupLead")}>
           <p>{t("tickets.app.groupBody")}</p>
+          {preferences.selectedFareType === "clipper-start" && <p>{t("tickets.app.groupStart")}</p>}
+          {viaFerry && <p>{t("tickets.app.groupFerry")}</p>}
         </PaymentOption>
       </div>
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{t("tickets.app.activate")}</p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         {platform !== "android" && <ExternalLink href={ETICKETS_APP_STORE_URL}>App Store</ExternalLink>}
         {platform !== "ios" && <ExternalLink href={ETICKETS_PLAY_URL}>Google Play</ExternalLink>}
       </div>
@@ -222,7 +228,7 @@ export default function TicketsPage() {
 
       {answer !== "free" && <TapSteps viaFerry={viaFerry} />}
       {answer === "tap" && <ClipperCard />}
-      {answer !== "free" && <WhenYouNeedTheApp />}
+      {answer !== "free" && <WhenYouNeedTheApp viaFerry={viaFerry} />}
 
       {answer !== "free" && (
         <p className="px-1 text-sm text-muted-foreground">{t("tickets.noCash")}</p>

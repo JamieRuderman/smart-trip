@@ -10,7 +10,7 @@ import {
 import { loadReminderLead, saveReminderDefault, saveReminderLead } from "@/lib/leaveReminder";
 import { isReminderSupported } from "@/lib/notificationScheduler";
 import { MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
-import { buildReminderText } from "@/lib/reminderText";
+import { buildCanceledReminderText, buildReminderText } from "@/lib/reminderText";
 import { formatClockTime } from "@/lib/timeUtils";
 import type { ProcessedTrip } from "@/lib/scheduleUtils";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
@@ -52,15 +52,21 @@ export function ReminderControl({
   const { t, i18n } = useTranslation();
   const { setReminder } = useStationSelection();
 
-  const departureAt = boardingInstant(focusedTrip, trip, live?.liveDepartureTime);
+  const reminder = focusedTrip.reminder;
+  const reminderFired = reminder?.firedAt != null;
+  const isCanceled = live?.isCanceled === true;
+  // A cancelled train's reminder keeps its delayed time, which the feed no
+  // longer gives.
+  const departureAt =
+    isCanceled && reminder && !reminderFired
+      ? reminder.reminderAt + reminder.leadMinutes * 60_000
+      : boardingInstant(focusedTrip, trip, live?.liveDepartureTime);
   const byFerry = trip.inboundFerry != null;
   const { maxLeadMinutes, tooLate } = reminderLeadRange(
     departureAt,
     currentTime.getTime()
   );
 
-  const reminder = focusedTrip.reminder;
-  const reminderFired = reminder?.firedAt != null;
   const storedLead = reminder && !reminderFired ? reminder.leadMinutes : null;
   const isSet = storedLead != null;
 
@@ -79,14 +85,16 @@ export function ReminderControl({
       if (pickedLead != null && range.tooLate) return;
       const lead =
         pickedLead == null ? null : Math.min(pickedLead, range.maxLeadMinutes);
-      const text = buildReminderText(t, i18n.language, {
-        leadMinutes: lead ?? 0,
-        departureAt,
-        fromStation: focusedTrip.fromStation,
-        tripNumber: focusedTrip.tripNumber,
-        byFerry,
-        timeFormat,
-      });
+      const text = isCanceled
+        ? buildCanceledReminderText(t, focusedTrip.tripNumber)
+        : buildReminderText(t, i18n.language, {
+            leadMinutes: lead ?? 0,
+            departureAt,
+            fromStation: focusedTrip.fromStation,
+            tripNumber: focusedTrip.tripNumber,
+            byFerry,
+            timeFormat,
+          });
       const result = await setReminder(focusedTrip, lead, departureAt, text);
       if (result.ok === false && result.reason !== "no-focus") {
         setError(
@@ -101,6 +109,7 @@ export function ReminderControl({
       departureAt,
       focusedTrip,
       i18n.language,
+      isCanceled,
       setReminder,
       t,
       timeFormat,

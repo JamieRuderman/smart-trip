@@ -38,6 +38,12 @@ vi.mock("@capacitor/local-notifications", () => ({
   },
 }));
 
+const ensureActivityForFocus = vi.fn();
+vi.mock("@/lib/liveActivityController", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/liveActivityController")>()),
+  ensureActivityForFocus: () => ensureActivityForFocus(),
+}));
+
 import stations from "@/data/stations";
 import { loadFocusedTrip, saveFocusedTrip, type FocusedTrip } from "./focusedTrip";
 import {
@@ -160,6 +166,21 @@ describe("rescheduleLeaveReminder", () => {
       leadMinutes: 15,
       reminderAt: departureAt - 10 * MIN,
     });
+  });
+
+  it("changes only the text without touching the Live Activity, which may say cancelled", async () => {
+    await autoArm();
+    ensureActivityForFocus.mockClear();
+    const canceled = { title: "Canceled", body: "" };
+    await rescheduleLeaveReminder(trip, departureAt, canceled);
+    expect(loadFocusedTrip()?.reminder).toMatchObject({
+      ...canceled,
+      reminderAt: departureAt - 15 * MIN,
+      alarmId: `alarm-${nextId}`,
+    });
+    expect(ensureActivityForFocus).not.toHaveBeenCalled();
+    await rescheduleLeaveReminder(trip, departureAt + 5 * MIN, canceled);
+    expect(ensureActivityForFocus).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a reminder stored under an older id until the new one is scheduled", async () => {

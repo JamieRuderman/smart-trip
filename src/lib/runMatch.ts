@@ -22,7 +22,7 @@ export interface FeedRun {
 }
 
 /** Whether two optional fields don't contradict. 511 sends "" for an omitted string. */
-function agrees(a: string | number | undefined, b: string | number | undefined): boolean {
+export function agrees(a: string | number | undefined, b: string | number | undefined): boolean {
   return a == null || a === "" || b == null || b === "" || a === b;
 }
 

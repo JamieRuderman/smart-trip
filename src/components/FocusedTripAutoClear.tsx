@@ -107,6 +107,7 @@ function FocusedTripAutoClearInner({
   const clearAt = focusedTripClearInstant({
     scheduledArrivalAt,
     liveArrivalAt: liveArrivalAt ?? lastLiveArrivalRef.current,
+    reminderAt: focusedTrip.reminder?.reminderAt,
     feedLoaded: lastUpdated != null,
     graceMs: TRIP_ENDED_THRESHOLD_MIN * 60_000,
     vehicleShortOfDestination,

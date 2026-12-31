@@ -527,7 +527,8 @@
     "title": "Menu",
     "close": "Close menu",
     "tickets": "Tickets",
-    "stations": "Stations"
+    "stations": "Stations",
+    "rate": "Rate the app"
   },
   "tickets": {
     "title": "Tickets",

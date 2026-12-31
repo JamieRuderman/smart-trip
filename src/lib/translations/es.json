@@ -527,7 +527,8 @@
     "title": "Menú",
     "close": "Cerrar menú",
     "tickets": "Boletos",
-    "stations": "Estaciones"
+    "stations": "Estaciones",
+    "rate": "Calificar la app"
   },
   "tickets": {
     "title": "Boletos",

@@ -58,7 +58,7 @@ export function LinkRow({
           {content}
         </a>
       ) : href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={rowClassName}>
+        <a href={href} onClick={onClick} target="_blank" rel="noopener noreferrer" className={rowClassName}>
           {content}
         </a>
       ) : (

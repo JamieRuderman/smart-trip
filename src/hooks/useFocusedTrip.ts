@@ -2,34 +2,19 @@ import { useCallback, useEffect, useState } from "react";
 import {
   FOCUSED_TRIP_CHANGED_EVENT,
   loadFocusedTrip,
-  sameFocusIdentity,
-  saveFocusedTrip,
   type FocusedRun,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
-import { cancelAlertChannels } from "@/lib/alertChannel";
-import { cancelNotification } from "@/lib/notificationScheduler";
-import { reminderIdFor } from "@/lib/notificationId";
+import { resetAutoArm, setLeaveReminder, type ReminderText } from "@/lib/leaveReminder";
 import {
   armAndPersistReminder,
   ensureActivityForFocus,
-  notifyChange,
-  reRegisterPushForFocus,
   replaceFocus,
   syncFocusedActivityContent,
 } from "@/lib/liveActivityController";
 
 /** The run and leg to focus. */
 export type FocusTripInput = FocusedRun;
-
-export type SetReminderResult =
-  | { ok: true }
-  | { ok: false; reason: "permission" | "schedule-failed" | "no-focus" };
-
-export interface ReminderText {
-  title: string;
-  body: string;
-}
 
 export function useFocusedTrip() {
   const [focusedTrip, setFocusedTripState] = useState<FocusedTrip | null>(() =>
@@ -42,12 +27,14 @@ export function useFocusedTrip() {
     return () => window.removeEventListener(FOCUSED_TRIP_CHANGED_EVENT, handler);
   }, []);
 
-  /** Focus a trip (no reminder). Replaces any existing focus and cancels its
+  /** Focus a trip; its reminder follows on its own when the default is on
+   *  ({@link LeaveReminderSync}). Replaces any existing focus and cancels its
    *  reminder + Live Activity. Caller handles any "switch trains?"
    *  confirmation. */
   const focusTrip = useCallback(
-    (input: FocusTripInput) =>
-      replaceFocus({
+    (input: FocusTripInput) => {
+      resetAutoArm(input);
+      return replaceFocus({
         source: "user",
         tripNumber: input.tripNumber,
         fromStation: input.fromStation,
@@ -56,68 +43,7 @@ export function useFocusedTrip() {
         scheduleType: input.scheduleType,
         serviceDate: input.serviceDate,
         reminder: null,
-      }),
-    [],
-  );
-
-  /** Arm (number) or disarm (null) the reminder. `departureAt` is the live-
-   *  aware departure instant used to compute the fire time. */
-  const setReminder = useCallback(
-    async (
-      leadMinutes: number | null,
-      departureAt: number,
-      text: ReminderText,
-    ): Promise<SetReminderResult> => {
-      const current = loadFocusedTrip();
-      if (!current) return { ok: false, reason: "no-focus" };
-
-      if (leadMinutes === null) {
-        await cancelAlertChannels(current.reminder);
-        // Re-read: a focus switch or a start's commit can land during the cancel,
-        // and saving `current` would undo it.
-        const latest = loadFocusedTrip();
-        if (!latest || !sameFocusIdentity(latest, current)) return { ok: true };
-        const cleared: FocusedTrip = { ...latest, reminder: null };
-        saveFocusedTrip(cleared);
-        notifyChange();
-        // Refresh the push registration so the backend stops baking the (now
-        // cancelled) leave-alarm countdown into its locked-screen pushes.
-        await reRegisterPushForFocus(cleared);
-        // A pending (iOS 26 scheduled) activity is still pinned an hour before
-        // the alarm that no longer exists — ActivityKit can't move it, so
-        // re-ensure to replace it with one pinned to departure. Fire-and-forget,
-        // like the arm path; no-op for a running activity.
-        void ensureActivityForFocus(cleared);
-        return { ok: true };
-      }
-
-      const notificationId = reminderIdFor(current.tripNumber, current.serviceDate);
-      if (current.reminder && current.reminder.notificationId !== notificationId) {
-        await cancelNotification(current.reminder.notificationId);
-      }
-      // Intended fire time, kept UNCLAMPED. The near-now buffer is enforced on
-      // the picker slider (it can't select a sub-buffer lead); clamping here with
-      // Date.now() instead makes the value non-deterministic and spins the
-      // drift-reschedule effect into a re-arm loop (its idempotency check
-      // recomputes this same unclamped expression).
-      const reminderAt = departureAt - leadMinutes * 60_000;
-      // armAndPersistReminder picks the channel (alarm vs notification) and
-      // requests notification permission only if it actually falls back, so an
-      // alarm-only user who denied notifications isn't blocked here.
-      const result = await armAndPersistReminder(
-        current,
-        { leadMinutes, reminderAt, notificationId, title: text.title, body: text.body },
-        "Failed to schedule focused-trip reminder",
-      );
-      // Re-align the Live Activity with the new leave alarm: a pending
-      // (scheduled) one is re-pinned an hour before the alarm, a running one
-      // gets the alarm stage pushed, and a focus inside the new window gets one
-      // started. Fire-and-forget, like focus.
-      if (result.ok) {
-        const latest = loadFocusedTrip();
-        if (latest) void ensureActivityForFocus(latest);
-      }
-      return result;
+      });
     },
     [],
   );
@@ -181,7 +107,7 @@ export function useFocusedTrip() {
   return {
     focusedTrip,
     focusTrip,
-    setReminder,
+    setReminder: setLeaveReminder,
     rescheduleReminder,
     updateLiveActivity,
     clearFocusedTrip,

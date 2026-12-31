@@ -190,7 +190,7 @@ export function DepartureReminder({
   // focus's — a non-today service (e.g. a weekend train picked on a weekday)
   // to the next day running that schedule, a focus on another date (one picked
   // past the next-day rollover, or an overnight run after midnight) to today —
-  // so use the stored serviceDate's departure instead, as ReminderDriftSync
+  // so use the stored serviceDate's departure instead, as LeaveReminderSync
   // does (it reads the feed only on the focus's own day).
   const reminderDepartureAt = useMemo(() => {
     if (

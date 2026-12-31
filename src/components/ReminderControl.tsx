@@ -9,6 +9,7 @@ import {
   sameFocusIdentity,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
+import { loadReminderLead, saveReminderDefault, saveReminderLead } from "@/lib/leaveReminder";
 import { isReminderSupported } from "@/lib/notificationScheduler";
 import { MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
 import { buildReminderText } from "@/lib/reminderText";
@@ -19,7 +20,6 @@ import { BandSwitch } from "./ui/switch";
 import { WheelPicker } from "./ui/wheel-picker";
 import { WalkIcon } from "./icons/WalkIcon";
 
-const DEFAULT_LEAD_MINUTES = 15;
 const CLOSE_TO_DEPARTURE_MINUTES = 3;
 
 interface ReminderControlProps {
@@ -66,7 +66,7 @@ export function ReminderControl({
   const storedLead = reminder && !reminderFired ? reminder.leadMinutes : null;
   const isSet = storedLead != null;
 
-  const [draftLead, setDraftLead] = useState(storedLead ?? DEFAULT_LEAD_MINUTES);
+  const [draftLead, setDraftLead] = useState(() => storedLead ?? loadReminderLead());
   const [pendingOn, setPendingOn] = useState<boolean | null>(null);
   const [error, setError] = useState<ReminderError>(null);
 
@@ -125,11 +125,13 @@ export function ReminderControl({
 
   const onWheelChange = (value: number) => {
     setDraftLead(value);
+    saveReminderLead(value);
     if (isSet) leadChange.schedule(() => void enqueueCommit(value));
   };
 
   const toggle = async (on: boolean) => {
     leadChange.cancel();
+    saveReminderDefault(on);
     setPendingOn(on);
     await enqueueCommit(on ? draftLead : null);
     setPendingOn(null);

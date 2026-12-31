@@ -11,6 +11,7 @@ import {
   cancelNotification,
   ensureNotificationPermission,
   hasNotificationPermission,
+  isNotificationPermissionUndecided,
   scheduleNotification,
 } from "@/lib/notificationScheduler";
 
@@ -120,4 +121,11 @@ export async function canAlertWithoutPrompt(): Promise<boolean> {
     if (await isAlarmAuthUndecided()) return false;
   }
   return hasNotificationPermission();
+}
+
+/** Whether asking for alert access unprompted would show the system prompt: in
+ *  the app, and only while the rider hasn't answered one. */
+export async function canAskToAlert(): Promise<boolean> {
+  if ((await isAlarmAvailable()) && (await isAlarmAuthUndecided())) return true;
+  return isNotificationPermissionUndecided();
 }

@@ -812,6 +812,7 @@ export async function armAndPersistReminder(
   current: FocusedTrip,
   reminder: FocusedTripReminder,
   failureMessage: string,
+  options?: { prompt?: boolean },
 ): Promise<ArmResult> {
   const armed = await armReplacingAlert(
     {
@@ -833,6 +834,7 @@ export async function armAndPersistReminder(
       saveFocusedTrip(saved);
       return saved;
     },
+    options,
   );
   if (!armed.ok) return armed;
   const saved = armed.saved;

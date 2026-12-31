@@ -4,14 +4,18 @@ import { useStationSelection } from "@/contexts/stationSelection";
 import {
   boardingInstant,
   focusedTripKey,
+  isFocusedTripToday,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import { useNow } from "@/hooks/useNow";
+import { autoArmReminder } from "@/lib/leaveReminder";
+import { isLegSkipped } from "@/lib/legSkip";
 import { buildReminderText } from "@/lib/reminderText";
 
 /**
- * Invisible app-level worker that keeps an ARMED leave-reminder aligned with
+ * Invisible app-level worker that turns the leave reminder on for a newly taken
+ * trip when the rider's default is on, and keeps an ARMED one aligned with
  * realtime departure drift. Lives at the root (like {@link LiveActivitySync})
  * because the only other reschedule path — DepartureReminder's drift effect —
  * exists solely inside the trip detail sheet: with the sheet closed, a train
@@ -29,14 +33,14 @@ import { buildReminderText } from "@/lib/reminderText";
  * last-seen live value here — would make the two effects re-arm the alarm
  * back and forth while the sheet is open during a feed hiccup.
  */
-export function ReminderDriftSync() {
+export function LeaveReminderSync() {
   const { focusedTrip } = useStationSelection();
-  if (!focusedTrip?.reminder) return null;
+  if (!focusedTrip) return null;
   const key = focusedTripKey(focusedTrip);
-  return <ReminderDriftSyncInner key={key} focusedTrip={focusedTrip} />;
+  return <LeaveReminderSyncInner key={key} focusedTrip={focusedTrip} />;
 }
 
-function ReminderDriftSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
+function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const { rescheduleReminder } = useStationSelection();
   const { t, i18n } = useTranslation();
   // 30s tick between realtime polls, matching the other root workers.
@@ -45,7 +49,7 @@ function ReminderDriftSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
 
   // Shared focused-trip realtime derivation (same lookup as My Trip
   // and LiveActivitySync, so all surfaces track the same live departure).
-  const { trip, live } = useFocusedTripLive(focusedTrip, now);
+  const { trip, live, lastUpdated } = useFocusedTripLive(focusedTrip, now);
   const byFerry = trip?.inboundFerry != null;
 
   // live ?? static — mirrors DepartureReminder exactly (see doc comment).
@@ -55,6 +59,27 @@ function ReminderDriftSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const reminder = focusedTrip.reminder;
   const reminderAt = reminder?.reminderAt ?? null;
   const leadMinutes = reminder?.leadMinutes ?? null;
+
+  // Before today's feed loads, a cancelled or skipped run looks like it runs.
+  const knownToRun =
+    !isFocusedTripToday(focusedTrip, new Date(now)) ||
+    (lastUpdated != null &&
+      !live?.isCanceled &&
+      !isLegSkipped(live, focusedTrip.fromStation, focusedTrip.toStation));
+
+  useEffect(() => {
+    if (reminder || departureAt == null || !knownToRun) return;
+    void autoArmReminder(focusedTrip, departureAt, (lead) =>
+      buildReminderText(t, i18n.language, {
+        leadMinutes: lead,
+        departureAt,
+        fromStation: focusedTrip.fromStation,
+        tripNumber: focusedTrip.tripNumber,
+        byFerry,
+        timeFormat: "12h",
+      }),
+    );
+  }, [focusedTrip, reminder, departureAt, knownToRun, byFerry, t, i18n.language]);
 
   useEffect(() => {
     if (departureAt == null || reminderAt == null || leadMinutes == null) {

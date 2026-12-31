@@ -21,7 +21,7 @@ import { LiveActivitySync } from "@/components/LiveActivitySync";
 import { FocusedTripAutoClear } from "@/components/FocusedTripAutoClear";
 import { ReviewPromptSync } from "@/components/ReviewPromptSync";
 import { StationsUpdatedHost } from "@/components/StationsUpdatedNotice";
-import { ReminderDriftSync } from "@/components/ReminderDriftSync";
+import { LeaveReminderSync } from "@/components/LeaveReminderSync";
 import { GetOffAlarmSync } from "@/components/GetOffAlarmSync";
 import { MapDiagramFrame } from "@/components/MapDiagramFrame";
 import { StationSelectionProvider } from "@/contexts/StationSelectionContext";
@@ -121,7 +121,7 @@ const RoutedApp = () => {
         {/* Keeps an armed leave-reminder's fire time tracking live departure
             drift on every platform — the in-sheet reschedule only runs while
             the trip detail sheet is open. */}
-        <ReminderDriftSync />
+        <LeaveReminderSync />
         <GetOffAlarmSync />
         <Suspense fallback={null}>
           <Routes>

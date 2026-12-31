@@ -3,11 +3,8 @@ import type { Station } from "@/types/smartSchedule";
 import type { Place } from "@/lib/places";
 import type { FocusedTrip } from "@/lib/focusedTrip";
 import type { syncFocusedActivityContent } from "@/lib/liveActivityController";
-import type {
-  FocusTripInput,
-  ReminderText,
-  SetReminderResult,
-} from "@/hooks/useFocusedTrip";
+import type { FocusTripInput } from "@/hooks/useFocusedTrip";
+import type { ReminderText, SetReminderResult } from "@/lib/leaveReminder";
 
 /** A train the trip page shows before (or without) it being taken: its run
  *  between two places on one schedule. */

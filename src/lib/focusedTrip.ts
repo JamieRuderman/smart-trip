@@ -130,7 +130,7 @@ export function focusedPlaces(focused: FocusedRun): { from: Place; to: Place } {
  * Stable identity of a focused run — train, service day and leg. Use as a React
  * `key` so per-trip state (refs, latches) resets when the user switches trips.
  */
-export function focusedTripKey(focused: FocusedTrip): string {
+export function focusedTripKey(focused: FocusedRun): string {
   return `${focused.tripNumber}-${focused.serviceDate}-${focused.fromStation}-${focused.toStation}${focused.viaFerry ? "-ferry" : ""}`;
 }
 

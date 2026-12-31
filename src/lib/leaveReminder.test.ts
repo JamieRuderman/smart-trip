@@ -67,7 +67,7 @@ const trip: FocusedTrip = {
   reminderAutoPending: true,
 };
 let departureAt = 0;
-const autoArm = () => autoArmReminder(trip, departureAt, text);
+const autoArm = (feedKnown = true) => autoArmReminder(trip, departureAt, text, feedKnown);
 
 beforeEach(() => {
   localStorage.clear();
@@ -110,6 +110,20 @@ describe("autoArmReminder", () => {
     departureAt += 30 * MIN;
     await autoArm();
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
+  });
+
+  it("arms from the timetable before the live feed loads", async () => {
+    await autoArm(false);
+    expect(loadFocusedTrip()?.reminder?.reminderAt).toBe(departureAt - 15 * MIN);
+  });
+
+  it("leaves a train that looks too close undecided until the feed loads", async () => {
+    departureAt = Date.now() + 10 * MIN;
+    await autoArm(false);
+    expect(loadFocusedTrip()?.reminder).toBeNull();
+    departureAt += 30 * MIN;
+    await autoArm();
+    expect(loadFocusedTrip()?.reminder?.reminderAt).toBe(departureAt - 15 * MIN);
   });
 
   it("does not come back after being turned off, until the trip is taken again", async () => {

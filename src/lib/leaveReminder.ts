@@ -185,23 +185,27 @@ export function rescheduleLeaveReminder(
 
 /** Arm `target`'s reminder unasked when the rider's default is on. Decided once
  *  per time the trip is taken, so a delay can't turn it on for a rider who was
- *  already too close to departure. Asks for alert access at most once ever. */
+ *  already too close to departure. Without the live feed yet, a train that looks
+ *  too close may be late, so that one is left undecided until `feedKnown`. Asks
+ *  for alert access at most once ever. */
 export function autoArmReminder(
   target: FocusedRun,
   departureAt: number,
   buildText: (leadMinutes: number) => ReminderText,
+  feedKnown: boolean,
 ): Promise<void> {
   return serialized(async () => {
     const current = stillTargeted(target);
     if (!current?.reminderAutoPending || current.reminder) return;
+    const lead = loadReminderLead();
+    const { maxLeadMinutes, tooLate } = reminderLeadRange(departureAt, Date.now());
+    const tooClose = tooLate || lead > maxLeadMinutes;
+    if (tooClose && !feedKnown) return;
+
     const decided: FocusedTrip = { ...current };
     delete decided.reminderAutoPending;
     saveFocusedTrip(decided);
-    if (!loadReminderDefault()) return;
-
-    const lead = loadReminderLead();
-    const { maxLeadMinutes, tooLate } = reminderLeadRange(departureAt, Date.now());
-    if (tooLate || lead > maxLeadMinutes) return;
+    if (tooClose || !loadReminderDefault()) return;
 
     const access = await alertAccess();
     if (access === "denied") return;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
 import {
@@ -40,12 +40,17 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
 
   // Shared focused-trip realtime derivation (same lookup as My Trip
   // and LiveActivitySync, so all surfaces track the same live departure).
-  const { trip, live, knownToRun } = useFocusedTripLive(focusedTrip, now);
+  const { trip, live, lastUpdated, knownToRun } = useFocusedTripLive(focusedTrip, now);
+  // Neither is true while today's feed hasn't loaded; the reminder is then set
+  // from the timetable, and moves once live times arrive.
+  const knownNotToRun = lastUpdated != null && !knownToRun;
   const missingFromFeed = live == null && isFocusedTripToday(focusedTrip, new Date(now));
   const byFerry = trip?.inboundFerry != null;
 
   const liveDepartureTime = live?.liveDepartureTime;
   const departureAt = trip && boardingInstant(focusedTrip, trip, liveDepartureTime);
+  const scheduledAt = trip && boardingInstant(focusedTrip, trip);
+  const lastScheduledAt = useRef(scheduledAt);
 
   const reminder = focusedTrip.reminder;
   const reminderAt = reminder?.reminderAt ?? null;
@@ -67,23 +72,34 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   );
 
   useEffect(() => {
-    if (reminder || departureAt == null || !knownToRun) return;
-    void autoArmReminder(focusedTrip, departureAt, buildText);
-  }, [focusedTrip, reminder, departureAt, knownToRun, buildText]);
+    if (reminder || departureAt == null || knownNotToRun) return;
+    void autoArmReminder(focusedTrip, departureAt, buildText, knownToRun);
+  }, [focusedTrip, reminder, departureAt, knownToRun, knownNotToRun, buildText]);
 
   useEffect(() => {
     if (departureAt == null || reminderAt == null || leadMinutes == null) {
       return;
     }
+    const setFromTimetable = reminderAt + leadMinutes * 60_000 === lastScheduledAt.current;
+    if (!setFromTimetable) lastScheduledAt.current = scheduledAt;
     // Before the feed loads, or while a late train drops out of it, falling back
     // to the timetable rang at once when its leave time had passed.
-    if (missingFromFeed) return;
+    if (missingFromFeed && !setFromTimetable) return;
     // Unclamped, matching setReminder's stored value — a Date.now() clamp here would make the
     // comparison non-deterministic and spin a re-arm loop.
     const expected = departureAt - leadMinutes * 60_000;
     if (expected === reminderAt) return;
     void rescheduleReminder(focusedTrip, departureAt, buildText(leadMinutes));
-  }, [focusedTrip, departureAt, reminderAt, leadMinutes, missingFromFeed, rescheduleReminder, buildText]);
+  }, [
+    focusedTrip,
+    departureAt,
+    scheduledAt,
+    reminderAt,
+    leadMinutes,
+    missingFromFeed,
+    rescheduleReminder,
+    buildText,
+  ]);
 
   return null;
 }

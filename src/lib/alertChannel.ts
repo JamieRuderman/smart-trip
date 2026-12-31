@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import i18n from "@/lib/i18n";
 import { logger } from "@/lib/logger";
+import { createSerialQueue } from "@/lib/serialQueue";
 import {
   cancelLeaveAlarm,
   checkAlarmAuth,
@@ -31,6 +32,11 @@ export type ScheduleAlertResult =
   | { ok: false; reason: "permission" | "schedule-failed" };
 
 const SOONEST_ALARM_MS = 5_000;
+
+/** Every leave reminder and exit alarm change, one at a time. A switch tapped
+ *  while an alert is still being set would otherwise miss that alarm and leave it
+ *  ringing, and the two alerts could both ask for access at once. */
+export const alertQueue = createSerialQueue();
 
 /**
  * Schedule an alert as a true alarm (iOS AlarmKit / Android) when one is
@@ -130,4 +136,24 @@ export async function alertAccess(): Promise<"allowed" | "undecided" | "denied">
   }
   if (await hasNotificationPermission()) return "allowed";
   return (await isNotificationPermissionUndecided()) ? "undecided" : "denied";
+}
+
+const ACCESS_ASKED_KEY = "smart-train-leave-reminder-asked";
+
+/** Access for an alert set without a tap: null when it can't be, else whether to
+ *  ask. The app asks on its own at most once ever, for either alert. Undecided on
+ *  alarms can still mean notifications are allowed (a phone updated to iOS 26
+ *  after the one ask), so that isn't null. */
+export async function unaskedAlertAccess(): Promise<{ prompt: boolean } | null> {
+  const access = await alertAccess();
+  if (access === "denied") return null;
+  if (access === "allowed") return { prompt: false };
+  try {
+    if (localStorage.getItem(ACCESS_ASKED_KEY) != null) return { prompt: false };
+    localStorage.setItem(ACCESS_ASKED_KEY, "1");
+    return { prompt: true };
+  } catch (error) {
+    logger.warn("Failed to record the alert access ask", error);
+    return { prompt: false };
+  }
 }

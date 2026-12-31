@@ -317,10 +317,11 @@ describe("autoArmGetOffAlarm", () => {
     expect(loadFocusedTrip()?.getOffAlarm?.alarmId).toBe("alarm-new");
   });
 
-  it("never prompts: skips when alarm access isn't granted yet", async () => {
+  it("skips a rider who said no to alarms and notifications", async () => {
     const trip = freshTrip();
     saveFocusedTrip(trip);
     checkAlarmAuth.mockResolvedValueOnce("denied");
+    isAlarmAuthUndecided.mockResolvedValueOnce(false);
     await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
     expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();

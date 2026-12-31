@@ -5,6 +5,7 @@ import {
   type FocusedRun,
   type FocusedTrip,
 } from "@/lib/focusedTrip";
+import { forgetExitAlarmTries } from "@/lib/getOffAlarm";
 import { rescheduleLeaveReminder, setLeaveReminder } from "@/lib/leaveReminder";
 import { replaceFocus, syncFocusedActivityContent } from "@/lib/liveActivityController";
 
@@ -27,8 +28,9 @@ export function useFocusedTrip() {
    *  reminder + Live Activity. Caller handles any "switch trains?"
    *  confirmation. */
   const focusTrip = useCallback(
-    (input: FocusTripInput) =>
-      replaceFocus({
+    (input: FocusTripInput) => {
+      forgetExitAlarmTries();
+      return replaceFocus({
         source: "user",
         tripNumber: input.tripNumber,
         fromStation: input.fromStation,
@@ -38,7 +40,8 @@ export function useFocusedTrip() {
         serviceDate: input.serviceDate,
         reminder: null,
         reminderAutoPending: true,
-      }),
+      });
+    },
     [],
   );
 

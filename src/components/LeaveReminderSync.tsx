@@ -10,7 +10,7 @@ import {
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import { useNow } from "@/hooks/useNow";
 import { autoArmReminder } from "@/lib/leaveReminder";
-import { buildReminderText } from "@/lib/reminderText";
+import { buildCanceledReminderText, buildReminderText } from "@/lib/reminderText";
 
 /**
  * Invisible app-level worker that turns the leave reminder on for a newly taken
@@ -45,6 +45,7 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   // from the timetable, and moves once live times arrive.
   const knownNotToRun = lastUpdated != null && !knownToRun;
   const missingFromFeed = live == null && isFocusedTripToday(focusedTrip, new Date(now));
+  const isCanceled = live?.isCanceled === true;
   const byFerry = trip?.inboundFerry != null;
 
   const liveDepartureTime = live?.liveDepartureTime;
@@ -80,6 +81,13 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     if (departureAt == null || reminderAt == null || leadMinutes == null) {
       return;
     }
+    if (isCanceled) {
+      // A cancelled train has no live time, so moving to the timetable could ring
+      // a delayed train's alarm at once. Keep its time and change only the text.
+      const armedFor = reminderAt + leadMinutes * 60_000;
+      void rescheduleReminder(focusedTrip, armedFor, buildCanceledReminderText(t, tripNumber));
+      return;
+    }
     const setFromTimetable = reminderAt + leadMinutes * 60_000 === lastScheduledAt.current;
     if (!setFromTimetable) lastScheduledAt.current = scheduledAt;
     // Before the feed loads, or while a late train drops out of it, falling back
@@ -88,7 +96,9 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     // Unclamped, matching setReminder's stored value — a Date.now() clamp here would make the
     // comparison non-deterministic and spin a re-arm loop.
     const expected = departureAt - leadMinutes * 60_000;
-    if (expected === reminderAt) return;
+    // With the train in the feed, the call still runs: it restores the leave text if
+    // a cancellation was withdrawn, and does nothing when time and text both match.
+    if (missingFromFeed && expected === reminderAt) return;
     void rescheduleReminder(focusedTrip, departureAt, buildText(leadMinutes));
   }, [
     focusedTrip,
@@ -97,6 +107,9 @@ function LeaveReminderSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     reminderAt,
     leadMinutes,
     missingFromFeed,
+    isCanceled,
+    tripNumber,
+    t,
     rescheduleReminder,
     buildText,
   ]);

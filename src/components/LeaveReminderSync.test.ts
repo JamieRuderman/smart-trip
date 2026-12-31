@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import stations from "@/data/stations";
+import "@/lib/i18n";
 import { boardingInstant, reconstructFocusedTrip, type FocusedTrip } from "@/lib/focusedTrip";
 import { getFilteredTrips, type ProcessedTrip } from "@/lib/scheduleUtils";
 import { toLocalDateKey } from "@/lib/timeUtils";
@@ -128,4 +129,45 @@ it("sets no reminder for a train the feed says is cancelled", () => {
   feed = { live: { isCanceled: true }, lastUpdated: new Date() };
   render();
   expect(autoArmReminder).not.toHaveBeenCalled();
+});
+
+it("says a delayed train is cancelled without moving its reminder", () => {
+  feed = { live: { isCanceled: true }, lastUpdated: new Date() };
+  render();
+  const { reminderAt, leadMinutes } = focusedTrip.reminder!;
+  expect(rescheduleReminder).toHaveBeenCalledTimes(1);
+  expect(rescheduleReminder).toHaveBeenCalledWith(focusedTrip, reminderAt + leadMinutes * MIN, {
+    title: `Train ${focusedTrip.tripNumber} is canceled`,
+    body: expect.any(String),
+  });
+});
+
+describe("a reminder already saying the train is cancelled", () => {
+  beforeEach(() => {
+    const scheduled = boardingInstant(focusedTrip, reconstructFocusedTrip(focusedTrip)!);
+    focusedTrip = {
+      ...focusedTrip,
+      reminder: {
+        ...focusedTrip.reminder!,
+        reminderAt: scheduled - 15 * MIN,
+        title: `Train ${focusedTrip.tripNumber} is canceled`,
+      },
+    };
+  });
+
+  it("gets its leave text back when the train runs after all", () => {
+    feed = { live: {}, lastUpdated: new Date() };
+    render();
+    expect(rescheduleReminder).toHaveBeenCalledWith(
+      focusedTrip,
+      boardingInstant(focusedTrip, reconstructFocusedTrip(focusedTrip)!),
+      expect.objectContaining({ title: expect.stringContaining("Leave for") }),
+    );
+  });
+
+  it("keeps saying so when the train drops out of the feed", () => {
+    feed = { live: null, lastUpdated: new Date() };
+    render();
+    expect(rescheduleReminder).not.toHaveBeenCalled();
+  });
 });

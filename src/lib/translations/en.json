@@ -235,6 +235,8 @@
     "ferryWarningBody_other": "Only {{count}} min before the ferry leaves — make sure that's enough time to get there.",
     "notificationTitle": "Leave for {{station}}",
     "notificationBody": "Train {{trip}} departs at {{time}} — leave now to catch it ({{leadMinutes}} min before).",
+    "canceledTitle": "Train {{trip}} is canceled",
+    "canceledBody": "It isn't running today. Open the app to find another train.",
     "ferryNotificationBody": "The ferry for train {{trip}} departs at {{time}} — leave now to catch it ({{leadMinutes}} min before).",
     "alarmStop": "Stop",
     "alarmViewTrip": "View trip"

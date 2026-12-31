@@ -51,3 +51,15 @@ export function buildReminderText(
     }),
   };
 }
+
+/** Replaces the leave wording once the feed cancels the train. The title says so
+ *  by itself because an alarm shows only its title. */
+export function buildCanceledReminderText(
+  t: TFunction,
+  tripNumber: number,
+): { title: string; body: string } {
+  return {
+    title: t("departureReminder.canceledTitle", { trip: tripNumber }),
+    body: t("departureReminder.canceledBody"),
+  };
+}

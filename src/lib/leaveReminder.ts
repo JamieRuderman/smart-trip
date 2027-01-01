@@ -1,4 +1,4 @@
-import { alertAccess, cancelAlertChannels } from "@/lib/alertChannel";
+import { alertQueue, cancelAlertChannels, unaskedAlertAccess } from "@/lib/alertChannel";
 import {
   loadFocusedTrip,
   sameFocusIdentity,
@@ -16,7 +16,6 @@ import { logger } from "@/lib/logger";
 import { reminderIdFor } from "@/lib/notificationId";
 import { cancelNotification } from "@/lib/notificationScheduler";
 import { MAX_LEAD_MINUTES, MIN_LEAD_MINUTES, reminderLeadRange } from "@/lib/reminderLead";
-import { createSerialQueue } from "@/lib/serialQueue";
 
 export type SetReminderResult =
   | { ok: true }
@@ -29,7 +28,6 @@ export interface ReminderText {
 
 const REMINDER_DEFAULT_KEY = "smart-train-leave-reminder-default";
 const REMINDER_LEAD_KEY = "smart-train-leave-reminder-lead";
-const REMINDER_ASKED_KEY = "smart-train-leave-reminder-asked";
 const DEFAULT_LEAD_MINUTES = 15;
 
 function readSetting(key: string): string | null {
@@ -41,13 +39,11 @@ function readSetting(key: string): string | null {
   }
 }
 
-function writeSetting(key: string, value: string): boolean {
+function writeSetting(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
-    return true;
   } catch (error) {
     logger.warn("Failed to save leave reminder setting", error);
-    return false;
   }
 }
 
@@ -72,10 +68,6 @@ export function loadReminderLead(): number {
 export function saveReminderLead(minutes: number): void {
   writeSetting(REMINDER_LEAD_KEY, String(minutes));
 }
-
-// A switch tapped while the automatic arm or a drift re-arm is still scheduling
-// would otherwise miss that alarm and leave it ringing.
-const serialized = createSerialQueue();
 
 /** The stored trip, if it's still `target` once the queue reaches the request. */
 function stillTargeted(target: FocusedRun): FocusedTrip | null {
@@ -148,7 +140,7 @@ export function setLeaveReminder(
   departureAt: number,
   text: ReminderText,
 ): Promise<SetReminderResult> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     if (!current) return { ok: false, reason: "no-focus" };
     if (leadMinutes != null) return arm(current, leadMinutes, departureAt, text, true);
@@ -164,7 +156,7 @@ export function rescheduleLeaveReminder(
   departureAt: number,
   text: ReminderText,
 ): Promise<void> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     const armed = current?.reminder;
     // Never re-arm a reminder that already fired — its `reminderAt` is now in
@@ -195,7 +187,7 @@ export function autoArmReminder(
   buildText: (leadMinutes: number) => ReminderText,
   feedKnown: boolean,
 ): Promise<void> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     if (!current?.reminderAutoPending || current.reminder) return;
     const lead = loadReminderLead();
@@ -208,14 +200,7 @@ export function autoArmReminder(
     saveFocusedTrip(decided);
     if (tooClose || !loadReminderDefault()) return;
 
-    const access = await alertAccess();
-    if (access === "denied") return;
-    // Undecided on alarms can still mean notifications are allowed (a phone updated
-    // to iOS 26 after the one ask), so arm without asking rather than give up.
-    const prompt =
-      access === "undecided" &&
-      readSetting(REMINDER_ASKED_KEY) == null &&
-      writeSetting(REMINDER_ASKED_KEY, "1");
-    await arm(current, lead, departureAt, buildText(lead), prompt);
+    const access = await unaskedAlertAccess();
+    if (access) await arm(current, lead, departureAt, buildText(lead), access.prompt);
   });
 }

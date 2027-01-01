@@ -2,14 +2,14 @@ import type { TFunction } from "i18next";
 import type { Station } from "@/types/smartSchedule";
 import type { TripRealtimeStatus } from "@/types/gtfsRt";
 import {
-  alertAccess,
+  alertQueue,
   armReplacingAlert,
   cancelAlertChannels,
+  unaskedAlertAccess,
 } from "@/lib/alertChannel";
 import {
   anchorLiveTime,
   focusedArrivalInstant,
-  focusedTripKey,
   loadFocusedTrip,
   REMINDER_FIRE_BUFFER_MS,
   sameFocusIdentity,
@@ -20,7 +20,6 @@ import {
 import { notifyChange } from "@/lib/liveActivityController";
 import { logger } from "@/lib/logger";
 import { getOffAlarmIdFor } from "@/lib/notificationId";
-import { createSerialQueue } from "@/lib/serialQueue";
 import { formatClockTime } from "@/lib/timeUtils";
 
 export const DEFAULT_EXIT_ALARM_LEAD_MINUTES = 1;
@@ -136,10 +135,6 @@ export type GetOffAlarmResult =
   | { ok: true }
   | { ok: false; reason: "permission" | "schedule-failed" | "no-focus" };
 
-// Set, clear and the drift re-arm each read the stored alarm and retire it; run
-// overlapping, two re-arms both retire the same old id and orphan one new alarm.
-const serialized = createSerialQueue();
-
 async function armGetOffAlarm(
   current: FocusedTrip,
   fireAt: number,
@@ -193,7 +188,7 @@ export function setGetOffAlarm(
   text: { title: string; body: string },
   leadMinutes: number,
 ): Promise<GetOffAlarmResult> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     if (!current) return { ok: false, reason: "no-focus" };
     return armGetOffAlarm(current, fireAt, text, leadMinutes);
@@ -206,7 +201,7 @@ export function changeGetOffAlarmLead(
   target: FocusedRun,
   leadMinutes: number,
 ): Promise<GetOffAlarmResult> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     const armed = current?.getOffAlarm;
     if (!current || !armed) return { ok: false, reason: "no-focus" };
@@ -222,7 +217,7 @@ export function changeGetOffAlarmLead(
 
 /** Turn `target`'s get-off alarm off. */
 export function clearGetOffAlarm(target: FocusedRun): Promise<void> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     if (!current?.getOffAlarm) return;
     await cancelAlertChannels(current.getOffAlarm);
@@ -243,7 +238,7 @@ export function rescheduleGetOffAlarm(
   text: { title: string; body: string },
   leadMinutes: number,
 ): Promise<void> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
     const armed = current?.getOffAlarm;
     if (!current || !armed || armedLeadMinutes(current) !== leadMinutes) return;
@@ -257,25 +252,19 @@ export function rescheduleGetOffAlarm(
   });
 }
 
-const autoArmTried = new Set<string>();
-
-/** Arm `target`'s alarm unasked when the rider's default is on and alerts are
- *  already allowed — never prompting, and trying once per trip per launch so a
- *  failure or a rider turning it off isn't fought. */
+/** Arm `target`'s alarm unasked when the rider's default is on. Turning it off
+ *  clears that default, so this doesn't fight the rider. */
 export function autoArmGetOffAlarm(
   target: FocusedRun,
   fireAt: number,
   text: { title: string; body: string },
   leadMinutes: number,
 ): Promise<void> {
-  return serialized(async () => {
+  return alertQueue(async () => {
     const current = stillTargeted(target);
-    if (!current || current.getOffAlarm) return;
-    const key = focusedTripKey(current);
-    if (autoArmTried.has(key) || !loadStopAlarmDefault()) return;
+    if (!current || current.getOffAlarm || !loadStopAlarmDefault()) return;
     if (!canScheduleGetOffAlarm(fireAt, Date.now())) return;
-    if ((await alertAccess()) !== "allowed") return;
-    autoArmTried.add(key);
-    await armGetOffAlarm(current, fireAt, text, leadMinutes, { prompt: false });
+    const access = await unaskedAlertAccess();
+    if (access) await armGetOffAlarm(current, fireAt, text, leadMinutes, access);
   });
 }

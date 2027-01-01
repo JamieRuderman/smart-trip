@@ -38,14 +38,9 @@ vi.mock("@/lib/liveActivityController", async (importOriginal) => ({
 }));
 
 import stations from "@/data/stations";
-import {
-  FOCUSED_TRIP_CHANGED_EVENT,
-  loadFocusedTrip,
-  saveFocusedTrip,
-  type FocusedTrip,
-} from "./focusedTrip";
-import { autoArmGetOffAlarm, clearGetOffAlarm, forgetExitAlarmTries } from "./getOffAlarm";
-import { autoArmReminder, setLeaveReminder } from "./leaveReminder";
+import { loadFocusedTrip, saveFocusedTrip, type FocusedTrip } from "./focusedTrip";
+import { autoArmGetOffAlarm } from "./getOffAlarm";
+import { autoArmReminder } from "./leaveReminder";
 import { getFilteredTrips } from "./scheduleUtils";
 
 const FIRST = stations[0];
@@ -69,7 +64,6 @@ const armExit = () => autoArmGetOffAlarm(trip, Date.now() + 90 * MIN, TEXT, 1);
 beforeEach(() => {
   localStorage.clear();
   alarmStatus = "notDetermined";
-  forgetExitAlarmTries();
   saveFocusedTrip(trip);
 });
 afterEach(() => vi.clearAllMocks());
@@ -88,35 +82,17 @@ it("arms both from the leave reminder's one ask", async () => {
   expect(loadFocusedTrip()?.getOffAlarm).toBeTruthy();
 });
 
-it("leaves the ask to the leave reminder while that is undecided", async () => {
-  await armExit();
-  expect(prompted).not.toHaveBeenCalled();
-});
-
-it("announces that the leave reminder was skipped, so the exit alarm tries again", async () => {
-  const changed = vi.fn();
-  window.addEventListener(FOCUSED_TRIP_CHANGED_EVENT, changed);
-  await armLeave(5);
-  window.removeEventListener(FOCUSED_TRIP_CHANGED_EVENT, changed);
-  expect(changed).toHaveBeenCalled();
-});
-
-it("arms the exit alarm when the leave reminder was turned on by hand first", async () => {
-  alarmStatus = "authorized";
-  await setLeaveReminder(trip, 2, Date.now() + 5 * MIN, TEXT);
-  await armExit();
+it("arms both when the exit alarm asks first", async () => {
+  await Promise.all([armExit(), armLeave(60)]);
+  expect(prompted).toHaveBeenCalledTimes(1);
+  expect(loadFocusedTrip()?.reminder).not.toBeNull();
   expect(loadFocusedTrip()?.getOffAlarm).toBeTruthy();
 });
 
 it("arms the exit alarm again when the same train is taken again", async () => {
   alarmStatus = "authorized";
-  await Promise.all([armLeave(60), armExit()]);
-  await clearGetOffAlarm(trip);
   await armExit();
-  expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
-
-  forgetExitAlarmTries();
   saveFocusedTrip(trip);
-  await Promise.all([armLeave(60), armExit()]);
+  await armExit();
   expect(loadFocusedTrip()?.getOffAlarm).toBeTruthy();
 });

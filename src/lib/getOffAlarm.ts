@@ -10,7 +10,6 @@ import {
 import {
   anchorLiveTime,
   focusedArrivalInstant,
-  focusedTripKey,
   loadFocusedTrip,
   REMINDER_FIRE_BUFFER_MS,
   sameFocusIdentity,
@@ -253,17 +252,8 @@ export function rescheduleGetOffAlarm(
   });
 }
 
-const autoArmTried = new Set<string>();
-
-/** Let a trip that is taken again get its exit alarm again. */
-export function forgetExitAlarmTries(): void {
-  autoArmTried.clear();
-}
-
-/** Arm `target`'s alarm unasked when the rider's default is on, trying once each
- *  time the trip is taken so a failure or a rider turning it off isn't fought.
- *  Asks for access only once the leave reminder is decided: that one asks first,
- *  but a train too close to departure never gets to it. */
+/** Arm `target`'s alarm unasked when the rider's default is on. Turning it off
+ *  clears that default, so this doesn't fight the rider. */
 export function autoArmGetOffAlarm(
   target: FocusedRun,
   fireAt: number,
@@ -272,15 +262,9 @@ export function autoArmGetOffAlarm(
 ): Promise<void> {
   return alertQueue(async () => {
     const current = stillTargeted(target);
-    if (!current || current.getOffAlarm) return;
-    if (current.reminderAutoPending && !current.reminder) return;
-    const key = focusedTripKey(current);
-    if (autoArmTried.has(key) || !loadStopAlarmDefault()) return;
+    if (!current || current.getOffAlarm || !loadStopAlarmDefault()) return;
     if (!canScheduleGetOffAlarm(fireAt, Date.now())) return;
     const access = await unaskedAlertAccess();
-    if (!access) return;
-    const result = await armGetOffAlarm(current, fireAt, text, leadMinutes, access);
-    // Without access yet, allowing it later in the trip should still set the alarm.
-    if (result.ok || result.reason !== "permission") autoArmTried.add(key);
+    if (access) await armGetOffAlarm(current, fireAt, text, leadMinutes, access);
   });
 }

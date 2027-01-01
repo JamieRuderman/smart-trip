@@ -357,16 +357,6 @@ describe("autoArmGetOffAlarm", () => {
     await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
     expect(scheduleLeaveAlarm).not.toHaveBeenCalled();
   });
-
-  it("arms a trip only once, so turning it off sticks", async () => {
-    const trip = freshTrip();
-    saveFocusedTrip(trip);
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
-    await clearGetOffAlarm(trip);
-    await autoArmGetOffAlarm(trip, FIRE_AT, TEXT, 1);
-    expect(scheduleLeaveAlarm).toHaveBeenCalledTimes(1);
-    expect(loadFocusedTrip()?.getOffAlarm).toBeUndefined();
-  });
 });
 
 describe("exit alarm lead", () => {

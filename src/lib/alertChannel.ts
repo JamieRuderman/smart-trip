@@ -129,7 +129,7 @@ export async function cancelAlertChannels(
 /** Whether an alert can be scheduled now ("allowed"), only after the system
  *  prompt ("undecided"), or not at all. Where alarms exist, a rider who hasn't
  *  decided on alarm access is undecided even with notifications allowed. */
-export async function alertAccess(): Promise<"allowed" | "undecided" | "denied"> {
+async function alertAccess(): Promise<"allowed" | "undecided" | "denied"> {
   if (await isAlarmAvailable()) {
     if ((await checkAlarmAuth()) === "authorized") return "allowed";
     if (await isAlarmAuthUndecided()) return "undecided";

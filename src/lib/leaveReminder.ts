@@ -198,11 +198,7 @@ export function autoArmReminder(
     const decided: FocusedTrip = { ...current };
     delete decided.reminderAutoPending;
     saveFocusedTrip(decided);
-    if (tooClose || !loadReminderDefault()) {
-      // The exit alarm waits for this decision before it may ask for access.
-      notifyChange();
-      return;
-    }
+    if (tooClose || !loadReminderDefault()) return;
 
     const access = await unaskedAlertAccess();
     if (access) await arm(current, lead, departureAt, buildText(lead), access.prompt);

@@ -247,12 +247,16 @@
     "label": "Exit train alarm",
     "exitAt": "Exit at {{time}}",
     "minutesBeforeArrival": "Minutes before arrival",
-    "notificationTitle": "Arriving at {{station}} · Remember to tap off",
+    "notificationTitle": "Exit & tap off · {{station}}",
     "notificationBody": "Train {{trip}} arrives at {{station}} around {{time}}. Get ready to leave the train, and tap your card on the way out."
   },
   "exactAlarms": {
     "mayRingLate": "Alarms may ring late.",
-    "allow": "Allow exact alarms"
+    "allow": "Allow exact alarms",
+    "askTitle": "Let your alarms ring on time",
+    "askBody": "Without this permission, Android can ring your alarms late, even after your stop. On the next screen, allow alarms and reminders for SMART trip.",
+    "openSettings": "Open settings",
+    "notNow": "Not now"
   },
   "shareTrip": {
     "share": "Share trip",

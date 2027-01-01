@@ -38,11 +38,6 @@ const press = (label: string) =>
   act(async () => {
     [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === label)!.click();
   });
-const reopen = async (focusedTrip: FocusedTrip) => {
-  await act(async () => root.unmount());
-  root = createRoot(container);
-  await render(focusedTrip);
-};
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -71,7 +66,9 @@ it("doesn't ask again after a no, but keeps the row", async () => {
   await render(withExitAlarm);
   await press("Not now");
   expect(openSettings).not.toHaveBeenCalled();
-  await reopen(withExitAlarm);
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  await render(withExitAlarm);
   expect(dialog()).toBeNull();
   expect(container.textContent).toContain("Allow exact alarms");
 });

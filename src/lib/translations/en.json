@@ -247,7 +247,7 @@
     "label": "Exit train alarm",
     "exitAt": "Exit at {{time}}",
     "minutesBeforeArrival": "Minutes before arrival",
-    "notificationTitle": "Arriving at {{station}} · Remember to tap off",
+    "notificationTitle": "Exit & tap off · {{station}}",
     "notificationBody": "Train {{trip}} arrives at {{station}} around {{time}}. Get ready to leave the train, and tap your card on the way out."
   },
   "exactAlarms": {

@@ -247,7 +247,7 @@
     "label": "Alarma para bajar del tren",
     "exitAt": "Bajar a las {{time}}",
     "minutesBeforeArrival": "Minutos antes de la llegada",
-    "notificationTitle": "Llegando a {{station}} · No olvides marcar la salida",
+    "notificationTitle": "Marca al bajar · {{station}}",
     "notificationBody": "El tren {{trip}} llega a {{station}} alrededor de las {{time}}. Prepárate para bajar y marca tu tarjeta al salir."
   },
   "exactAlarms": {

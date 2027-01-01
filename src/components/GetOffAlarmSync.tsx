@@ -1,11 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useStationSelection } from "@/contexts/stationSelection";
-import {
-  focusedTripKey,
-  isFocusedTripToday,
-  type FocusedTrip,
-} from "@/lib/focusedTrip";
+import { focusedTripKey, type FocusedTrip } from "@/lib/focusedTrip";
 import {
   armedLeadMinutes,
   autoArmGetOffAlarm,
@@ -17,16 +13,14 @@ import {
 } from "@/lib/getOffAlarm";
 import { useFocusedTripLive } from "@/hooks/useFocusedTripLive";
 import { useNow } from "@/hooks/useNow";
+import { toLocalDateKey } from "@/lib/timeUtils";
 
-/** Turns the stop alarm on for today's trip when the rider's default is on,
+/** Turns the stop alarm on for the taken trip when the rider's default is on,
  *  keeps an armed one on the live arrival, and turns it off if the train is
  *  cancelled or skips the rider's stop, whatever view is open. */
 export function GetOffAlarmSync() {
   const { focusedTrip } = useStationSelection();
   if (!focusedTrip) return null;
-  if (!focusedTrip.getOffAlarm && !isFocusedTripToday(focusedTrip, new Date())) {
-    return null;
-  }
   return <GetOffAlarmSyncInner key={focusedTripKey(focusedTrip)} focusedTrip={focusedTrip} />;
 }
 
@@ -41,6 +35,7 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const fireAt = timing?.fireAt ?? null;
   const arrivalAt = timing?.arrivalAt ?? null;
   const hasLiveArrival = live?.liveArrivalTime != null;
+  const isLaterDay = focusedTrip.serviceDate > toLocalDateKey(new Date(now));
 
   useEffect(() => {
     if (armed && stopsRunning) void clearGetOffAlarm(focusedTrip);
@@ -57,9 +52,9 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
       if (knownToRun) void autoArmGetOffAlarm(focusedTrip, fireAt, text, lead);
       return;
     }
-    // Only a live prediction moves the alarm: before the feed loads, or while a
-    // late train drops out of it, falling back to the timetable would ring early.
-    if (hasLiveArrival) void rescheduleGetOffAlarm(focusedTrip, fireAt, text, lead);
+    // On the day, only a live prediction moves the alarm: before the feed loads, or
+    // while a late train drops out of it, falling back to the timetable would ring early.
+    if (hasLiveArrival || isLaterDay) void rescheduleGetOffAlarm(focusedTrip, fireAt, text, lead);
   }, [
     focusedTrip,
     fireAt,
@@ -68,6 +63,7 @@ function GetOffAlarmSyncInner({ focusedTrip }: { focusedTrip: FocusedTrip }) {
     lead,
     knownToRun,
     hasLiveArrival,
+    isLaterDay,
     t,
     i18n.language,
   ]);

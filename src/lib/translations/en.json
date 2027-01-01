@@ -252,7 +252,11 @@
   },
   "exactAlarms": {
     "mayRingLate": "Alarms may ring late.",
-    "allow": "Allow exact alarms"
+    "allow": "Allow exact alarms",
+    "askTitle": "Let your alarms ring on time",
+    "askBody": "Without this permission, Android can ring your alarms late, even after your stop. On the next screen, allow alarms and reminders for SMART trip.",
+    "openSettings": "Open settings",
+    "notNow": "Not now"
   },
   "shareTrip": {
     "share": "Share trip",

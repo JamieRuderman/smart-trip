@@ -252,7 +252,11 @@
   },
   "exactAlarms": {
     "mayRingLate": "Las alarmas pueden sonar tarde.",
-    "allow": "Permitir alarmas exactas"
+    "allow": "Permitir alarmas exactas",
+    "askTitle": "Recibe tus alarmas a tiempo",
+    "askBody": "Sin este permiso, Android puede hacer sonar tus alarmas tarde, incluso después de tu parada. En la siguiente pantalla, permite las alarmas y los recordatorios para SMART trip.",
+    "openSettings": "Abrir configuración",
+    "notNow": "Ahora no"
   },
   "shareTrip": {
     "share": "Compartir viaje",

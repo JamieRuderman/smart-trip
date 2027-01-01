@@ -33,9 +33,10 @@ export function ExactAlarmHint({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   const { t } = useTranslation();
   const [late, setLate] = useState(false);
   const [asked, setAsked] = useState(loadAsked);
+  const { reminder, getOffAlarm } = focusedTrip;
   const hasAlarm =
-    (focusedTrip.reminder?.alarmId != null && focusedTrip.reminder.firedAt == null) ||
-    focusedTrip.getOffAlarm?.alarmId != null;
+    (reminder?.alarmId != null && reminder.firedAt == null) ||
+    (getOffAlarm?.alarmId != null && getOffAlarm.reminderAt > Date.now());
 
   const recheck = useCallback(async () => {
     setLate(hasAlarm && (await alarmMayRingLate()));
@@ -46,12 +47,16 @@ export function ExactAlarmHint({ focusedTrip }: { focusedTrip: FocusedTrip }) {
   }, [recheck]);
   useAppForegroundRefresh(recheck, { minIntervalMs: 0 });
 
-  const closeAsk = () => {
-    saveAsked();
-    setAsked(true);
-  };
+  const showRow = hasAlarm && late;
+  const showAsk = showRow && !asked;
+  // Saved when shown, not when answered: Android's back button leaves the page
+  // without closing the dialog, and the ask came back on every visit.
+  useEffect(() => {
+    if (showAsk) saveAsked();
+  }, [showAsk]);
+  const closeAsk = () => setAsked(true);
 
-  if (!late) return null;
+  if (!showRow) return null;
   return (
     <>
       <button
@@ -66,7 +71,7 @@ export function ExactAlarmHint({ focusedTrip }: { focusedTrip: FocusedTrip }) {
         </span>
         <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
       </button>
-      {!asked && (
+      {showAsk && (
         <ConfirmDialog
           title={t("exactAlarms.askTitle")}
           description={t("exactAlarms.askBody")}

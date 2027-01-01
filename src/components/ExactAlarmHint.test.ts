@@ -7,9 +7,13 @@ import "@/lib/i18n";
 import type { FocusedTrip } from "@/lib/focusedTrip";
 
 let mayRingLate = true;
+let checkDone: Promise<void> = Promise.resolve();
 const openSettings = vi.fn(async () => {});
 vi.mock("@/lib/native/leaveAlarm", () => ({
-  alarmMayRingLate: async () => mayRingLate,
+  alarmMayRingLate: async () => {
+    await checkDone;
+    return mayRingLate;
+  },
   openExactTimingSettings: () => openSettings(),
 }));
 
@@ -24,10 +28,11 @@ const trip: FocusedTrip = {
   serviceDate: "2099-01-01",
   reminder: null,
 };
-const withExitAlarm: FocusedTrip = {
+const exitAlarmAt = (reminderAt: number): FocusedTrip => ({
   ...trip,
-  getOffAlarm: { reminderAt: 1, notificationId: 1, title: "", body: "", alarmId: "alarm-1" },
-};
+  getOffAlarm: { reminderAt, notificationId: 1, title: "", body: "", alarmId: "alarm-1" },
+});
+const withExitAlarm = exitAlarmAt(Date.now() + 60 * 60_000);
 let root: Root;
 let container: HTMLElement;
 
@@ -43,6 +48,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear();
   mayRingLate = true;
+  checkDone = Promise.resolve();
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
 });
@@ -73,9 +79,34 @@ it("doesn't ask again after a no, but keeps the row", async () => {
   expect(container.textContent).toContain("Allow exact alarms");
 });
 
+it("doesn't ask again when the page closes with the ask still open", async () => {
+  await render(withExitAlarm);
+  expect(dialog()).not.toBeNull();
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  await render(withExitAlarm);
+  expect(dialog()).toBeNull();
+});
+
 it("shows nothing when alarms already ring on time", async () => {
   mayRingLate = false;
   await render(withExitAlarm);
+  expect(dialog()).toBeNull();
+  expect(container.textContent).toBe("");
+});
+
+it("shows nothing once the exit alarm has rung", async () => {
+  await render(exitAlarmAt(Date.now() - 60_000));
+  expect(dialog()).toBeNull();
+  expect(container.textContent).toBe("");
+});
+
+it("ignores a check that finishes after the alarm is turned off", async () => {
+  let finish = () => {};
+  checkDone = new Promise((resolve) => (finish = resolve));
+  await render(withExitAlarm);
+  await render(trip);
+  await act(async () => finish());
   expect(dialog()).toBeNull();
   expect(container.textContent).toBe("");
 });
